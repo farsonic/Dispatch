@@ -35,6 +35,7 @@
 #include "lang.h"
 #include "pim.h"
 #include "proto_ui.h"
+#include "pimcmd.h"
 #include "cs_app.h"
 #include "cs_theme.h"
 #include "cs_classes.h"
@@ -51,6 +52,7 @@
 #include "../core/calendar.h"
 #include "../core/smtp.h"
 #include "../core/imap.h"
+#include "../core/itip.h"
 
 /* vbcc: the stack the program asks for (its default of 4 KB is far too little for MUI and the core) */
 size_t __stack = 65536;
@@ -252,6 +254,7 @@ void dp_refresh_folders(void)
 }
 static PimInvite invite;
 static int have_invite;
+const struct PimInvite *dp_invite(void) { return have_invite ? &invite : NULL; }
 void dp_clear_message(void)
 {
   have_invite = 0;
@@ -364,6 +367,7 @@ void dp_show_message(void)
   ml_format_full_date(m->date ? m->date : m->received, tzoff_, rm->date);
   have_invite = pim_invite(ui.store, ui.raw.p, ui.raw.n, &invite) == DN_OK;
   rm->importance = DN_MSG_IMP(m);
+  rm->invite = have_invite && invite.method == 2;
   rm->flagged = (m->flags & MF_FLAGGED) && !(m->flags & MF_COMPLETE);
   {
     static char info[120];
@@ -372,7 +376,19 @@ void dp_show_message(void)
       char t[120], w[48];
       dp_l1(invite.title, t, sizeof t);
       ml_format_full_date(invite.start, tzoff_, w);
-      snprintf(info, sizeof info, tr(invite.method == 2 ? "Meeting request: %s, %s. Accept, Tentative or Decline (Home > Actions, right-click)." : "Meeting: %s, %s."), t, w);
+      snprintf(info, sizeof info, tr(invite.method == 2 ? "Meeting request: %s, %s." : invite.method == DN_ITIP_CANCEL ? "Meeting canceled: %s, %s." : "Meeting: %s, %s."), t, w);
+      if (invite.method == 2 && invite.incal && invite.partstat != DN_PS_NEEDS_ACTION)
+        cs_strlcpy(info + strlen(info), tr(invite.partstat == DN_PS_ACCEPTED ? " You accepted." : invite.partstat == DN_PS_TENTATIVE ? " You answered tentatively." : " You declined."), sizeof info - strlen(info));
+      if (invite.method == DN_ITIP_REPLY || invite.method == DN_ITIP_COUNTER) {
+        /* a reply to a meeting I organize: noted in the calendar */
+        int what;
+        char a[100];
+        pim_invite_apply(ui.store, ui.raw.p, ui.raw.n, &what);
+        dp_l1(invite.attendee, a, sizeof a);
+        snprintf(info, sizeof info, tr(invite.method == DN_ITIP_COUNTER ? "%s proposes a new time for %s." : invite.partstat == DN_PS_ACCEPTED ? "%s accepted: %s." :
+                                       invite.partstat == DN_PS_DECLINED ? "%s declined: %s." : "%s answered tentatively: %s."), a, t);
+      }
+      if (invite.method == DN_ITIP_CANCEL) { int what; pim_invite_apply(ui.store, ui.raw.p, ui.raw.n, &what); }
     } else if (rm->flagged && m->due) { char dd[48]; ml_format_full_date(m->due, tzoff_, dd); snprintf(info, sizeof info, tr("Follow up. Due by %s."), dd); }
     else if (rm->flagged) cs_strlcpy(info, tr("Follow up."), sizeof info);
     else if (m->flags & MF_ANSWERED) cs_strlcpy(info, tr("You replied to this message."), sizeof info);
@@ -435,6 +451,7 @@ static int state(unsigned long id)
   int en = CSS_ENABLED, ck = 0;
   DnFolder *f = dp_folder();
   int mail = ui.module == 0, have = mail && nsel() > 0;
+  if (pc_state(id, &en, &ck)) return en | (ck ? CSS_CHECKED : 0);
   switch (id) {
   /* need a message */
   case ID_DELETE: case ID_DELPERM: case ID_ARCHIVE: case ID_JUNKLIST: case ID_JUNK: case ID_NOTJUNK: case ID_BLOCK: case ID_NEVERBLOCK:
@@ -443,17 +460,14 @@ static int state(unsigned long id)
   case ID_CLEARCATS: case ID_FOLLOWLIST: case ID_FLAG_TODAY: case ID_FLAG_TOMORROW: case ID_FLAG_THISWEEK: case ID_FLAG_NEXTWEEK: case ID_FLAG_NODATE:
   case ID_FLAG_CUSTOM: case ID_FLAG: case ID_COMPLETE: case ID_CLEARFLAG: case ID_REMINDER: case ID_SNOOZELIST: case ID_SNOOZE_LATER:
   case ID_SNOOZE_TOMORROW: case ID_SNOOZE_WEEKEND: case ID_SNOOZE_NEXTWEEK: case ID_FINDRELATED: case ID_FROMSENDER: case ID_ADDSENDER:
-  case ID_VIEWSOURCE: case ID_RESEND: case ID_OPENMSG: case ID_SAVE_MSG: case ID_ADDTASK:
+  case ID_VIEWSOURCE: case ID_RESEND: case ID_OPENMSG: case ID_SAVE_MSG: case ID_ADDTASK: case ID_REPLYMEETING:
     if (!have) en = 0;
     if (id == ID_NOTJUNK && have && f && f->kind != FK_JUNK) en = 0;
     if (id == ID_JUNK && have && f && f->kind == FK_JUNK) en = 0;
     break;
   case ID_PIN: if (!have) en = 0; else ck = sel_flags_all(MF_PINNED); break;
   case ID_SAVE_ATTACH: case ID_REMOVE_ATTACH: if (!ui.natt || !ui.rid) en = 0; break;
-  case ID_MEET_ACCEPT: case ID_MEET_TENTATIVE: case ID_MEET_DECLINE: if (!have_invite || invite.method != 2) en = 0; break;
   case ID_SERVERSEARCH: if (!ui.searching || !f || !dn_imap_folder_synced(ui.store, f) || ui_sync_running() || prefs.offline) en = 0; break;
-  case ID_REPLYMEETING: case ID_OPEN_SHARED_CAL:
-    en = 0; break;                                     /* (need the calendar, tasks or protocols) */
   case ID_SENDRECV: if (prefs.offline || ui_sync_running() || !ui_proto_available()) en = 0; break;
   case ID_CANCELALL: if (!ui_sync_running()) en = 0; break;
   case ID_OFFLINE: ck = prefs.offline; break;
@@ -522,6 +536,8 @@ static void show_module(int m)
   dp_window_title();
   dp_refresh_states();
 }
+
+void dp_show_module(int m) { show_module(m); }
 
 /* ---------------------------------------------------------------- the search */
 static void search_run(const char *q)
@@ -668,6 +684,7 @@ void dp_command(ULONG id, LONG value)
   }
   if (compose_event(id, value)) return;
   if (progress_event(id)) return;
+  if (pc_command(id, value)) { dp_refresh_states(); return; }   /* calendar, people, tasks (pimcmd.c) */
   if (id >= ID_CAT_FIRST && id < ID_CAT_FIRST + 32) { mc_categorize((int)(id - ID_CAT_FIRST)); return; }
   if (id >= ID_RECENT_FIRST && id < ID_RECENT_FIRST + 10) {
     int i = (int)(id - ID_RECENT_FIRST);
@@ -734,7 +751,6 @@ void dp_command(ULONG id, LONG value)
   case ID_SAVE_ATTACH: mc_save_attachments(-1, 0); break;
   case ID_SIGNATURES: dlg_signatures(); break;
   case ID_RULES: case ID_RULE_DELETE: case ID_RULE_ENABLE: dlg_rules(); break;
-  case ID_EXPORT_CAL: case ID_EXPORT_CONTACTS: dp_status("There is nothing to save yet: calendars and contacts come with the next version."); break;
   /* edit */
   case ID_UNDO: mc_undo(0); break;
   case ID_REDO: mc_undo(1); break;
@@ -744,92 +760,7 @@ void dp_command(ULONG id, LONG value)
   case ID_KEYTIPS: DoMethod(ribbons[ui.module], MUIM_CsRibbon_KeyTips); break;
   /* new */
   case ID_NEWMAIL: case ID_NEWMAIL_WINDOW: compose_open(CM_NEW, NULL, 0, NULL); break;
-  case ID_NEWAPPT: case ID_NEWMEETING: case ID_CAL_NEWALLDAY: case ID_CAL_NEWRECUR: {
-    /* a subject and a day: an hour from then (the whole day for an all-day event), in the default calendar */
-    char t[120] = "";
-    DnTime when = dp_now() + 3600 - (dp_now() + 3600) % 3600;
-    PimEvent e;
-    u32 eid;
-    show_module(1);
-    if (!cs_ask_string(id == ID_CAL_NEWALLDAY ? "New All Day Event" : "New Appointment", "Subject:", t, sizeof t) || !t[0]) break;
-    if (!dlg_date(id == ID_CAL_NEWALLDAY ? "New All Day Event" : "New Appointment", &when)) break;
-    memset(&e, 0, sizeof e);
-    { DnBuf u; dn_buf_init(&u); dn_latin1_to_utf8(t, strlen(t), &u); cs_strlcpy(t, dn_buf_str(&u), sizeof t); dn_buf_free(&u); }
-    e.title = t; e.start = when; e.end = when + 3600; e.allday = id == ID_CAL_NEWALLDAY;
-    if (pim_event_add(ui.store, &e, &eid)) dp_status("The appointment could not be added.");
-    else { set(pimv[1], MUIA_Pim_Day, (ULONG)dn_local_day(when, tzoff_)); DoMethod(pimv[1], MUIM_Pim_Refresh); dp_status("The appointment is in the calendar."); }
-    break;
-  }
-  case ID_CAL_ADD: case ID_CAL_REMOVE: case ID_CAL_OPEN: case ID_CAL_SUBSCRIBE: case ID_CAL_EMAIL: case ID_CAL_SEARCH: case ID_APPT_OPEN:
-  case ID_APPT_DELETE: case ID_CAL_SHOW: case ID_CAL_OVERLAY:
-    show_module(1);
-    dp_status("Not in this version yet: the calendar shows and adds appointments.");
-    break;
-  case ID_NEWCONTACT: {
-    char nm[100] = "", ad[120] = "";
-    u32 cid;
-    show_module(2);
-    if (!cs_ask_string("New Contact", "Name:", nm, sizeof nm) || !nm[0] || !cs_ask_string("New Contact", "Email address:", ad, sizeof ad)) break;
-    {
-      DnBuf a, b;
-      dn_buf_init(&a); dn_buf_init(&b);
-      dn_latin1_to_utf8(nm, strlen(nm), &a); dn_latin1_to_utf8(ad, strlen(ad), &b);
-      if (pim_contact_add(ui.store, dn_buf_str(&a), dn_buf_str(&b), &cid)) dp_status("The contact could not be added.");
-      else { DoMethod(pimv[2], MUIM_Pim_Refresh); dp_status("The contact is added."); }
-      dn_buf_free(&a); dn_buf_free(&b);
-    }
-    break;
-  }
-  case ID_PPL_DELETE: case ID_PPL_MEETING: case ID_PPL_EDIT: case ID_PPL_FAVORITE: case ID_PPL_FORWARD: case ID_PPL_MERGE:
-  case ID_PPL_CATEGORIZE: case ID_PPL_SEARCH: case ID_SEARCHPEOPLE: case ID_ADDRBOOK:
-    show_module(2);
-    dp_status("Not in this version yet: the contacts are listed and added.");
-    break;
-  case ID_PPL_EMAIL: compose_open(CM_NEW, NULL, 0, NULL); break;
-  case ID_NEWTASK: {
-    char t[120] = "";
-    u32 tid;
-    show_module(3);
-    if (!cs_ask_string("New Task", "Subject:", t, sizeof t) || !t[0]) break;
-    { DnBuf u; dn_buf_init(&u); dn_latin1_to_utf8(t, strlen(t), &u); if (pim_task_add(ui.store, dn_buf_str(&u), 0, &tid)) dp_status("The task could not be added."); dn_buf_free(&u); }
-    DoMethod(pimv[3], MUIM_Pim_Refresh);
-    break;
-  }
-  case ID_ADDTASK: {
-    DnMsg *m[1]; u32 fo[1];
-    if (dp_selection(m, fo, 1) < 1) break;
-    if (pim_task_from_message(ui.store, dn_folder_get(ui.store, fo[0]), m[0]->id)) dp_status("The task could not be made.");
-    else { dp_status("The message is flagged and in Tasks."); DoMethod(mlist, MUIM_MList_Redraw); }
-    break;
-  }
-  case ID_TASK_DELETE: case ID_TASK_COMPLETE: case ID_TASK_REMOVE: case ID_TASK_EDIT: case ID_TASK_REPORT: case ID_TASK_TODAY:
-  case ID_TASK_TOMORROW: case ID_TASK_THISWEEK: case ID_TASK_NEXTWEEK: case ID_TASK_NODATE: case ID_TASK_CUSTOM: case ID_TASK_CATEGORIZE:
-  case ID_TASK_HIGH: case ID_TASK_LOW:
-    show_module(3);
-    dp_status("Not in this version yet: the tasks are listed and added.");
-    break;
-  case ID_MEET_ACCEPT: case ID_MEET_TENTATIVE: case ID_MEET_DECLINE: {
-    char err[160];
-    DnFolder *g = ui.rfolder ? dn_folder_get(ui.store, ui.rfolder) : NULL;
-    if (!have_invite || !g) break;
-    if (pim_invite_respond(ui.store, g->account, ui.raw.p, ui.raw.n, (int)(id - ID_MEET_ACCEPT), err, sizeof err)) dp_status("%s", tr(err));
-    else {
-      dp_status(id == ID_MEET_DECLINE ? "Declined: the organizer is told (the answer waits in the Outbox)." : "In your calendar; the answer to the organizer waits in the Outbox.");
-      if (!prefs.offline) ui_sync_start(ui.store, g->account, 1);
-      dp_refresh_folders();
-    }
-    break;
-  }
-  case ID_REMINDERS: {
-    PimReminder r[8];
-    int n = pim_reminders(ui.store, 0, dp_now() + 3600, r, 8), i;
-    char b[700], l[120], w[48];
-    if (!n) { dp_status("No reminders are due."); break; }
-    b[0] = 0;
-    for (i = 0; i < n; i++) { dp_l1(r[i].title, l, sizeof l); ml_format_full_date(r[i].start, tzoff_, w); snprintf(b + strlen(b), sizeof b - strlen(b), "%s  %s\n", w, l); }
-    if (cs_ask("_Dismiss All|_Close", "%s", b) == 1) pim_reminders_dismiss(ui.store, dp_now() + 3600);
-    break;
-  }
+  /* (New Appointment ... Tasks, meetings, reminders: pimcmd.c) */
   case ID_TASK_F_ACTIVE: case ID_TASK_F_ALL: case ID_TASK_F_COMPLETED: case ID_TASK_F_TODAY: case ID_TASK_F_OVERDUE:
     show_module(3); set(pimv[3], MUIA_Pim_View, (ULONG)(id - ID_TASK_F_ACTIVE)); break;
   /* the calendar's views and days */
@@ -891,13 +822,6 @@ void dp_command(ULONG id, LONG value)
     prefs.scope = 2;
     set(searchbox, MUIA_String_Contents, (ULONG)q);
     search_run(q);
-    break;
-  }
-  case ID_ADDSENDER: {
-    DnMsg *m[1]; u32 fo[1]; u32 cid;
-    if (dp_selection(m, fo, 1) < 1) break;
-    if (pim_contact_add(ui.store, m[0]->from_name, m[0]->from_addr, &cid) == DN_OK) dp_status("The sender is in your contacts.");
-    else dp_status("Contacts come with vCard support in the next version.");
     break;
   }
   case ID_VIEWSOURCE: mc_view_source(); break;
@@ -1107,7 +1031,7 @@ static Object *make_window(void)
   mlist = (Object *)NewObject(mlist_class()->mcc_Class, NULL, MUIA_MList_View, (ULONG)&ui.lv, MUIA_MList_Scroll, (ULONG)lscroll, MUIA_MList_Mode, prefs.view,
                               MUIA_CycleChain, 1, TAG_DONE);
   readp = (Object *)NewObject(read_class()->mcc_Class, NULL, MUIA_Read_Scroll, (ULONG)rscroll, TAG_DONE);
-  for (i = 1; i < 4; i++) pimv[i] = (Object *)NewObject(pim_class()->mcc_Class, NULL, MUIA_Pim_Mode, i, MUIA_Pim_Store, (ULONG)ui.store, TAG_DONE);
+  for (i = 1; i < 4; i++) pimv[i] = (Object *)NewObject(pim_class()->mcc_Class, NULL, MUIA_Pim_Mode, i, MUIA_Pim_Store, (ULONG)ui.store, MUIA_CycleChain, 1, TAG_DONE);
   status = (Object *)NewObject(cs_status_class()->mcc_Class, NULL, MUIA_CsStatus_Fields, (ULONG)"L0 R150 R100", TAG_DONE);
   CS_LOG("window: rail %p fpane %p list %p read %p status %p ribbon %p pim %p %p %p scroll %p", rail, fpane, mlist, readp, status, ribbons[0], pimv[1], pimv[2], pimv[3], lscroll);
   if (!rail || !fpane || !mlist || !readp || !status || !ribbons[0] || !pimv[1] || !pimv[2] || !pimv[3]) return NULL;
@@ -1161,6 +1085,7 @@ static void notifies(void)
   DoMethod(readp, MUIM_Notify, MUIA_Read_Link, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_READLINK);
   DoMethod(readp, MUIM_Notify, MUIA_Read_Att, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_ATTCLICK);
   DoMethod(readp, MUIM_Notify, MUIA_Read_Hover, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_READHOVER);
+  DoMethod(readp, MUIM_Notify, MUIA_Read_Invite, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_READINVITE);
   DoMethod(searchbox, MUIM_Notify, MUIA_String_Acknowledge, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_SEARCHGO);
   DoMethod(status, MUIM_Notify, MUIA_CsStatus_Click, MUIV_EveryTime, MUIV_Notify_Self, 3, MUIM_WriteLong, MUIV_TriggerValue, (ULONG)&status_click);
   DoMethod(status, MUIM_Notify, MUIA_CsStatus_Click, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_STATUSCLICK);
@@ -1180,6 +1105,7 @@ static LONG trigger_value(ULONG id)
   case ID_READLINK: return (LONG)cs_get(readp, MUIA_Read_Link);
   case ID_READHOVER: return (LONG)cs_get(readp, MUIA_Read_Hover);
   case ID_ATTCLICK: return (LONG)cs_get(readp, MUIA_Read_Att);
+  case ID_READINVITE: return (LONG)cs_get(readp, MUIA_Read_Invite);
   case ID_STATUSCLICK: return (LONG)status_click;
   case ID_BACKSTAGE: return backstage_value();
   }
@@ -1283,6 +1209,7 @@ int main(int argc, char **argv)
   CS_LOG("start: open");
   if (!cs_get(win, MUIA_Window_Open)) { cs_ask("_OK", "%s", tr("Dispatch could not open its window.")); goto done; }
   apply_layout();
+  pc_init();
   CS_LOG("start: layout");
   dp_select_folder(ui.folder);
   CS_LOG("start: folder %lu shown, %d rows", (unsigned long)ui.folder, ui.lv.nrow);
@@ -1312,6 +1239,7 @@ int main(int argc, char **argv)
     if (id) dp_command(id, trigger_value(id));
   }
   prefs_write();
+  pc_exit();
   rc = 0;
 done:
   if (app) MUI_DisposeObject(app);

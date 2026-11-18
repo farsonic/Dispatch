@@ -71,18 +71,24 @@ enum {
   ID_CAL_NEWALLDAY = 1100, ID_CAL_NEWRECUR, ID_CAL_TODAY, ID_CAL_NEXT7, ID_CAL_BACK, ID_CAL_FWD, ID_CAL_GOTO, ID_CAL_DAY,
   ID_CAL_WORKWEEK, ID_CAL_WEEK, ID_CAL_MONTH, ID_CAL_ADD, ID_CAL_REMOVE, ID_CAL_OPEN, ID_CAL_SUBSCRIBE, ID_CAL_SHOW,
   ID_CAL_OVERLAY, ID_CAL_EMAIL, ID_CAL_SEARCH, ID_APPT_OPEN, ID_APPT_DELETE,
+  /* (round 3) the Appointment tab, Refresh of an Internet calendar */
+  ID_APPT_EDIT, ID_APPT_MOVE, ID_APPT_DELOCC, ID_APPT_FORWARD, ID_APPT_SAVEICS, ID_APPT_COPY, ID_APPT_FINDTIME, ID_APPT_TRACKING,
+  ID_APPT_INVITE, ID_APPT_CANCELMEET, ID_APPT_CONTACT, ID_APPT_SHOWASLIST, ID_SHOWAS_FREE, ID_SHOWAS_TENTATIVE, ID_SHOWAS_BUSY,
+  ID_SHOWAS_OOF, ID_SHOWAS_ELSEWHERE, ID_APPT_REMLIST, ID_REM_NONE, ID_REM_5, ID_REM_15, ID_REM_30, ID_REM_60, ID_REM_DAY,
+  ID_APPT_RECUR, ID_APPT_ZONES, ID_APPT_CATEGORIZE, ID_APPT_PRIVATE, ID_APPT_HIGH, ID_CAL_REFRESH, ID_IMPORT_PIM,
   /* People */
   ID_PPL_DELETE = 1200, ID_PPL_EMAIL, ID_PPL_MEETING, ID_PPL_EDIT, ID_PPL_FAVORITE, ID_PPL_FORWARD, ID_PPL_MERGE,
-  ID_PPL_CATEGORIZE, ID_PPL_SEARCH,
+  ID_PPL_CATEGORIZE, ID_PPL_SEARCH, ID_PPL_NEWGROUP,
   /* Meeting (an invitation in the reading pane) */
-  ID_MEET_ACCEPT = 1250, ID_MEET_TENTATIVE, ID_MEET_DECLINE,
+  ID_MEET_ACCEPT = 1250, ID_MEET_TENTATIVE, ID_MEET_DECLINE, ID_MEET_PROPOSE, ID_MEET_EMAIL,
   /* Tasks */
   ID_TASK_DELETE = 1300, ID_TASK_COMPLETE, ID_TASK_REMOVE, ID_TASK_EDIT, ID_TASK_REPORT, ID_TASK_TODAY, ID_TASK_TOMORROW,
   ID_TASK_THISWEEK, ID_TASK_NEXTWEEK, ID_TASK_NODATE, ID_TASK_CUSTOM, ID_TASK_FILTERLIST, ID_TASK_F_ACTIVE, ID_TASK_F_ALL,
-  ID_TASK_F_COMPLETED, ID_TASK_F_TODAY, ID_TASK_F_OVERDUE, ID_TASK_CATEGORIZE, ID_TASK_HIGH, ID_TASK_LOW,
+  ID_TASK_F_COMPLETED, ID_TASK_F_TODAY, ID_TASK_F_OVERDUE, ID_TASK_CATEGORIZE, ID_TASK_HIGH, ID_TASK_LOW, ID_TASK_RECUR,
   /* not in the menus: classes reporting, contextual tab switches */
   ID_LISTCHG = 1900, ID_LISTOPEN, ID_FOLDERCHG, ID_RAILCHG, ID_STATUSCLICK, ID_BACKSTAGE, ID_SEARCHGO, ID_READLINK,
-  ID_ATTCLICK, ID_FOLDERDROP, ID_HEADERCLICK, ID_COMPOSE_EVENT, ID_PIMCHG, ID_TIMER, ID_ESCAPE, ID_READHOVER
+  ID_ATTCLICK, ID_FOLDERDROP, ID_HEADERCLICK, ID_COMPOSE_EVENT, ID_PIMCHG, ID_TIMER, ID_ESCAPE, ID_READHOVER,
+  ID_PIMOPEN, ID_APPT_SELECTED, ID_MEET_SELECTED, ID_READINVITE
 };
 
 /* Dispatch's own icons (CS_IC_APP + n) */
@@ -116,6 +122,9 @@ void dc_set_list(unsigned long id, const char *const *labels, const unsigned lon
 /* the right-click menus (0: a line) */
 extern const unsigned long dc_ctx_message[], dc_ctx_folder[], dc_ctx_reading[], dc_ctx_attach[], dc_ctx_compose[];
 extern const int dc_nctx_message, dc_nctx_folder, dc_nctx_reading, dc_nctx_attach, dc_nctx_compose;
+/* (round 3) an appointment, an empty day or hour, a contact, a task */
+extern const unsigned long dc_ctx_appt[], dc_ctx_calday[], dc_ctx_contact[], dc_ctx_task[];
+extern const int dc_nctx_appt, dc_nctx_calday, dc_nctx_contact, dc_nctx_task;
 /* the File page's column (~0UL: a line), 0-ended */
 extern const unsigned long dc_filepage[];
 

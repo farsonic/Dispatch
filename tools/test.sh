@@ -65,5 +65,8 @@ UI="amiga/cs_cmd.c amiga/cs_ribbon.c amiga/cs_util.c amiga/cs_iconset.c amiga/cs
     amiga/fpane.c amiga/rlayout.c amiga/undo.c amiga/etext.c amiga/rich.c tests/proto_stub.c tests/pim_stub.c"
 cc $FLAGS $CORE $UI tests/uitest.c -o "$T/dispatch_uitest"
 echo "uitest:"; TMP="$T" "$T/dispatch_uitest" | tail -1
+# (round 3) the Calendar, People and Tasks windows' logic: amiga/pim_core.c on the real core, and the calendar view's geometry
+cc $FLAGS $CORE amiga/pim_core.c amiga/calview.c amiga/lang.c amiga/cs_lang.c tests/pimuitest.c -o "$T/dispatch_pimuitest"
+TMP="$T" "$T/dispatch_pimuitest" | tail -1
 python3 tools/mklang.py --check
 python3 tools/langcheck.py | tail -1

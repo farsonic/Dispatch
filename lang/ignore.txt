@@ -180,3 +180,20 @@ internet,pref
 voice
 picture
 #?.(png|jpg|jpeg|gif|bmp)
+# ---- calendar, people and tasks (round 3): file names, vCard types, file patterns, the prefixes mail keeps in English
+freebusy
+ics
+calendar
+source
+work,voice
+home,voice
+cell
+work,fax
+internet
+internet,pref
+home
+event
+FW: 
+RE: 
+#?.(ics|ifb|vcs)
+#?.(ics|vcs|ifb|vcf)
