@@ -100,3 +100,6 @@ int pim_reminders(DnStore *s, DnTime from, DnTime to, PimReminder *out, int max)
 void pim_reminders_dismiss(DnStore *s, DnTime upto) { }
 int pim_invite(DnStore *s, const char *raw, size_t n, PimInvite *out) { return DN_ENOTFOUND; }
 int pim_invite_respond(DnStore *s, u32 account, const char *raw, size_t n, int answer, char *err, int cap) { return DN_ENOTFOUND; }
+int pim_notes(DnStore *s, PimNote *out, int max) { return 0; }
+int pim_note_save(DnStore *s, u32 id, const char *text, u32 *out) { return DN_ENOTFOUND; }
+int pim_note_delete(DnStore *s, u32 id) { return DN_ENOTFOUND; }

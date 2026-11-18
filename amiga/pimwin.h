@@ -27,7 +27,8 @@ int  pw_reminders(void);
 const PimReminder *pw_reminder_opened(void);
 /* the Address Book: people picked into To, Cc and Bcc (Latin-1 "a; b" lines, changed in place); 1 if OK */
 int  pw_address_book(char *to, char *cc, char *bcc, int cap);
-void pw_calendars(void);                         /* Show Calendar: which calendars show, add, delete */
+void pw_calendars(void);
+void pw_notes(void);                              /* (round 4) Go > Notes: the notes, new, changed, deleted */                         /* Show Calendar: which calendars show, add, delete */
 u32  pw_pick_calendar(const char *title, int writable);   /* 0 cancelled */
 int  pw_pick_event(const char *title, PimEvent *e, int n); /* the index chosen, -1 */
 

@@ -886,3 +886,80 @@ int pw_pick_event(const char *title, PimEvent *e, int n)
   MUI_DisposeObject(w);
   return r >= 0 && r < n ? r : -1;
 }
+
+/* ---------------------------------------------------------------- (round 4) the Notes window */
+#define NNOTE 60
+static PimNote notes_v[NNOTE];
+static int nnotes;
+static Object *nlist, *ntext;
+static u32 note_cur;
+static void notes_fill(u32 select)
+{
+  int i;
+  nnotes = pim_notes(ui.store, notes_v, NNOTE);
+  set(nlist, MUIA_List_Quiet, TRUE);
+  DoMethod(nlist, MUIM_List_Clear);
+  for (i = 0; i < nnotes; i++) {
+    char row[200], t[120], w[60];
+    l1(notes_v[i].title, t, sizeof t);
+    when_text(notes_v[i].modified, w, sizeof w);
+    snprintf(row, sizeof row, "%s  -  %s", t[0] ? t : tr("(no subject)"), w);
+    list_add(nlist, row);
+  }
+  set(nlist, MUIA_List_Quiet, FALSE);
+  for (i = 0; i < nnotes; i++) if (notes_v[i].id == select) { set(nlist, MUIA_List_Active, i); break; }
+}
+/* the note's text shown with | between its lines (the string gadget has one line) */
+static void notes_show(void)
+{
+  LONG a = list_active(nlist);
+  char b[1000];
+  size_t i;
+  if (a < 0 || a >= nnotes) { note_cur = 0; set(ntext, MUIA_String_Contents, (ULONG)""); return; }
+  note_cur = notes_v[a].id;
+  l1(notes_v[a].text, b, sizeof b);
+  for (i = 0; b[i]; i++) if (b[i] == '\n') b[i] = '|';
+  set(ntext, MUIA_String_Contents, (ULONG)b);
+}
+static void notes_each(ULONG id)
+{
+  char b[1000], u[2000];
+  size_t i;
+  if (id == W_LIST) { notes_show(); return; }
+  if (id == W_NEW) { note_cur = 0; set(nlist, MUIA_List_Active, MUIV_List_Active_Off); set(ntext, MUIA_String_Contents, (ULONG)""); set(_win(ntext), MUIA_Window_ActiveObject, (ULONG)ntext); return; }
+  if (id == W_ADD) {
+    u32 got = 0;
+    cs_strlcpy(b, str_of(ntext), sizeof b);
+    if (!b[0]) return;
+    for (i = 0; b[i]; i++) if (b[i] == '|') b[i] = '\n';
+    to_u8(b, u, sizeof u);
+    if (pim_note_save(ui.store, note_cur, u, &got)) { bad("The note could not be kept."); return; }
+    notes_fill(got);
+    note_cur = got;
+    return;
+  }
+  if (id == W_DELETE && note_cur) {
+    if (cs_ask("_Delete|_Cancel", "%s", tr("Delete this note?")) != 1) return;
+    pim_note_delete(ui.store, note_cur);
+    note_cur = 0;
+    notes_fill(0);
+    set(ntext, MUIA_String_Contents, (ULONG)"");
+  }
+}
+void pw_notes(void)
+{
+  Object *w, *lv;
+  note_cur = 0;
+  w = cs_dialog_window("Notes", VGroup,
+    Child, lv = list_object(&nlist, "\n\n\n\n\n\n\n"), Child, width_of(),
+    Child, ColGroup(2), Child, CsLabel(tr("Text of the note:"), 0), Child, ntext = cs_string("", 990), End,
+    Child, HGroup, Child, button_id("_New Note", W_NEW), Child, button_id("_Save Note", W_ADD), Child, button_id("De_lete", W_DELETE), Child, HSpace(0), End,
+    Child, note("Lines of a note are separated by |. Its first line is its title."),
+  End, "_Close");
+  if (!w) return;
+  notes_fill(0);
+  if (nnotes) { set(nlist, MUIA_List_Active, 0); notes_show(); }
+  DoMethod(nlist, MUIM_Notify, MUIA_List_Active, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, W_LIST);
+  cs_run_modal(w, ends_ok, notes_each);
+  MUI_DisposeObject(w);
+}

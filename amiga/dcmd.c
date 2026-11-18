@@ -256,6 +256,7 @@ const CsCommand dispatch_commands[] = {
   { ID_GO_CAL,       "Calendar",                  "2", IC_CALENDAR,    "Your calendar.", T },
   { ID_GO_PEOPLE,    "People",                    "3", IC_PEOPLE,      "Your contacts.", T },
   { ID_GO_TASKS,     "Tasks",                     "4", IC_TASKS,       "Your tasks.", T },
+  { ID_GO_NOTES,     "Notes...",                  "5", IC_TASKS,       "Your notes: short texts to keep.", 0 },
   /* ---- Search */
   { ID_SEARCH,       "Search Mailbox",            "E", CS_IC_FIND,     "Finds messages: words, or from:, subject:, has:attachment, is:unread ...", 0 },
   { ID_SCOPELIST,    "Search Scope",              0,   IC_SEARCHFOLDER, "Where the search looks.", 0 },
@@ -490,7 +491,7 @@ const CsMenuItem dispatch_menus[] = {
   CS_ITEM(ID_DENSITY), CS_ITEM(ID_STATUSBAR), CS_BAR, CS_ITEM(ID_SIMPLIFIED), CS_ITEM(ID_MINIMISE), CS_ITEM(ID_DARK), CS_BAR,
   CS_ITEM(ID_REMINDERS),
   CS_MENU("Go"),
-  CS_ITEM(ID_GO_MAIL), CS_ITEM(ID_GO_CAL), CS_ITEM(ID_GO_PEOPLE), CS_ITEM(ID_GO_TASKS), CS_BAR,
+  CS_ITEM(ID_GO_MAIL), CS_ITEM(ID_GO_CAL), CS_ITEM(ID_GO_PEOPLE), CS_ITEM(ID_GO_TASKS), CS_ITEM(ID_GO_NOTES), CS_BAR,
   CS_ITEM(ID_SEARCH), CS_ITEM(ID_CLOSESEARCH),
   CS_SUB("Search Scope"), CS_SUBITEM(ID_SCOPE_FOLDER), CS_SUBITEM(ID_SCOPE_SUB), CS_SUBITEM(ID_SCOPE_MAILBOX), CS_SUBITEM(ID_SCOPE_ALL),
   CS_SUB("Refine"), CS_SUBITEM(ID_REF_FROM), CS_SUBITEM(ID_REF_SUBJECT), CS_SUBITEM(ID_REF_ATTACH), CS_SUBITEM(ID_REF_CATEGORIZED),

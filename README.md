@@ -162,7 +162,7 @@ FS-UAE (AROS, Zune) in English and German.
   in the composer, the pictures you put in. Through datatypes, so whatever your system reads.
 - **HTML replies carry the original's HTML** below what you write (while you leave the quoted part as it
   is), with its pictures. A draft opened again keeps its fonts and sizes.
-- Task reminders show in the task list; a message being written is saved to Drafts by itself every
+- Go > Notes keeps short notes (a window: new, change, delete). Task reminders show in the task list; a message being written is saved to Drafts by itself every
   three minutes (`compose.autosave`); rules run on IMAP mail too (their moves reach the server);
   **mailto:** links: set OpenURL's mailer to `Dispatch "%u"`, and a running Dispatch opens the message;
   the invitation bar's buttons go on two rows in a narrow reading pane; a folder tree of mailboxes

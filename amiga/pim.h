@@ -204,6 +204,12 @@ int  pim_task_follow(DnStore *s, u32 id, int when, long custom_due);
 int  pim_task_report(DnStore *s, u32 id, DnCompose *c);
 int  pim_task_message(DnStore *s, u32 id, u32 *folder, u32 *msg);   /* the flagged message it stands for */
 
+/* ---- (round 4) notes: the Notes window (Go > Notes) */
+typedef struct PimNote { u32 id; const char *title, *text; DnTime modified; } PimNote;
+int  pim_notes(DnStore *s, PimNote *out, int max);               /* newest change first */
+int  pim_note_save(DnStore *s, u32 id, const char *text, u32 *out);   /* id 0: a new one */
+int  pim_note_delete(DnStore *s, u32 id);
+
 /* ---- what the core needs to be told: the user's zone (minutes east of UTC; the Amiga knows only
    the offset), and the end (everything saved and freed) */
 void pim_set_zone(int minutes);

@@ -8,10 +8,10 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 
 ## Summary
 
-- **Ribbon and menu commands:** 333 in MailCraft's catalogue, 253 of them applicable to Dispatch. Dispatch has **249** (✅), **3** partly (🟨) and lacks **1** (⬜); 80 are ➖. So it covers 98% of the applicable commands fully and 100% at least in part.
+- **Ribbon and menu commands:** 333 in MailCraft's catalogue, 253 of them applicable to Dispatch. Dispatch has **250** (✅), **3** partly (🟨) and lacks **0** (⬜); 80 are ➖. So it covers 99% of the applicable commands fully and 100% at least in part.
 - **Beyond the ribbon (section 2):** 81 features: ✅ 66, 🟨 7, ⬜ 2, ➖ 6.
 - **Strongest:** reading hostile mail safely (headers, MIME, character sets, HTML), the store, composing, search, conversations, rules.
-- **Next** (after round 4: CalDAV/CardDAV, Sieve, pictures drawn, HTML replies, DispatchConvert): the Notes module, S/MIME and OpenPGP checking, a word index; and the checks only real AmigaOS 3.x with MUI 3.8 and AmiSSL 5 can make (servers over TLS from an Amiga).
+- **Next** (after round 4: CalDAV/CardDAV, Sieve, pictures drawn, HTML replies, DispatchConvert): S/MIME and OpenPGP checking, a word index; and the checks only real AmigaOS 3.x with MUI 3.8 and AmiSSL 5 can make (servers over TLS from an Amiga).
 
 | Tab | Commands | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|---|
@@ -22,7 +22,7 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 | Send / Receive | 7 | 4 | 0 | 0 | 3 |
 | Folder | 16 | 11 | 0 | 0 | 5 |
 | View | 20 | 13 | 0 | 0 | 7 |
-| Navigation | 5 | 4 | 0 | 1 | 0 |
+| Navigation | 5 | 5 | 0 | 0 | 0 |
 | Message | 32 | 30 | 1 | 0 | 1 |
 | Insert | 23 | 7 | 0 | 0 | 16 |
 | Options | 12 | 5 | 0 | 0 | 7 |
@@ -35,7 +35,7 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 | People | 18 | 12 | 0 | 0 | 6 |
 | Tasks | 19 | 17 | 0 | 0 | 2 |
 | Help | 5 | 1 | 1 | 0 | 3 |
-| **All** | **333** | **249** | **3** | **1** | **80** |
+| **All** | **333** | **250** | **3** | **0** | **80** |
 
 | Area | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|
@@ -222,13 +222,13 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ➖ Focus Reading (Window) `view.immersiveReader` — MailCraft has not built it either
 - ✅ Zoom (Window) `view.zoom` — amiga/readmui.c MUIA_Read_Zoom: smaller, normal, larger
 
-### Navigation (5: ✅ 4 · 🟨 0 · ⬜ 1 · ➖ 0)
+### Navigation (5: ✅ 5 · 🟨 0 · ⬜ 0 · ➖ 0)
 
 - ✅ Mail (Modules) `view.mail` — amiga/railmui.c, main.c show_module (Amiga-1)
 - ✅ Calendar (Modules) `view.calendar` — amiga/railmui.c and pimmui.c: the module's view, the calendar (Day, Work Week, Week, Month), fed by amiga/pim_core.c on the calendar, contacts and tasks core (round 3); tests/pimuitest.c
 - ✅ People (Modules) `view.people` — amiga/railmui.c and pimmui.c: the module's view, the contacts and their card, fed by amiga/pim_core.c on the calendar, contacts and tasks core (round 3); tests/pimuitest.c
 - ✅ Tasks (Modules) `view.tasks` — amiga/railmui.c and pimmui.c: the module's view, the tasks in Outlook's groups, fed by amiga/pim_core.c on the calendar, contacts and tasks core (round 3); tests/pimuitest.c
-- ⬜ Notes (Modules) `view.notes` — core ready: dn_note_new, dn_notes_list (MailCraft keeps notes from .pst only); needs the interface
+- ✅ Notes (Modules) `view.notes` — amiga/pimwin.c pw_notes (round 4, Go > Notes, Amiga-5): the notes newest first, a new one, changed, deleted, through pim.h pim_notes / pim_note_save / pim_note_delete on core/tasks.c dn_note_new, dn_notes_list (kept in the Notes collection, notes.ics); a window rather than a fifth rail button, so the rail keeps fitting 480 lines. tests/pimuitest.c tasks. MailCraft keeps notes from .pst only.
 
 ### Message (32: ✅ 30 · 🟨 1 · ⬜ 0 · ➖ 1)
 

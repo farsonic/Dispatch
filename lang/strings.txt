@@ -1443,3 +1443,14 @@ Also on the mail server (Sieve), so they go while Dispatch isn't running	Auch au
 %s: on the server too.\n	%s: auch auf dem Server.\n	%s : aussi sur le serveur.\n	%s: también en el servidor.\n	%s: anche sul server.\n
 %s: taken off the server.\n	%s: vom Server entfernt.\n	%s : retirées du serveur.\n	%s: quitadas del servidor.\n	%s: rimosse dal server.\n
 The draft was saved by itself at %02d:%02d.	Der Entwurf wurde um %02d:%02d automatisch gespeichert.	Le brouillon a été enregistré automatiquement à %02d:%02d.	El borrador se guardó automáticamente a las %02d:%02d.	La bozza è stata salvata automaticamente alle %02d:%02d.
+## round 4: notes (pimwin.c pw_notes)
+Notes...	Notizen...	Notes...	Notas...	Note...
+Your notes: short texts to keep.	Ihre Notizen: kurze Texte zum Aufbewahren.	Vos notes : de courts textes à garder.	Sus notas: textos breves para guardar.	Le tue note: brevi testi da conservare.
+The note could not be kept.	Die Notiz konnte nicht gespeichert werden.	Impossible d'enregistrer la note.	No se pudo guardar la nota.	Impossibile salvare la nota.
+Delete this note?	Diese Notiz löschen?	Supprimer cette note ?	¿Eliminar esta nota?	Eliminare questa nota?
+Notes	Notizen	Notes	Notas	Note
+_New Note	_Neue Notiz	_Nouvelle note	_Nueva nota	_Nuova nota
+_Save Note	Notiz _speichern	_Enregistrer la note	_Guardar nota	_Salva nota
+De_lete	_Löschen	_Supprimer	_Eliminar	_Elimina
+Lines of a note are separated by |. Its first line is its title.	Die Zeilen einer Notiz werden durch | getrennt. Die erste Zeile ist ihr Titel.	Les lignes d'une note sont séparées par |. Sa première ligne est son titre.	Las líneas de una nota se separan con |. Su primera línea es su título.	Le righe di una nota sono separate da |. La prima riga è il titolo.
+Text of the note:	Text der Notiz:	Texte de la note :	Texto de la nota:	Testo della nota:

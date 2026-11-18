@@ -696,6 +696,18 @@ static void tasks(void)
   n = pim_tasks(s, PIM_TASKS_ACTIVE, pt, 20);
   CHECK(n == 1 && pt[0].importance == DN_IMP_HIGH && pt[0].group == DN_TG_THIS_WEEK);
   CHECK_INT(pt[0].remind, at(2026, 11, 20, 9, 0));        /* (round 4) the list shows the reminder */
+  {
+    /* (round 4) notes: made, changed, listed newest first, deleted */
+    PimNote nt[8];
+    u32 n1 = 0, n2 = 0;
+    CHECK_INT(pim_note_save(s, 0, "Shopping\nmilk, bread", &n1), DN_OK);
+    CHECK_INT(pim_note_save(s, 0, "Ideas", &n2), DN_OK);
+    CHECK_INT(pim_note_save(s, n1, "Shopping\nmilk, bread, tea", NULL), DN_OK);
+    CHECK_INT(pim_notes(s, nt, 8), 2);
+    CHECK(nt[0].id == n1 && !strcmp(nt[0].title, "Shopping") && strstr(nt[0].text, "tea"));
+    CHECK_INT(pim_note_delete(s, n2), DN_OK);
+    CHECK_INT(pim_notes(s, nt, 8), 1);
+  }
   /* Follow Up: Tomorrow, No Date */
   CHECK_INT(pim_task_follow(s, id, DN_FOLLOW_TOMORROW, 0), DN_OK);
   CHECK_INT(pim_task_get(s, id, &g), DN_OK);

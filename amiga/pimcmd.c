@@ -927,6 +927,7 @@ int pc_command(ULONG id, LONG value)
   }
   /* ---- reminders */
   case ID_REMINDERS: reminders_window(); break;
+  case ID_GO_NOTES: pw_notes(); break;
   case ID_TIMER: busy_cmd--; pc_tick(); busy_cmd++; break;
   default: r = 0;
   }

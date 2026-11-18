@@ -1656,3 +1656,50 @@ int pim_complete(DnStore *s, const char *prefix, char (*out)[128], int max)
   for (i = 0; i < npeople; i++) if (people[i].count < 0) people[i].count = -people[i].count;
   return k;
 }
+
+/* ---------------------------------------------------------------- (round 4) notes */
+int pim_notes(DnStore *s, PimNote *out, int max)
+{
+  int i, n = 0;
+  if (!ensure(s)) return 0;
+  dn_free(hits); hits = NULL; nhits = 0;
+  if (dn_notes_list(&cals, &hits, &nhits)) return 0;
+  for (i = 0; i < nhits && n < max; i++) {
+    const DnItem *it = hits[i].item;
+    PimNote *p = &out[n++];
+    p->id = KEY(hits[i].cal->id, it->id);
+    p->title = it->summary ? it->summary : "";
+    p->text = it->description ? it->description : p->title;
+    p->modified = it->modified;
+  }
+  return n;
+}
+int pim_note_save(DnStore *s, u32 id, const char *text, u32 *out)
+{
+  DnCal *c;
+  DnItem *it;
+  int r;
+  if (!ensure(s)) return DN_EIO;
+  if (!id) {
+    if (!(it = dn_note_new(&cals, NULL, text, NULL, dp_now()))) return DN_ENOMEM;
+    c = dn_cal_default(&cals, DN_CAL_NOTES);
+    if (out) *out = c ? KEY(c->id, it->id) : 0;
+    save();
+    return DN_OK;
+  }
+  if (!(c = dn_cal_get(&cals, KCOLL(id))) || !(it = dn_cal_item(c, KITEM(id)))) return DN_ENOTFOUND;
+  if ((r = dn_note_set_text(&cals, c, it, text, dp_now()))) return r;
+  if (out) *out = id;
+  save();
+  return DN_OK;
+}
+int pim_note_delete(DnStore *s, u32 id)
+{
+  DnCal *c;
+  int r;
+  if (!ensure(s)) return DN_EIO;
+  if (!(c = dn_cal_get(&cals, KCOLL(id)))) return DN_ENOTFOUND;
+  if ((r = dn_cal_delete(&cals, c, KITEM(id)))) return r;
+  save();
+  return DN_OK;
+}
