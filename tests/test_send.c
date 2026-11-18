@@ -41,8 +41,7 @@ static DnStore *t_send_store(const char *name, DnAccount **acc, int kind)
   DnStore *s = NULL;
   int i;
   snprintf(dir, sizeof dir, "%s", t_path(name));
-  snprintf(cmd, sizeof cmd, "mkdir -p '%s'", dir);
-  if (system(cmd)) return NULL;
+  t_mkdir(dir);
   for (i = 0; i < 20; i++) {
     char p[700];
     snprintf(p, sizeof p, "%s/f%d.mbx", dir, i); remove(p);

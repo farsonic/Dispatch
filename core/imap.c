@@ -702,6 +702,12 @@ static int move_or_copy(DnStore *s, DnFolder *from, u32 id, DnFolder *to, u32 *n
     return journal_add(s, from, line);
   }
   if (from_s && uid && move) { snprintf(line, sizeof line, "D %u", uid); if ((r = journal_add(s, from, line))) return r; }
+  /* a folder of an IMAP account that the server hasn't got yet (made here, made there at the
+     next sync) gets its messages by APPEND too */
+  if (!to_s) {
+    const DnAccount *ta = dn_account_get(s, to->account);
+    to_s = ta && ta->kind == DN_ACC_IMAP && to->kind == FK_CUSTOM && !(to->fflags & (DN_FF_NOSYNC | DN_FF_NOSELECT));
+  }
   if (to_s && (uid || pending || !from_s)) { snprintf(line, sizeof line, "A %u", nid); return journal_add(s, to, line); }
   return DN_OK;
 }
@@ -711,7 +717,8 @@ int dn_imap_copy(DnStore *s, DnFolder *from, u32 id, DnFolder *to, u32 *newid) {
 int dn_imap_append_later(DnStore *s, DnFolder *f, u32 id)
 {
   char line[40];
-  if (!dn_imap_folder_synced(s, f)) return DN_OK;
+  const DnAccount *a = dn_account_get(s, f->account);
+  if (!dn_imap_folder_synced(s, f) && !(a && a->kind == DN_ACC_IMAP && f->kind == FK_CUSTOM && !(f->fflags & DN_FF_NOSYNC))) return DN_OK;
   snprintf(line, sizeof line, "A %u", id);
   return journal_add(s, f, line);
 }
@@ -1429,7 +1436,7 @@ static int apply_list(DnImap *im)
   int i, r;
   u32 *listed = NULL;
   int nlisted = 0, cap = 0;
-  qsort(im->le, (size_t)im->nle, sizeof *im->le, cmp_le);
+  if (im->nle > 1) qsort(im->le, (size_t)im->nle, sizeof *im->le, cmp_le);
   for (i = 0; i < im->nle; i++) if (!dn_casecmp(im->le[i].name, "INBOX") && im->le[i].delim) im->delim = im->le[i].delim;
   if (!im->delim) for (i = 0; i < im->nle; i++) if (im->le[i].delim) { im->delim = im->le[i].delim; break; }
   {

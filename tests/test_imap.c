@@ -39,6 +39,11 @@ TEST(imap_parse)
   CHECK(dn_iresp_parse("* 1 FETCH (BODY[] {99}\r\nshort)\r\n", 32, &r) == DN_EFORMAT);
   CHECK(dn_iresp_parse("D1 MAYBE\r\n", 10, &r) == DN_EFORMAT);
   CHECK(dn_iresp_parse("\r\n", 2, &r) == DN_EFORMAT);
+  /* numbers past 32 bits are refused, not wrapped (the Amiga's long is 32 bits: run -m32 too) */
+  CHECK(dn_iresp_parse("* 4294967296 EXISTS\r\n", 21, &r) == DN_EFORMAT);
+  CHECK(dn_iresp_parse("* 4294967295 EXISTS\r\n", 21, &r) == DN_OK && r.num == 4294967295u);
+  CHECK(dn_iresp_parse("* 1 FETCH (UID 9999999999)\r\n", 28, &r) == DN_OK && dn_ival_u32(dn_ifetch_get(&r, "UID"), &u) == DN_EFORMAT);
+  CHECK(dn_iresp_parse("* 1 FETCH (BODY[] {4294967297}\r\nx)\r\n", 37, &r) == DN_EFORMAT);
   {
     /* deep lists stop at the bound, not the stack */
     DnBuf b;
@@ -107,8 +112,7 @@ static DnStore *t_imap_store(const char *dir, DnAccount **acc)
 {
   DnStore *s = NULL;
   char cmd[700];
-  snprintf(cmd, sizeof cmd, "mkdir -p '%s'", dir);
-  if (system(cmd)) return NULL;
+  t_mkdir(dir);
   /* a fresh store each time: the files of the last run go */
   {
     int i;

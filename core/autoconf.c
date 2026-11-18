@@ -245,7 +245,7 @@ static void fill(const char *in, const char *address, char *out, size_t cap)
 static int host_ok(const char *h)
 {
   const char *p;
-  if (!*h || strlen(h) > 253 || !strchr(h, '.')) return 0;
+  if (!*h || strlen(h) > 253 || (!strchr(h, '.') && strcmp(h, "localhost"))) return 0;
   for (p = h; *p; p++) if (!((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') || *p == '.' || *p == '-')) return 0;
   return 1;
 }

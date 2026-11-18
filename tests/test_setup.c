@@ -132,8 +132,7 @@ TEST(account_setup)
   DnAutoconf c;
   char dir[600], cmd[700];
   snprintf(dir, sizeof dir, "%s", t_path("setupstore"));
-  snprintf(cmd, sizeof cmd, "mkdir -p '%s'", dir);
-  if (system(cmd)) { CHECK(0); return; }
+  t_mkdir(dir);
   snprintf(cmd, sizeof cmd, "%s/store.txt", dir);
   remove(cmd);
   CHECK(dn_store_open(dir, &s) == DN_OK);

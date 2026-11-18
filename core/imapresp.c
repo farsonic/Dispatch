@@ -4,6 +4,23 @@
 #include <stdio.h>
 #include "imapresp.h"
 
+/* decimal digits into a u32 without overflowing (long is 32 bits on the Amiga): -1 if too big */
+static int digits_u32(const char *s, size_t n, u32 *out)
+{
+  u32 v = 0;
+  size_t i;
+  if (!n) return -1;
+  for (i = 0; i < n; i++) {
+    u32 d;
+    if (s[i] < '0' || s[i] > '9') return -1;
+    d = (u32)(s[i] - '0');
+    if (v > (0xFFFFFFFFu - d) / 10) return -1;
+    v = v * 10 + d;
+  }
+  *out = v;
+  return 0;
+}
+
 /* ---------------------------------------------------------------- reading off the wire */
 
 void dn_iread_init(DnIRead *rd)
@@ -30,15 +47,14 @@ void dn_iread_next(DnIRead *rd)
 static long literal_at_end(const char *s, size_t n)
 {
   size_t i;
-  unsigned long v = 0;
+  u32 v = 0;
   int digits = 0;
   if (n < 3 || s[n - 1] != '}') return -1;
   i = n - 1;
   if (i && s[i - 1] == '+') i--;
   while (i && s[i - 1] >= '0' && s[i - 1] <= '9') { i--; digits++; }
-  if (!digits || digits > 10 || !i || s[i - 1] != '{') return -1;
-  for (; s[i] >= '0' && s[i] <= '9'; i++) v = v * 10 + (unsigned long)(s[i] - '0');
-  if (v > DN_IMAP_MAX_LITERAL) return -2;
+  if (!digits || !i || s[i - 1] != '{') return -1;
+  if (digits_u32(s + i, (size_t)digits, &v) || v > DN_IMAP_MAX_LITERAL) return -2;
   return (long)v;
 }
 
@@ -167,17 +183,18 @@ static int value(P *ps, int depth, int stop_bracket)
     return node(ps, IV_STR, start, (u32)(o - start));
   }
   if (*s == '{') {
-    unsigned long n = 0;
+    u32 n = 0;
     int digits = 0;
     const char *q = s + 1;
-    while (q < ps->end && *q >= '0' && *q <= '9' && digits < 11) { n = n * 10 + (unsigned long)(*q - '0'); q++; digits++; }
+    while (q < ps->end && *q >= '0' && *q <= '9' && digits < 11) { q++; digits++; }
+    if (!digits || digits_u32(s + 1, (size_t)digits, &n)) return DN_EFORMAT;
     if (q < ps->end && *q == '+') q++;
-    if (!digits || q >= ps->end || *q != '}') return DN_EFORMAT;
+    if (q >= ps->end || *q != '}') return DN_EFORMAT;
     q++;
     if (q < ps->end && *q == '\r') q++;
     if (q >= ps->end || *q != '\n') return DN_EFORMAT;
     q++;
-    if (n > (unsigned long)(ps->end - q)) return DN_EFORMAT;
+    if (n > (size_t)(ps->end - q)) return DN_EFORMAT;
     ps->p = q + n;
     return node(ps, IV_STR, q, (u32)n);
   }
@@ -290,13 +307,8 @@ int dn_iresp_parse(const char *raw, size_t n, DnIResp *r)
     skip_sp(&ps);
     if ((e = word(&ps, w, sizeof w, 0))) return e;
     if (is_digits(w, (u32)strlen(w))) {
-      unsigned long v = 0;
-      const char *q = w;
-      if (strlen(w) > 10) return DN_EFORMAT;
-      for (; *q; q++) v = v * 10 + (unsigned long)(*q - '0');
-      if (v > 0xFFFFFFFFul) return DN_EFORMAT;
+      if (digits_u32(w, strlen(w), &r->num)) return DN_EFORMAT;
       r->has_num = 1;
-      r->num = (u32)v;
       skip_sp(&ps);
       if ((e = word(&ps, r->key, sizeof r->key, 0))) return e;
       return values(&ps, r->args, 1, 0, 0);
@@ -341,12 +353,7 @@ int dn_ival_is(const DnIVal *v, const char *atom)
 
 int dn_ival_u32(const DnIVal *v, u32 *out)
 {
-  unsigned long x = 0;
-  u32 i;
-  if (!v || v->type != IV_NUM || v->len > 10) return DN_EFORMAT;
-  for (i = 0; i < v->len; i++) x = x * 10 + (unsigned long)(v->s[i] - '0');
-  if (x > 0xFFFFFFFFul) return DN_EFORMAT;
-  *out = (u32)x;
+  if (!v || v->type != IV_NUM || digits_u32(v->s, v->len, out)) return DN_EFORMAT;
   return DN_OK;
 }
 
@@ -374,18 +381,10 @@ const DnIVal *dn_ifetch_get(const DnIResp *r, const char *name)
 
 static int num_at(const char **p, const char *end, u32 *out)
 {
-  unsigned long v = 0;
-  int d = 0;
+  const char *s = *p;
   if (*p < end && **p == '*') { (*p)++; *out = 0xFFFFFFFFu; return DN_OK; }
-  while (*p < end && **p >= '0' && **p <= '9') {
-    v = v * 10 + (unsigned long)(**p - '0');
-    if (v > 0xFFFFFFFFul) return DN_EFORMAT;
-    (*p)++;
-    d++;
-  }
-  if (!d) return DN_EFORMAT;
-  *out = (u32)v;
-  return DN_OK;
+  while (*p < end && **p >= '0' && **p <= '9') (*p)++;
+  return digits_u32(s, (size_t)(*p - s), out) ? DN_EFORMAT : DN_OK;
 }
 
 int dn_uidset_parse(const char *s, size_t n, DnUidSet *out)

@@ -299,7 +299,7 @@ static void ehlo_parse(DnSmtp *sm)
         const char *q = k + 4;
         sm->caps |= SC_SIZE;
         while (*q == ' ') q++;
-        while (*q >= '0' && *q <= '9' && v < 0x7FFFFFFFul) v = v * 10 + (unsigned long)(*q++ - '0');
+        while (*q >= '0' && *q <= '9' && v < 0x0FFFFFFFul) v = v * 10 + (unsigned long)(*q++ - '0');
         sm->maxsize = (u32)v;
       } else if (dn_casestarts(k, "AUTH") && (k[4] == ' ' || k[4] == '=')) {
         const char *q = k + 5, *end = p + len;
