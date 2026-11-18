@@ -56,6 +56,7 @@ Prefs prefs;
 Object *app, *win, *ribbons[RB_N], *ribbonpage, *rail, *fpane, *mlist, *readp, *status, *searchbox, *pimv[4], *mainpages;
 static Object *strip, *modpage, *fgroup, *bal1, *centre, *bal2, *readgrp, *mailgrp, *listgrp, *fscroll, *lscroll, *rscroll;
 static int tzoff_, week_start_ = 1, placed = -1;
+static ULONG status_click;
 
 /* ---------------------------------------------------------------- time and Locale */
 DnTime dp_now(void)
@@ -919,6 +920,11 @@ void dp_command(ULONG id, LONG value)
   }
   case ID_ATTCLICK: if (value >= 0) mc_save_attachments(value % 4 == 2 ? -1 : (int)(value / 4), value % 4 == 0); break;
   case ID_STATUSCLICK: if (value == 2) dp_command(ID_OFFLINE, -1); break;
+  case ID_READHOVER:
+    /* where a link goes, in the status bar while the pointer is on it */
+    if (ui.doc && value >= 0 && value < ui.doc->nlinks) { char u[200]; dp_l1(ui.doc->links[value], u, sizeof u); DoMethod(status, MUIM_CsStatus_Set, 0, (ULONG)u); }
+    else DoMethod(status, MUIM_CsStatus_Set, 0, (ULONG)ui.status);
+    return;
   case ID_ESCAPE:
     if (cs_get(mainpages, MUIA_Group_ActivePage) == 1) set(mainpages, MUIA_Group_ActivePage, 0);
     else if (ui.searching) dp_command(ID_CLOSESEARCH, -1);
@@ -988,7 +994,9 @@ static void notifies(void)
   DoMethod(mlist, MUIM_Notify, MUIA_MList_Header, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_HEADERCLICK);
   DoMethod(readp, MUIM_Notify, MUIA_Read_Link, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_READLINK);
   DoMethod(readp, MUIM_Notify, MUIA_Read_Att, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_ATTCLICK);
+  DoMethod(readp, MUIM_Notify, MUIA_Read_Hover, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_READHOVER);
   DoMethod(searchbox, MUIM_Notify, MUIA_String_Acknowledge, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_SEARCHGO);
+  DoMethod(status, MUIM_Notify, MUIA_CsStatus_Click, MUIV_EveryTime, MUIV_Notify_Self, 3, MUIM_WriteLong, MUIV_TriggerValue, (ULONG)&status_click);
   DoMethod(status, MUIM_Notify, MUIA_CsStatus_Click, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_STATUSCLICK);
   DoMethod(lscroll, MUIM_Notify, MUIA_Prop_First, MUIV_EveryTime, (ULONG)mlist, 3, MUIM_Set, MUIA_MList_Top, MUIV_TriggerValue);
   DoMethod(fscroll, MUIM_Notify, MUIA_Prop_First, MUIV_EveryTime, (ULONG)fpane, 3, MUIM_Set, MUIA_FPane_Top, MUIV_TriggerValue);
@@ -1004,8 +1012,9 @@ static LONG trigger_value(ULONG id)
   switch (id) {
   case ID_HEADERCLICK: return (LONG)cs_get(mlist, MUIA_MList_Header);
   case ID_READLINK: return (LONG)cs_get(readp, MUIA_Read_Link);
+  case ID_READHOVER: return (LONG)cs_get(readp, MUIA_Read_Hover);
   case ID_ATTCLICK: return (LONG)cs_get(readp, MUIA_Read_Att);
-  case ID_STATUSCLICK: return (LONG)cs_get(status, MUIA_CsStatus_Click);
+  case ID_STATUSCLICK: return (LONG)status_click;
   case ID_BACKSTAGE: return backstage_value();
   }
   {

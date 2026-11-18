@@ -8,105 +8,105 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 
 ## Summary
 
-- **Ribbon and menu commands:** 333 in MailCraft's catalogue, 250 of them applicable to Dispatch. Dispatch has **0** (✅), **0** partly (🟨) and lacks **250** (⬜); 83 are ➖. So it covers 0% of the applicable commands fully and 0% at least in part.
-- **Beyond the ribbon (section 2):** 76 features: ✅ 34, 🟨 10, ⬜ 27, ➖ 5.
+- **Ribbon and menu commands:** 333 in MailCraft's catalogue, 250 of them applicable to Dispatch. Dispatch has **131** (✅), **25** partly (🟨) and lacks **94** (⬜); 83 are ➖. So it covers 52% of the applicable commands fully and 62% at least in part.
+- **Beyond the ribbon (section 2):** 76 features: ✅ 41, 🟨 13, ⬜ 17, ➖ 5.
 - **Strongest:** reading hostile mail safely (headers, MIME, character sets, HTML), the store, composing, search, conversations, rules.
 - **Next:** phase 2, the protocols (IMAP, SMTP, POP3 on bsdsocket.library and AmiSSL) and calendar/contacts/tasks (iCalendar, vCard); phase 3, the MUI interface, which turns the ⬜ commands below into ✅.
 
 | Tab | Commands | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|---|
-| File | 24 | 0 | 0 | 21 | 3 |
-| Quick Access | 3 | 0 | 0 | 3 | 0 |
-| Search | 13 | 0 | 0 | 12 | 1 |
-| Home | 64 | 0 | 0 | 54 | 10 |
-| Send / Receive | 7 | 0 | 0 | 4 | 3 |
-| Folder | 16 | 0 | 0 | 11 | 5 |
-| View | 20 | 0 | 0 | 13 | 7 |
-| Navigation | 5 | 0 | 0 | 4 | 1 |
-| Message | 32 | 0 | 0 | 31 | 1 |
-| Insert | 23 | 0 | 0 | 7 | 16 |
-| Options | 12 | 0 | 0 | 5 | 7 |
-| Format Text | 8 | 0 | 0 | 5 | 3 |
-| Review | 6 | 0 | 0 | 1 | 5 |
-| Attachments | 7 | 0 | 0 | 4 | 3 |
-| Calendar | 26 | 0 | 0 | 21 | 5 |
+| File | 24 | 15 | 0 | 6 | 3 |
+| Quick Access | 3 | 3 | 0 | 0 | 0 |
+| Search | 13 | 11 | 0 | 1 | 1 |
+| Home | 64 | 40 | 5 | 9 | 10 |
+| Send / Receive | 7 | 3 | 1 | 0 | 3 |
+| Folder | 16 | 11 | 0 | 0 | 5 |
+| View | 20 | 12 | 0 | 1 | 7 |
+| Navigation | 5 | 1 | 3 | 0 | 1 |
+| Message | 32 | 18 | 3 | 10 | 1 |
+| Insert | 23 | 4 | 0 | 3 | 16 |
+| Options | 12 | 4 | 1 | 0 | 7 |
+| Format Text | 8 | 4 | 0 | 1 | 3 |
+| Review | 6 | 1 | 0 | 0 | 5 |
+| Attachments | 7 | 3 | 0 | 1 | 3 |
+| Calendar | 26 | 0 | 9 | 12 | 5 |
 | Appointment | 20 | 0 | 0 | 20 | 0 |
 | Meeting | 5 | 0 | 0 | 5 | 0 |
-| People | 18 | 0 | 0 | 11 | 7 |
-| Tasks | 19 | 0 | 0 | 16 | 3 |
-| Help | 5 | 0 | 0 | 2 | 3 |
-| **All** | **333** | **0** | **0** | **250** | **83** |
+| People | 18 | 0 | 1 | 10 | 7 |
+| Tasks | 19 | 0 | 1 | 15 | 3 |
+| Help | 5 | 1 | 1 | 0 | 3 |
+| **All** | **333** | **131** | **25** | **94** | **83** |
 
 | Area | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|
 | 2.1 Reading mail: formats and parsing | 13 | 2 | 2 | 1 |
 | 2.2 The mailbox on disk | 5 | 1 | 3 | 2 |
-| 2.3 Writing mail | 2 | 1 | 5 | 0 |
-| 2.4 Finding and arranging | 4 | 1 | 2 | 0 |
+| 2.3 Writing mail | 3 | 4 | 1 | 0 |
+| 2.4 Finding and arranging | 5 | 1 | 1 | 0 |
 | 2.5 Accounts and servers | 5 | 4 | 1 | 1 |
 | 2.6 Calendar, People and Tasks | 0 | 0 | 7 | 0 |
-| 2.7 The interface | 0 | 1 | 5 | 0 |
-| 2.8 Security and privacy | 5 | 0 | 1 | 0 |
+| 2.7 The interface | 4 | 1 | 1 | 0 |
+| 2.8 Security and privacy | 6 | 0 | 0 | 0 |
 | 2.9 Agents, control channel, command line | 0 | 0 | 1 | 1 |
-| **All features** | **34** | **10** | **27** | **5** |
+| **All features** | **41** | **13** | **17** | **5** |
 
 ## 1. Ribbon and menu commands, tab by tab
 
 In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the command (its group) and MailCraft's command id, then Dispatch's evidence, what the core already has for it, or why it is left out.
 
-### File (24: ✅ 0 · 🟨 0 · ⬜ 21 · ➖ 3)
+### File (24: ✅ 15 · 🟨 0 · ⬜ 6 · ➖ 3)
 
-- ⬜ Info (Backstage) `file.info` — needs the interface
-- ⬜ Add Account (Backstage) `account.add` — core ready: dn_autoconf_builtin / dn_autoconf_xml / dn_autoconf_lookup, then dn_account_setup (core/autoconf.c)
-- ⬜ Account Settings (Backstage) `account.edit` — core ready: DnAccount kv settings (imap./pop3./smtp. keys, read by dn_server_of)
-- ⬜ Remove Account (Backstage) `account.remove` — core ready: dn_account_remove
-- ⬜ Open Mailbox File (Backstage) `file.open` — core ready: dn_store_open
-- ⬜ Save Mailbox (Backstage) `file.save` — core ready: dn_store_save (the store saves as it goes)
+- ✅ Info (Backstage) `file.info` — amiga/backstage.c: the File page's Info (accounts, servers, the mailbox drawer and its counts)
+- ✅ Add Account (Backstage) `account.add` — amiga/dialogs.c dlg_account: from the address alone for known providers (dn_autoconf_builtin, dn_account_setup), else the servers typed; Test Account Settings (proto_ui.c ui_test_account)
+- ✅ Account Settings (Backstage) `account.edit` — amiga/dialogs.c dlg_account: name, address, IMAP/POP3 servers, ports, TLS or STARTTLS (no plain text), user, SMTP, certificate check, days offline, leave on server
+- ✅ Remove Account (Backstage) `account.remove` — amiga/main.c ID_ACC_REMOVE (asks first; dn_account_remove)
+- ✅ Open Mailbox File (Backstage) `file.open` — amiga/main.c ID_STORE_OPEN: another mail drawer
+- ✅ Save Mailbox (Backstage) `file.save` — amiga/main.c ID_STORE_SAVE (dn_store_save_force)
 - ⬜ Save Mailbox As (Backstage) `file.saveAs` — needs the interface
-- ⬜ Import (Backstage) `file.import` — core ready: dn_mbox_import, dn_eml_import (core/mbox.c)
-- ⬜ Import a Folder of Mailboxes (Backstage) `file.importFolderTree` — core ready: dn_mbox_import per file
+- ✅ Import (Backstage) `file.import` — amiga/mailcmd.c mc_import: .mbox or .eml (dn_mbox_sniff), or every mailbox of a drawer as folders, as a job with Abort
+- ✅ Import a Folder of Mailboxes (Backstage) `file.importFolderTree` — amiga/mailcmd.c mc_import: .mbox or .eml (dn_mbox_sniff), or every mailbox of a drawer as folders, as a job with Abort
 - ⬜ Import a .pst File (Backstage) `file.importPst` — needs a .pst reader (MailCraft crates/pst)
-- ⬜ Export Folder (Backstage) `file.exportFolder` — core ready: dn_mbox_export
-- ⬜ Save Message As (Backstage) `file.exportMessage` — core ready: dn_eml_export
+- ✅ Export Folder (Backstage) `file.exportFolder` — amiga/mailcmd.c mc_export_folder (dn_mbox_export)
+- ✅ Save Message As (Backstage) `file.exportMessage` — amiga/mailcmd.c mc_save_message (dn_eml_export)
 - ⬜ Save Calendar (Backstage) `file.exportCalendar` — needs the calendar (iCalendar, phase 2) and the interface
 - ⬜ Export Contacts (Backstage) `file.exportContacts` — needs contacts (vCard, phase 2) and the interface
-- ⬜ Save Attachments (Backstage) `mail.saveAttachment` — core ready: dn_part_bytes, dn_part_filename (names safe for Amiga file systems)
+- ✅ Save Attachments (Backstage) `mail.saveAttachment` — amiga/mailcmd.c mc_save_attachments (one with its name, or all to a drawer; names through dn_part_filename)
 - ➖ Print (Backstage) `file.print` — printing to printers is left out on purpose, as in Quill, Ledger, Easel and Folio
-- ⬜ Options (Backstage) `file.options` — needs the interface
-- ⬜ Signatures (Backstage) `signature.set` — needs the interface
+- ✅ Options (Backstage) `file.options` — amiga/dialogs.c dlg_options: language, dark theme, text size, bubbles, simplified ribbon, list view, preview lines, reading pane, conversations, groups, spacing, mark as read, format=flowed, checking every N minutes
+- ✅ Signatures (Backstage) `signature.set` — amiga/dialogs.c dlg_signatures: [signature N] sections, one for new mail and one for replies per account; the composer puts it in
 - ⬜ Automatic Replies (Backstage) `account.automaticReplies` — needs the protocols (IMAP, SMTP, POP3: phase 2); automatic replies through Sieve (ManageSieve) where the server has it
 - ➖ Mailbox Cleanup (Backstage) `file.cleanup` — MailCraft has not built it either
-- ⬜ Rules and Alerts (Backstage) `rules.list` — core ready: core/rules.c (MailCraft's conditions and actions, kept in store.txt)
+- ✅ Rules and Alerts (Backstage) `rules.list` — amiga/dialogs.c dlg_rules: the list in order, new, change, delete, on/off, up/down, Run Rules Now; the rule editor has every condition and action of core/rules.c
 - ➖ Open Data File (Backstage) `file.openDataFile` — MailCraft has not built it either
 - ⬜ Open Shared Calendar (Backstage) `calendar.openShared` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Account (Backstage) `file.account` — needs the interface
+- ✅ Account (Backstage) `file.account` — amiga/backstage.c: the Account page (version, languages, licence)
 
-### Quick Access (3: ✅ 0 · 🟨 0 · ⬜ 3 · ➖ 0)
+### Quick Access (3: ✅ 3 · 🟨 0 · ⬜ 0 · ➖ 0)
 
-- ⬜ Send/Receive All Folders (Toolbar) `sync.request` — core ready: dn_imap_queue(DN_IMAP_SYNC), dn_pop3_new, dn_smtp_queue_outbox, stepped by dn_*_step
-- ⬜ Undo (Toolbar) `edit.undo` — needs the interface
-- ⬜ Redo (Toolbar) `edit.redo` — needs the interface
+- ✅ Send/Receive All Folders (Toolbar) `sync.request` — amiga/proto_ui.c ui_sync_start/ui_sync_step: SMTP with the Outbox, then each account's IMAP sync or POP3, stepped 20 ms at a time from the MUI loop (main.c), passwords asked once a session (dlg_password); F9 too. Not yet tried against a server from the emulator
+- ✅ Undo (Toolbar) `edit.undo` — amiga/undo.c (marks, categories, follow-up dates, moves; IMAP changes through the journal), tests/uitest.c undo_redo
+- ✅ Redo (Toolbar) `edit.redo` — amiga/undo.c (marks, categories, follow-up dates, moves; IMAP changes through the journal), tests/uitest.c undo_redo
 
-### Search (13: ✅ 0 · 🟨 0 · ⬜ 12 · ➖ 1)
+### Search (13: ✅ 11 · 🟨 0 · ⬜ 1 · ➖ 1)
 
-- ⬜ Search Mailbox (Search) `view.search` — core ready: core/search.c, MailCraft's query language
-- ⬜ Search Scope (Search) `view.search` — core ready: core/search.c, MailCraft's query language
-- ⬜ Close Search (Search) `view.clearSearch` — needs the interface
-- ⬜ From (Refine) `view.search` — core ready: core/search.c, MailCraft's query language
-- ⬜ Subject (Refine) `view.search` — core ready: core/search.c, MailCraft's query language
-- ⬜ Has Attachments (Refine) `view.search` — core ready: core/search.c, MailCraft's query language
-- ⬜ Categorized (Refine) `view.search` — core ready: core/search.c, MailCraft's query language
-- ⬜ Unread (Refine) `view.search` — core ready: core/search.c, MailCraft's query language
-- ⬜ Flagged (Refine) `view.search` — core ready: core/search.c, MailCraft's query language
-- ⬜ Important (Refine) `view.search` — core ready: core/search.c, MailCraft's query language
+- ✅ Search Mailbox (Search) `view.search` — amiga/main.c search_run: the box above the list (core/search.c's language), Esc or Close Search ends it; the contextual Search tab
+- ✅ Search Scope (Search) `view.search` — amiga/main.c sources(): Current Folder, Subfolders, Current Mailbox, All Mailboxes (dcmd.c ID_SCOPE_*)
+- ✅ Close Search (Search) `view.clearSearch` — amiga/main.c search_run: the box above the list (core/search.c's language), Esc or Close Search ends it; the contextual Search tab
+- ✅ From (Refine) `view.search` — amiga/main.c refine(): the term added to the box's query (from:, subject:, has:attachment, category:, is:unread, is:flagged, is:important)
+- ✅ Subject (Refine) `view.search` — amiga/main.c refine(): the term added to the box's query (from:, subject:, has:attachment, category:, is:unread, is:flagged, is:important)
+- ✅ Has Attachments (Refine) `view.search` — amiga/main.c refine(): the term added to the box's query (from:, subject:, has:attachment, category:, is:unread, is:flagged, is:important)
+- ✅ Categorized (Refine) `view.search` — amiga/main.c refine(): the term added to the box's query (from:, subject:, has:attachment, category:, is:unread, is:flagged, is:important)
+- ✅ Unread (Refine) `view.search` — amiga/main.c refine(): the term added to the box's query (from:, subject:, has:attachment, category:, is:unread, is:flagged, is:important)
+- ✅ Flagged (Refine) `view.search` — amiga/main.c refine(): the term added to the box's query (from:, subject:, has:attachment, category:, is:unread, is:flagged, is:important)
+- ✅ Important (Refine) `view.search` — amiga/main.c refine(): the term added to the box's query (from:, subject:, has:attachment, category:, is:unread, is:flagged, is:important)
 - ⬜ More Results on the Server (Results) `sync.graphSearchRequest` — needs the protocols (IMAP, SMTP, POP3: phase 2)
-- ⬜ Recent Searches (Options) `view.recentSearches` — needs the interface
+- ✅ Recent Searches (Options) `view.recentSearches` — amiga/main.c: the last ten searches (kept in Dispatch.prefs) as the Recent Searches list
 - ➖ Search Folders (Options) `folder.newSearchFolder` — MailCraft has not built it either
 
-### Home (64: ✅ 0 · 🟨 0 · ⬜ 54 · ➖ 10)
+### Home (64: ✅ 40 · 🟨 5 · ⬜ 9 · ➖ 10)
 
-- ⬜ New Email (New) `mail.new` — core ready: dn_compose_build
-- ⬜ New Email in a Window of Its Own (New) `mail.new` — core ready: dn_compose_build
+- ✅ New Email (New) `mail.new` — amiga/composewin.c compose_open CM_NEW: a window of its own each (up to eight)
+- ✅ New Email in a Window of Its Own (New) `mail.new` — amiga/composewin.c compose_open CM_NEW: a window of its own each (up to eight)
 - ⬜ New Appointment (New) `calendar.new` — needs the calendar (iCalendar, phase 2) and the interface
 - ⬜ New Meeting (New) `calendar.newMeeting` — needs the calendar (iCalendar, phase 2) and the interface
 - ⬜ New Contact (New) `people.new` — needs contacts (vCard, phase 2) and the interface
@@ -114,160 +114,160 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ➖ New Contact Group (New) `people.newGroup` — MailCraft has not built it either
 - ➖ Ignore Conversation (Delete) `mail.ignore` — MailCraft has not built it either
 - ➖ Clean Up Conversation (Delete) `mail.cleanUp` — MailCraft has not built it either
-- ⬜ Junk (Delete) `mail.junk` — core ready: dn_msg_move to FK_JUNK, MF_JUNK
-- ⬜ Not Junk (Delete) `mail.notJunk` — core ready: dn_msg_move back to the Inbox
-- ⬜ Block Sender (Delete) `junk.blockSender` — needs junk filtering (blocked and safe senders) and the interface
-- ⬜ Never Block Sender (Delete) `junk.neverBlockSender` — needs junk filtering (blocked and safe senders) and the interface
-- ⬜ Never Block Sender's Domain (Delete) `junk.neverBlockDomain` — needs junk filtering (blocked and safe senders) and the interface
-- ⬜ Junk E-mail Options (Delete) `junk.list` — needs junk filtering (blocked and safe senders) and the interface
-- ⬜ Delete (Delete) `mail.delete` — core ready: dn_msg_move to Deleted Items
-- ⬜ Permanently Delete (Delete) `mail.deletePermanently` — core ready: dn_msg_delete, dn_folder_compact
-- ⬜ Archive (Delete) `mail.archive` — core ready: dn_msg_move to FK_ARCHIVE
-- ⬜ Reply (Respond) `mail.reply` — core ready: dn_compose_respond DN_REPLY
-- ⬜ Reply All (Respond) `mail.replyAll` — core ready: dn_compose_respond DN_REPLY_ALL
-- ⬜ Forward (Respond) `mail.forward` — core ready: dn_compose_respond DN_FORWARD
+- ✅ Junk (Delete) `mail.junk` — amiga/mailcmd.c mc_move_kind FK_JUNK / FK_INBOX (MF_JUNK set or cleared)
+- ✅ Not Junk (Delete) `mail.notJunk` — amiga/mailcmd.c mc_move_kind FK_JUNK / FK_INBOX (MF_JUNK set or cleared)
+- 🟨 Block Sender (Delete) `junk.blockSender` — amiga/mailcmd.c mc_block_sender, dialogs.c dlg_junk_options: the blocked and safe senders lists kept in store.txt (junk.blocked, junk.safe); nothing filters incoming mail with them yet
+- 🟨 Never Block Sender (Delete) `junk.neverBlockSender` — amiga/mailcmd.c mc_block_sender, dialogs.c dlg_junk_options: the blocked and safe senders lists kept in store.txt (junk.blocked, junk.safe); nothing filters incoming mail with them yet
+- 🟨 Never Block Sender's Domain (Delete) `junk.neverBlockDomain` — amiga/mailcmd.c mc_block_sender, dialogs.c dlg_junk_options: the blocked and safe senders lists kept in store.txt (junk.blocked, junk.safe); nothing filters incoming mail with them yet
+- 🟨 Junk E-mail Options (Delete) `junk.list` — amiga/mailcmd.c mc_block_sender, dialogs.c dlg_junk_options: the blocked and safe senders lists kept in store.txt (junk.blocked, junk.safe); nothing filters incoming mail with them yet
+- ✅ Delete (Delete) `mail.delete` — amiga/mailcmd.c mc_move_kind FK_DELETED (in Deleted Items: for good, asking first); Del in the list
+- ✅ Permanently Delete (Delete) `mail.deletePermanently` — amiga/mailcmd.c mc_delete_perm (asks first)
+- ✅ Archive (Delete) `mail.archive` — amiga/mailcmd.c mc_move_kind FK_ARCHIVE
+- ✅ Reply (Respond) `mail.reply` — amiga/composewin.c compose_open with dn_compose_respond (Outlook's header quoting, the signature above it)
+- ✅ Reply All (Respond) `mail.replyAll` — amiga/composewin.c compose_open with dn_compose_respond (Outlook's header quoting, the signature above it)
+- ✅ Forward (Respond) `mail.forward` — amiga/composewin.c compose_open with dn_compose_respond (Outlook's header quoting, the signature above it)
 - ⬜ Reply with Meeting (Respond) `calendar.fromMessage` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Forward as Attachment (Respond) `mail.forwardAsAttachment` — core ready: dn_compose_respond DN_FORWARD_ATTACH
+- ✅ Forward as Attachment (Respond) `mail.forwardAsAttachment` — amiga/composewin.c compose_open with dn_compose_respond (Outlook's header quoting, the signature above it)
 - ➖ Reply with IM (Respond) `mail.replyIm` — MailCraft leaves it out too: it opens a chat in Microsoft's own chat program; there is no open protocol for it
-- ⬜ Move to Folder Action Shortcut (Action Shortcuts) `mail.move` — core ready: dn_msg_move
-- ⬜ Reply and Delete (Action Shortcuts) `mail.replyAndDelete` — core ready: dn_compose_respond, dn_msg_move
+- ✅ Move to Folder Action Shortcut (Action Shortcuts) `mail.move` — amiga/main.c fill_lists: the Move list (the account's Inbox, Archive, Deleted Items, Junk, Other Folder..., Copy to Folder...)
+- ✅ Reply and Delete (Action Shortcuts) `mail.replyAndDelete` — amiga/main.c ID_REPLYDEL (a reply, the message to Deleted Items)
 - ➖ Create Action Shortcut (Action Shortcuts) `quickSteps.new` — MailCraft has not built it either
 - ➖ Manage Action Shortcuts (Action Shortcuts) `quickSteps.manage` — MailCraft has not built it either
-- ⬜ Move (Move) `mail.move` — core ready: dn_msg_move
-- ⬜ Copy to Folder (Move) `mail.copy` — core ready: dn_msg_copy
-- ⬜ Create Rule (Move) `rules.add` — core ready: core/rules.c (MailCraft's conditions and actions, kept in store.txt)
-- ⬜ Always Move Messages From (Move) `rules.fromMessage` — core ready: core/rules.c (MailCraft's conditions and actions, kept in store.txt)
-- ⬜ Manage Rules (Move) `rules.list` — core ready: core/rules.c (MailCraft's conditions and actions, kept in store.txt)
-- ⬜ Delete Rule (Move) `rules.remove` — core ready: core/rules.c (MailCraft's conditions and actions, kept in store.txt)
-- ⬜ Enable Rule (Move) `rules.enable` — core ready: core/rules.c (MailCraft's conditions and actions, kept in store.txt)
-- ⬜ Unread/ Read (Tags) `mail.toggleRead` — core ready: dn_msg_set_flags MF_READ (store.c)
-- ⬜ Mark as Read (Tags) `mail.markRead` — core ready: dn_msg_set_flags MF_READ
-- ⬜ Mark as Unread (Tags) `mail.markUnread` — core ready: dn_msg_set_flags clear MF_READ
-- ⬜ Categorize (Tags) `mail.categorize` — core ready: dn_msg_set_cats
-- ⬜ Clear All Categories (Tags) `mail.clearCategories` — core ready: dn_msg_set_cats 0
-- ⬜ All Categories (Tags) `category.list` — core ready: dn_cat_add/find/rename/remove (store.c), Outlook's six to start
-- ⬜ New Category (Tags) `category.set` — core ready: dn_cat_add/find/rename/remove (store.c), Outlook's six to start
-- ⬜ Rename Category (Tags) `category.rename` — core ready: dn_cat_add/find/rename/remove (store.c), Outlook's six to start
-- ⬜ Delete Category (Tags) `category.remove` — core ready: dn_cat_add/find/rename/remove (store.c), Outlook's six to start
-- ⬜ Follow Up (Tags) `mail.flag` — core ready: MF_FLAGGED and dn_msg_set_due
-- ⬜ Snooze (Tags) `mail.snooze` — core ready: dn_msg_set_snooze
-- ⬜ Flag Message (Tags) `mail.toggleFlag` — core ready: MF_FLAGGED
-- ⬜ Mark Complete (Tags) `mail.complete` — core ready: MF_COMPLETE
-- ⬜ Clear Flag (Tags) `mail.clearFlag` — core ready: MF_FLAGGED/MF_COMPLETE cleared
-- ⬜ Add Reminder (Tags) `mail.reminder` — core ready: dn_msg_set_due + MF_REMINDER
-- ⬜ Pin (Tags) `mail.pin` — core ready: MF_PINNED, dn_sort pinned first, the Pinned group
+- ✅ Move (Move) `mail.move` — amiga/dialogs.c dlg_pick_folder (Move Items, Copy Items), mailcmd.c move_refs
+- ✅ Copy to Folder (Move) `mail.copy` — amiga/dialogs.c dlg_pick_folder (Move Items, Copy Items), mailcmd.c move_refs
+- ✅ Create Rule (Move) `rules.add` — amiga/dialogs.c dlg_rule_from_message (the sender, and the subject for Create Rule; a folder for Always Move)
+- ✅ Always Move Messages From (Move) `rules.fromMessage` — amiga/dialogs.c dlg_rule_from_message (the sender, and the subject for Create Rule; a folder for Always Move)
+- ✅ Manage Rules (Move) `rules.list` — amiga/dialogs.c dlg_rules
+- ✅ Delete Rule (Move) `rules.remove` — amiga/dialogs.c dlg_rules
+- ✅ Enable Rule (Move) `rules.enable` — amiga/dialogs.c dlg_rules
+- ✅ Unread/ Read (Tags) `mail.toggleRead` — amiga/mailcmd.c mc_mark, mc_toggle_read (through undo.c)
+- ✅ Mark as Read (Tags) `mail.markRead` — amiga/mailcmd.c mc_mark, mc_toggle_read (through undo.c)
+- ✅ Mark as Unread (Tags) `mail.markUnread` — amiga/mailcmd.c mc_mark, mc_toggle_read (through undo.c)
+- ✅ Categorize (Tags) `mail.categorize` — amiga/mailcmd.c mc_categorize (the Categorize list holds the store's categories; colours in the list)
+- ✅ Clear All Categories (Tags) `mail.clearCategories` — amiga/mailcmd.c mc_categorize (the Categorize list holds the store's categories; colours in the list)
+- ✅ All Categories (Tags) `category.list` — amiga/dialogs.c dlg_categories (dn_cat_add/rename/remove)
+- ✅ New Category (Tags) `category.set` — amiga/dialogs.c dlg_categories (dn_cat_add/rename/remove)
+- ✅ Rename Category (Tags) `category.rename` — amiga/dialogs.c dlg_categories (dn_cat_add/rename/remove)
+- ✅ Delete Category (Tags) `category.remove` — amiga/dialogs.c dlg_categories (dn_cat_add/rename/remove)
+- ✅ Follow Up (Tags) `mail.flag` — amiga/mailcmd.c mc_flag: Today, Tomorrow, This Week, Next Week, No Date, Custom (a day typed), Mark Complete, Clear Flag; the due day in the reading pane
+- ✅ Snooze (Tags) `mail.snooze` — amiga/mailcmd.c mc_snooze: Later Today, Tomorrow Morning, This Weekend, Next Week (dn_msg_set_snooze; hidden from the list until then, mlist.c)
+- ✅ Flag Message (Tags) `mail.toggleFlag` — amiga/mailcmd.c mc_flag: Today, Tomorrow, This Week, Next Week, No Date, Custom (a day typed), Mark Complete, Clear Flag; the due day in the reading pane
+- ✅ Mark Complete (Tags) `mail.complete` — amiga/mailcmd.c mc_flag: Today, Tomorrow, This Week, Next Week, No Date, Custom (a day typed), Mark Complete, Clear Flag; the due day in the reading pane
+- ✅ Clear Flag (Tags) `mail.clearFlag` — amiga/mailcmd.c mc_flag: Today, Tomorrow, This Week, Next Week, No Date, Custom (a day typed), Mark Complete, Clear Flag; the due day in the reading pane
+- 🟨 Add Reminder (Tags) `mail.reminder` — amiga/mailcmd.c mc_flag ID_REMINDER: the due time and MF_REMINDER; no reminder window or alert yet
+- ✅ Pin (Tags) `mail.pin` — amiga/main.c ID_PIN (MF_PINNED, the Pinned group first)
 - ⬜ Add to Tasks (Tags) `tasks.fromMessage` — needs tasks (phase 2) and the interface
 - ⬜ Search People (Find) `people.search` — needs contacts (vCard, phase 2) and the interface
 - ⬜ Address Book (Find) `people.addressBook` — needs contacts (vCard, phase 2) and the interface
-- ⬜ Filter Email (Find) `view.filter` — core ready: search terms is:unread, has:attachment ...
-- ⬜ Find Related Messages (Find) `mail.findRelated` — core ready: dn_thread (conversations)
-- ⬜ Messages from Sender (Find) `mail.findFromSender` — core ready: search from:
+- ✅ Filter Email (Find) `view.filter` — amiga/main.c ID_FILTER_*: All, Unread, Flagged, Has Attachments, Important, To Me, Categorized (mlist.c), also the list's All/Unread tabs
+- ✅ Find Related Messages (Find) `mail.findRelated` — amiga/main.c ID_FINDRELATED (subject: in the mailbox), ID_FROMSENDER (from:)
+- ✅ Messages from Sender (Find) `mail.findFromSender` — amiga/main.c ID_FINDRELATED (subject: in the mailbox), ID_FROMSENDER (from:)
 - ⬜ Add Sender to Contacts (Actions) `people.fromMessage` — core ready: dn_addr_parse of From
-- ⬜ View Source (Actions) `mail.viewSource` — core ready: dn_msg_read gives the raw message
+- ✅ View Source (Actions) `mail.viewSource` — amiga/dialogs.c dlg_source (the message as it came, 256 KB at most)
 - ➖ Translate (Actions) `mail.translate` — it needs an online translation service (no network features beyond mail)
 - ➖ Read Aloud (Actions) `mail.readAloud` — MailCraft has not built it either
-- ⬜ Resend Message (Actions) `mail.resend` — core ready: dn_msg_read + dn_compose
+- ✅ Resend Message (Actions) `mail.resend` — amiga/composewin.c CM_RESEND (the message's fields, text and attachments in a new composer)
 - ➖ Recall Message (Actions) `mail.recall` — MailCraft leaves it out too: Exchange offers no way for other programs to recall a message, and one delivered to another server cannot be taken back
 - ➖ Edit Message (Actions) `mail.edit` — MailCraft leaves it out too: it would rewrite a received message and replace the server's copy of it
 
-### Send / Receive (7: ✅ 0 · 🟨 0 · ⬜ 4 · ➖ 3)
+### Send / Receive (7: ✅ 3 · 🟨 1 · ⬜ 0 · ➖ 3)
 
-- ⬜ Send/Receive All Folders (Send & Receive) `sync.request` — core ready: dn_imap_queue(DN_IMAP_SYNC), dn_pop3_new, dn_smtp_queue_outbox, stepped by dn_*_step
+- ✅ Send/Receive All Folders (Send & Receive) `sync.request` — amiga/proto_ui.c ui_sync_start/ui_sync_step: SMTP with the Outbox, then each account's IMAP sync or POP3, stepped 20 ms at a time from the MUI loop (main.c), passwords asked once a session (dlg_password); F9 too. Not yet tried against a server from the emulator
 - ➖ Update Folder (Send & Receive) `sync.folder` — MailCraft has not built it either
 - ➖ Send All (Send & Receive) `sync.sendAll` — MailCraft has not built it either
 - ➖ Send/Receive Groups (Send & Receive) `sync.groups` — MailCraft leaves it out too: each account is kept in step on its own; there are no Send/Receive groups
-- ⬜ Show Progress (Download) `sync.progress` — core ready: dn_imap_progress, dn_pop3_progress (folder, done of total)
-- ⬜ Cancel All (Download) `sync.cancel` — core ready: dn_imap_free / dn_smtp_free / dn_pop3_free at any step (the journal keeps what wasn't sent); Ctrl-C ends a blocking wait (DN_EBREAK)
-- ⬜ Work Offline (Preferences) `sync.offline` — core ready: MF_PARTIAL messages, the store works without a connection, changes kept in each folder's journal (dn_imap_set_flags/delete/move/copy) and the Outbox until the next sync
+- 🟨 Show Progress (Download) `sync.progress` — amiga/main.c ID_PROGRESS: what runs, in the status bar (ui_sync_status); no progress panel
+- ✅ Cancel All (Download) `sync.cancel` — amiga/proto_ui.c ui_sync_cancel
+- ✅ Work Offline (Preferences) `sync.offline` — amiga/main.c ID_OFFLINE: no connection, no timed checks; mail written waits in the Outbox; the status bar says so
 
-### Folder (16: ✅ 0 · 🟨 0 · ⬜ 11 · ➖ 5)
+### Folder (16: ✅ 11 · 🟨 0 · ⬜ 0 · ➖ 5)
 
-- ⬜ New Folder (New) `folder.new` — core ready: dn_folder_add
+- ✅ New Folder (New) `folder.new` — amiga/mailcmd.c mc_folder_new (inside the folder shown)
 - ➖ New Search Folder (New) `folder.newSearchFolder` — MailCraft has not built it either
-- ⬜ Rename Folder (Actions) `folder.rename` — core ready: dn_folder_rename
+- ✅ Rename Folder (Actions) `folder.rename` — amiga/mailcmd.c mc_folder_rename (dn_imap_folder_rename for a server's folder)
 - ➖ Copy Folder (Actions) `folder.copy` — MailCraft has not built it either
-- ⬜ Move Folder (Actions) `folder.move` — core ready: dn_folder_move
-- ⬜ Delete Folder (Actions) `folder.delete` — core ready: dn_folder_delete
-- ⬜ Go to Folder (Actions) `folder.select` — needs the interface
-- ⬜ Select All (Actions) `mail.selectAll` — needs the interface
-- ⬜ Mark All as Read (Clean Up) `mail.markAllRead` — core ready: dn_msg_set_flags over the folder
-- ⬜ Run Rules Now (Clean Up) `rules.run` — core ready: core/rules.c (MailCraft's conditions and actions, kept in store.txt)
+- ✅ Move Folder (Actions) `folder.move` — amiga/mailcmd.c mc_folder_move
+- ✅ Delete Folder (Actions) `folder.delete` — amiga/mailcmd.c mc_folder_delete (asks first; dn_imap_folder_delete for a server's folder)
+- ✅ Go to Folder (Actions) `folder.select` — amiga/main.c ID_FOLDER_GOTO (dlg_pick_folder)
+- ✅ Select All (Actions) `mail.selectAll` — amiga/main.c ID_SELECTALL (ml_select_all), tests/uitest.c message_list
+- ✅ Mark All as Read (Clean Up) `mail.markAllRead` — amiga/mailcmd.c mc_mark_all_read (one undo step)
+- ✅ Run Rules Now (Clean Up) `rules.run` — amiga/mailcmd.c mc_run_rules (dn_rules_apply on every message, bodies read when a rule asks; a job with Abort)
 - ➖ Clean Up Folder (Clean Up) `folder.cleanUp` — MailCraft has not built it either
-- ⬜ Empty Folder (Clean Up) `folder.empty` — core ready: dn_msg_delete over the folder, dn_folder_compact
+- ✅ Empty Folder (Clean Up) `folder.empty` — amiga/mailcmd.c mc_empty_folder (asks first; then compacts)
 - ➖ Recover Deleted Items (Clean Up) `folder.recover` — MailCraft has not built it either
-- ⬜ Add to Favorites (Favorites) `folder.favorite` — core ready: DN_FF_FAVORITE
+- ✅ Add to Favorites (Favorites) `folder.favorite` — amiga/main.c ID_FAVORITE (DN_FF_FAVORITE: Favorites at the top of the folder pane, fpane.c)
 - ➖ Folder Permissions (Properties) `folder.permissions` — MailCraft has not built it either
-- ⬜ Folder Properties (Properties) `folder.properties` — core ready: DnFolder (counts, kv settings)
+- ✅ Folder Properties (Properties) `folder.properties` — amiga/dialogs.c dlg_folder_props (counts, size on disk, room compacting would give back, Compact Now)
 
-### View (20: ✅ 0 · 🟨 0 · ⬜ 13 · ➖ 7)
+### View (20: ✅ 12 · 🟨 0 · ⬜ 1 · ➖ 7)
 
-- ⬜ Change View (Current View) `view.changeView` — needs the interface
+- ✅ Change View (Current View) `view.changeView` — amiga/mlistmui.c: Compact, Single (one line in columns whose titles sort) and Preview (1-3 lines); dcmd.c ID_VIEW_*
 - ➖ View Settings (Current View) `view.settings` — MailCraft has not built it either
-- ⬜ Reset View (Current View) `view.reset` — needs the interface
-- ⬜ Show as Conversations (Messages) `view.conversations` — core ready: dn_thread
+- ✅ Reset View (Current View) `view.reset` — amiga/main.c ID_RESETVIEW
+- ✅ Show as Conversations (Messages) `view.conversations` — amiga/mlist.c conversations (a row per conversation, its others under it when opened), mlistmui.c triangles; tests/uitest.c message_list
 - ➖ Conversation Settings (Messages) `view.conversationSettings` — MailCraft has not built it either
-- ⬜ Message Preview (Arrangement) `view.previewLines` — needs the interface
-- ⬜ Arrange By (Arrangement) `view.sort` — core ready: dn_sort, every column
-- ⬜ Reverse Sort (Arrangement) `view.reverseSort` — core ready: dn_sort descending
+- ✅ Message Preview (Arrangement) `view.previewLines` — amiga/mlistmui.c Preview with 1, 2 or 3 lines (ID_PREVIEW_*)
+- ✅ Arrange By (Arrangement) `view.sort` — amiga/main.c ID_SORT_*, ID_REVERSE; the list's header (By Date and its arrow, column titles)
+- ✅ Reverse Sort (Arrangement) `view.reverseSort` — amiga/main.c ID_SORT_*, ID_REVERSE; the list's header (By Date and its arrow, column titles)
 - ➖ Add Columns (Arrangement) `view.columns` — MailCraft has not built it either
-- ⬜ Expand/Collapse Groups (Arrangement) `view.groups` — core ready: dn_group_of (Outlook's date, sender, importance, flag, size groups)
-- ⬜ Single Line (Arrangement) `view.oneLine` — needs the interface
-- ⬜ Folder Pane (Layout) `view.folderPane` — needs the interface
-- ⬜ Reading Pane (Layout) `view.readingPane` — needs the interface
+- ✅ Expand/Collapse Groups (Arrangement) `view.groups` — amiga/mlist.c groups (Outlook's date, sender, size ... headings), ml_toggle, ml_expand_all; ID_COLLAPSE_*/ID_EXPAND_*; tests/uitest.c
+- ✅ Single Line (Arrangement) `view.oneLine` — amiga/mlistmui.c: Compact, Single (one line in columns whose titles sort) and Preview (1-3 lines); dcmd.c ID_VIEW_*
+- ✅ Folder Pane (Layout) `view.folderPane` — amiga/main.c ID_FOLDERPANE
+- ✅ Reading Pane (Layout) `view.readingPane` — amiga/main.c place_reading: right, bottom or off
 - ➖ To-Do Bar (Layout) `view.todoBar` — MailCraft has not built it either
-- ⬜ Use Tighter Spacing (Layout) `view.density` — needs the interface
+- ✅ Use Tighter Spacing (Layout) `view.density` — amiga/main.c ID_DENSITY (the list's and folder pane's rows)
 - ➖ People Pane (People Pane) `view.peoplePane` — MailCraft has not built it either
 - ⬜ Reminders Window (Window) `view.reminders` — needs the calendar (iCalendar, phase 2) and the interface
 - ➖ Open in New Window (Window) `view.newWindow` — MailCraft has not built it either
 - ➖ Focus Reading (Window) `view.immersiveReader` — MailCraft has not built it either
-- ⬜ Zoom (Window) `view.zoom` — needs the interface
+- ✅ Zoom (Window) `view.zoom` — amiga/readmui.c MUIA_Read_Zoom: smaller, normal, larger
 
-### Navigation (5: ✅ 0 · 🟨 0 · ⬜ 4 · ➖ 1)
+### Navigation (5: ✅ 1 · 🟨 3 · ⬜ 0 · ➖ 1)
 
-- ⬜ Mail (Modules) `view.mail` — needs the interface
-- ⬜ Calendar (Modules) `view.calendar` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ People (Modules) `view.people` — needs contacts (vCard, phase 2) and the interface
-- ⬜ Tasks (Modules) `view.tasks` — needs tasks (phase 2) and the interface
+- ✅ Mail (Modules) `view.mail` — amiga/railmui.c, main.c show_module (Amiga-1)
+- 🟨 Calendar (Modules) `view.calendar` — amiga/railmui.c and pimmui.c: the module's view (a month grid, the contacts, the tasks) fed through amiga/pim.h; with pim_stub.c until the pim core is merged there is nothing in them
+- 🟨 People (Modules) `view.people` — amiga/railmui.c and pimmui.c: the module's view (a month grid, the contacts, the tasks) fed through amiga/pim.h; with pim_stub.c until the pim core is merged there is nothing in them
+- 🟨 Tasks (Modules) `view.tasks` — amiga/railmui.c and pimmui.c: the module's view (a month grid, the contacts, the tasks) fed through amiga/pim.h; with pim_stub.c until the pim core is merged there is nothing in them
 - ➖ Notes (Modules) `view.notes` — MailCraft has not built it either
 
-### Message (32: ✅ 0 · 🟨 0 · ⬜ 31 · ➖ 1)
+### Message (32: ✅ 18 · 🟨 3 · ⬜ 10 · ➖ 1)
 
-- ⬜ Paste (Clipboard) `edit.paste` — needs the interface
-- ⬜ Cut (Clipboard) `edit.cut` — needs the interface
-- ⬜ Copy (Clipboard) `edit.copy` — needs the interface
+- ✅ Paste (Clipboard) `edit.paste` — amiga/composewin.c compose_event (the clipboard through clip.c)
+- ✅ Cut (Clipboard) `edit.cut` — amiga/composewin.c compose_event (the clipboard through clip.c)
+- ✅ Copy (Clipboard) `edit.copy` — amiga/composewin.c compose_event (the clipboard through clip.c)
 - ⬜ Format Painter (Clipboard) `edit.formatPainter` — needs the interface
 - ⬜ Font (Basic Text) `format.font` — needs the interface
 - ⬜ Font Size (Basic Text) `format.size` — needs the interface
 - ⬜ Bold (Basic Text) `format.bold` — needs the interface
 - ⬜ Italic (Basic Text) `format.italic` — needs the interface
 - ⬜ Underline (Basic Text) `format.underline` — needs the interface
-- ⬜ Bullets (Basic Text) `format.bullets` — needs the interface
-- ⬜ Numbering (Basic Text) `format.numbering` — needs the interface
+- 🟨 Bullets (Basic Text) `format.bullets` — amiga/composewin.c: a bullet or "1. " put at the caret; plain text only
+- 🟨 Numbering (Basic Text) `format.numbering` — amiga/composewin.c: a bullet or "1. " put at the caret; plain text only
 - ⬜ Font Color (Basic Text) `format.color` — needs the interface
 - ⬜ Text Highlight Color (Basic Text) `format.highlight` — needs the interface
 - ➖ Align Text (Basic Text) `format.align` — MailCraft has not built it either
 - ⬜ Clear All Formatting (Basic Text) `format.clear` — needs the interface
 - ⬜ Address Book (Names) `people.addressBook` — needs contacts (vCard, phase 2) and the interface
-- ⬜ Check Names (Names) `compose.checkNames` — needs contacts (vCard, phase 2) and the interface
-- ⬜ Attach File (Include) `compose.attach` — core ready: dn_compose_attach
-- ⬜ Remove Attachment (Include) `compose.removeAttachment` — core ready: DnCompose.att
-- ⬜ Attach Item (Include) `compose.attachItem` — core ready: message/rfc822 attachments
-- ⬜ Signature (Include) `compose.signature` — needs the interface
-- ⬜ Link (Include) `compose.link` — needs the interface
-- ⬜ Follow Up (Tags) `compose.followUp` — core ready: MF_FLAGGED on the sent copy
-- ⬜ High Importance (Tags) `compose.highImportance` — core ready: DnCompose.importance
-- ⬜ Low Importance (Tags) `compose.lowImportance` — core ready: DnCompose.importance
-- ⬜ Send (Send) `compose.send` — core ready: dn_outbox_add, then dn_smtp_queue_outbox + dn_smtp_step (core/smtp.c)
-- ⬜ Save Draft (Send) `compose.saveDraft` — core ready: dn_compose_build keep_bcc + dn_msg_add/replace in Drafts
-- ⬜ Discard (Send) `compose.discard` — needs the interface
-- ⬜ Close (Send) `compose.close` — needs the interface
-- ⬜ Edit Message Fields (Send) `compose.set` — core ready: DnCompose fields (Bcc, From)
-- ⬜ Pop Out (Window) `compose.popOut` — needs the interface
-- ⬜ Open Draft (Send) `mail.editDraft` — core ready: dn_msg_replace for drafts
+- ✅ Check Names (Names) `compose.checkNames` — amiga/composewin.c check_names: every address checked, names completed when only one person matches
+- ✅ Attach File (Include) `compose.attach` — amiga/composewin.c attach_file (memory checked first)
+- ✅ Remove Attachment (Include) `compose.removeAttachment` — amiga/composewin.c ID_C_REMOVEATT
+- ✅ Attach Item (Include) `compose.attachItem` — amiga/composewin.c attach_item (a message as message/rfc822)
+- ✅ Signature (Include) `compose.signature` — amiga/composewin.c ID_C_SIGLIST (the account's signature; dlg_signatures)
+- ✅ Link (Include) `compose.link` — amiga/composewin.c ID_C_LINK (the address typed into the text)
+- ✅ Follow Up (Tags) `compose.followUp` — amiga/composewin.c: Follow Up flags the sent copy; High and Low Importance (DnCompose.importance)
+- ✅ High Importance (Tags) `compose.highImportance` — amiga/composewin.c: Follow Up flags the sent copy; High and Low Importance (DnCompose.importance)
+- ✅ Low Importance (Tags) `compose.lowImportance` — amiga/composewin.c: Follow Up flags the sent copy; High and Low Importance (DnCompose.importance)
+- ✅ Send (Send) `compose.send` — amiga/composewin.c send: dn_outbox_add, then SMTP for the account (proto_ui.c); offline it waits in the Outbox. Not yet tried against a server from the emulator
+- ✅ Save Draft (Send) `compose.saveDraft` — amiga/composewin.c save_draft (dn_msg_replace locally; delete and dn_imap_append_later for a server's Drafts)
+- ✅ Discard (Send) `compose.discard` — amiga/composewin.c ID_C_DISCARD (asks), close_one (Save / Don't Save / Cancel; quitting keeps every open message in Drafts)
+- ✅ Close (Send) `compose.close` — amiga/composewin.c ID_C_DISCARD (asks), close_one (Save / Don't Save / Cancel; quitting keeps every open message in Drafts)
+- ✅ Edit Message Fields (Send) `compose.set` — amiga/composewin.c: From (the accounts), To, Cc, Bcc, Subject; addresses completed as one types (pim_complete)
+- 🟨 Pop Out (Window) `compose.popOut` — amiga/composewin.c: every message is written in a window of its own already, so there is nothing to pop out (the command is greyed)
+- ✅ Open Draft (Send) `mail.editDraft` — amiga/main.c ID_OPENMSG on a draft: compose_open CM_DRAFT
 
-### Insert (23: ✅ 0 · 🟨 0 · ⬜ 7 · ➖ 16)
+### Insert (23: ✅ 4 · 🟨 0 · ⬜ 3 · ➖ 16)
 
-- ⬜ Item (Include) `compose.attachItem` — core ready: message/rfc822 attachments
+- ✅ Item (Include) `compose.attachItem` — amiga/composewin.c attach_item (a message as message/rfc822)
 - ⬜ Business Card (Include) `insert.businessCard` — needs contacts (vCard, phase 2) and the interface
 - ⬜ Calendar (Include) `insert.calendar` — needs the calendar (iCalendar, phase 2) and the interface
 - ➖ Table (Tables) `insert.table` — MailCraft has not built it either
@@ -278,79 +278,79 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ➖ Diagram (Illustrations) `insert.diagram` — MailCraft leaves it out too: it needs a drawing model for diagrams; none is planned for the composer
 - ➖ Chart (Illustrations) `insert.chart` — MailCraft leaves it out too: it needs a drawing model for charts; none is planned for the composer
 - ➖ Screenshot (Illustrations) `insert.screenshot` — MailCraft leaves it out too: it needs a screen-capture permission from the system; a picture can be inserted instead
-- ⬜ Link (Links) `compose.link` — needs the interface
+- ✅ Link (Links) `compose.link` — amiga/composewin.c ID_C_LINK (the address typed into the text)
 - ➖ Bookmark (Links) `insert.bookmark` — MailCraft has not built it either
 - ➖ Text Box (Text) `insert.textBox` — MailCraft leaves it out too: it needs a drawing model for floating boxes; the composer holds text in a flow
 - ➖ Saved Text (Text) `insert.quickParts` — MailCraft has not built it either
 - ➖ Text Effects (Text) `insert.textEffects` — MailCraft leaves it out too: it needs a drawing model for styled text; no vendor's effects may be used
 - ➖ Drop Cap (Text) `insert.dropCap` — MailCraft leaves it out too: it needs a drawing model for text laid round a letter; the composer holds text in a flow
-- ⬜ Date & Time (Text) `insert.dateTime` — needs the interface
+- ✅ Date & Time (Text) `insert.dateTime` — amiga/composewin.c ID_C_DATETIME
 - ➖ Object (Text) `insert.object` — MailCraft leaves it out too: it embeds another program's document, which needs that program's components
-- ⬜ Symbol (Symbols) `insert.symbol` — needs the interface
+- ✅ Symbol (Symbols) `insert.symbol` — amiga/composewin.c ID_C_SYMBOLLIST (16 Latin-1 characters)
 - ➖ Equation (Symbols) `insert.equation` — MailCraft has not built it either
 - ➖ Horizontal Line (Symbols) `insert.rule` — MailCraft has not built it either
 - ➖ Emoji (Symbols) `insert.emoji` — MailCraft has not built it either
 
-### Options (12: ✅ 0 · 🟨 0 · ⬜ 5 · ➖ 7)
+### Options (12: ✅ 4 · 🟨 1 · ⬜ 0 · ➖ 7)
 
 - ➖ Themes (Themes) `options.theme` — MailCraft has not built it either
 - ➖ Page Color (Themes) `options.pageColor` — MailCraft has not built it either
-- ⬜ Bcc (Show Fields) `compose.set` — core ready: DnCompose fields (Bcc, From)
-- ⬜ From (Show Fields) `compose.set` — core ready: DnCompose fields (Bcc, From)
+- ✅ Bcc (Show Fields) `compose.set` — amiga/composewin.c show_fields (ID_C_BCC, ID_C_FROM)
+- ✅ From (Show Fields) `compose.set` — amiga/composewin.c show_fields (ID_C_BCC, ID_C_FROM)
 - ➖ Encrypt (Encrypt) `compose.encrypt` — MailCraft has not built it either
 - ➖ Sign (Encrypt) `compose.sign` — MailCraft has not built it either
 - ➖ Use Voting Buttons (Tracking) `compose.voting` — MailCraft has not built it either
 - ➖ Request a Delivery Receipt (Tracking) `compose.deliveryReceipt` — MailCraft has not built it either
-- ⬜ Request a Read Receipt (Tracking) `compose.readReceipt` — core ready: DnCompose.read_receipt
+- ✅ Request a Read Receipt (Tracking) `compose.readReceipt` — amiga/composewin.c ID_C_RECEIPT (DnCompose.read_receipt)
 - ➖ Save Sent Item To (More Options) `compose.saveSentTo` — MailCraft has not built it either
-- ⬜ Delay Delivery (More Options) `compose.delay` — needs the interface
-- ⬜ Direct Replies To (More Options) `compose.replyTo` — core ready: DnCompose.reply_to
+- 🟨 Delay Delivery (More Options) `compose.delay` — amiga/composewin.c ID_C_DELAY: the time asked and written in the message (X-Dispatch-Send-After); the Outbox doesn't hold it back yet
+- ✅ Direct Replies To (More Options) `compose.replyTo` — amiga/composewin.c ID_C_REPLYTO (DnCompose.reply_to)
 
-### Format Text (8: ✅ 0 · 🟨 0 · ⬜ 5 · ➖ 3)
+### Format Text (8: ✅ 4 · 🟨 0 · ⬜ 1 · ➖ 3)
 
 - ⬜ HTML (Format) `compose.formatHtml` — core ready: DnCompose.html with its text alternative
-- ⬜ Plain Text (Format) `compose.formatPlain` — core ready: text/plain, format=flowed
+- ✅ Plain Text (Format) `compose.formatPlain` — amiga/composewin.c: plain text, sent format=flowed (File > Options)
 - ➖ Rich Text (Format) `compose.formatRich` — MailCraft has not built it either
 - ➖ Line Spacing (Paragraph) `format.lineSpacing` — MailCraft has not built it either
-- ⬜ Indent (Paragraph) `format.indent` — needs the interface
+- ✅ Indent (Paragraph) `format.indent` — amiga/composewin.c ID_C_INDENT (text_indent)
 - ➖ Styles (Styles) `format.styles` — MailCraft has not built it either
-- ⬜ Find (Editing) `edit.find` — needs the interface
-- ⬜ Replace (Editing) `edit.replace` — needs the interface
+- ✅ Find (Editing) `edit.find` — amiga/composewin.c ID_C_FIND, ID_C_REPLACE (one or all)
+- ✅ Replace (Editing) `edit.replace` — amiga/composewin.c ID_C_FIND, ID_C_REPLACE (one or all)
 
-### Review (6: ✅ 0 · 🟨 0 · ⬜ 1 · ➖ 5)
+### Review (6: ✅ 1 · 🟨 0 · ⬜ 0 · ➖ 5)
 
 - ➖ Spelling & Grammar (Proofing) `review.spelling` — MailCraft has not built it either
 - ➖ Thesaurus (Proofing) `review.thesaurus` — MailCraft has not built it either
-- ⬜ Word Count (Proofing) `review.wordCount` — needs the interface
+- ✅ Word Count (Proofing) `review.wordCount` — amiga/composewin.c ID_C_WORDCOUNT (words, characters with and without spaces, paragraphs, lines)
 - ➖ Check Accessibility (Accessibility) `review.accessibility` — MailCraft has not built it either
 - ➖ Translate (Language) `review.translate` — it needs an online translation service
 - ➖ Language (Language) `review.language` — MailCraft has not built it either
 
-### Attachments (7: ✅ 0 · 🟨 0 · ⬜ 4 · ➖ 3)
+### Attachments (7: ✅ 3 · 🟨 0 · ⬜ 1 · ➖ 3)
 
-- ⬜ Open (Actions) `mail.openAttachment` — core ready: dn_mime_attachments, dn_part_bytes
-- ⬜ Save As (Actions) `mail.saveAttachment` — core ready: dn_part_bytes, dn_part_filename (names safe for Amiga file systems)
-- ⬜ Save All Attachments (Actions) `mail.saveAllAttachments` — core ready: dn_mime_attachments, dn_part_filename
+- ✅ Open (Actions) `mail.openAttachment` — amiga/mailcmd.c mc_save_attachments open: written to T: and shown by MultiView (datatypes); programs and scripts are only saved
+- ✅ Save As (Actions) `mail.saveAttachment` — amiga/mailcmd.c mc_save_attachments; the reading pane's attachment chips (Open, Save As, Save All)
+- ✅ Save All Attachments (Actions) `mail.saveAllAttachments` — amiga/mailcmd.c mc_save_attachments; the reading pane's attachment chips (Open, Save As, Save All)
 - ⬜ Remove Attachment (Actions) `mail.removeAttachment` — core ready: dn_mime parts + dn_msg_replace
 - ➖ Quick Print (Actions) `mail.printAttachment` — printing to printers is left out on purpose
 - ➖ Select All (Selection) `mail.selectAllAttachments` — MailCraft has not built it either
 - ➖ Copy (Selection) `mail.copyAttachment` — MailCraft has not built it either
 
-### Calendar (26: ✅ 0 · 🟨 0 · ⬜ 21 · ➖ 5)
+### Calendar (26: ✅ 0 · 🟨 9 · ⬜ 12 · ➖ 5)
 
 - ⬜ New Appointment (New) `calendar.new` — needs the calendar (iCalendar, phase 2) and the interface
 - ⬜ New Meeting (New) `calendar.newMeeting` — needs the calendar (iCalendar, phase 2) and the interface
 - ⬜ New All Day Event (New) `calendar.new` — needs the calendar (iCalendar, phase 2) and the interface
 - ⬜ New Recurring Appointment (New) `calendar.new` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Today (Go To) `view.today` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Next 7 Days (Go To) `view.next7Days` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Back (Go To) `view.previous` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Forward (Go To) `view.next` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Go to Date (Go To) `view.goToDate` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Day (Arrange) `view.day` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Work Week (Arrange) `view.workWeek` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Week (Arrange) `view.week` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Month (Arrange) `view.month` — needs the calendar (iCalendar, phase 2) and the interface
+- 🟨 Today (Go To) `view.today` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
+- 🟨 Next 7 Days (Go To) `view.next7Days` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
+- 🟨 Back (Go To) `view.previous` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
+- 🟨 Forward (Go To) `view.next` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
+- 🟨 Go to Date (Go To) `view.goToDate` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
+- 🟨 Day (Arrange) `view.day` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
+- 🟨 Work Week (Arrange) `view.workWeek` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
+- 🟨 Week (Arrange) `view.week` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
+- 🟨 Month (Arrange) `view.month` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
 - ➖ Schedule View (Arrange) `view.schedule` — MailCraft has not built it either
 - ⬜ Add Calendar (Manage Calendars) `calendar.addCalendar` — needs the calendar (iCalendar, phase 2) and the interface
 - ⬜ Delete Calendar (Manage Calendars) `calendar.removeCalendar` — needs the calendar (iCalendar, phase 2) and the interface
@@ -396,14 +396,14 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ⬜ Propose New Time (Respond) `calendar.propose` — needs the calendar (iCalendar, phase 2) and the interface
 - ⬜ Respond with Email (Respond) `calendar.respondEmail` — needs the calendar (iCalendar, phase 2) and the interface
 
-### People (18: ✅ 0 · 🟨 0 · ⬜ 11 · ➖ 7)
+### People (18: ✅ 0 · 🟨 1 · ⬜ 10 · ➖ 7)
 
 - ⬜ New Contact (New) `people.new` — needs contacts (vCard, phase 2) and the interface
 - ➖ New Contact Group (New) `people.newGroup` — MailCraft has not built it either
 - ⬜ Delete (Delete) `people.delete` — needs contacts (vCard, phase 2) and the interface
 - ⬜ Email (Communicate) `people.email` — needs contacts (vCard, phase 2) and the interface
 - ⬜ Meeting (Communicate) `people.meeting` — needs contacts (vCard, phase 2) and the interface
-- ⬜ People (Current View) `view.people` — needs contacts (vCard, phase 2) and the interface
+- 🟨 People (Current View) `view.people` — amiga/pimmui.c People view (fed by pim_contacts)
 - ➖ Business Card (Current View) `people.viewCards` — MailCraft has not built it either
 - ➖ List (Current View) `people.viewList` — MailCraft has not built it either
 - ⬜ Edit Contact (Actions) `people.edit` — needs contacts (vCard, phase 2) and the interface
@@ -417,7 +417,7 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ➖ Private (Tags) `people.private` — MailCraft leaves it out too: contacts are read-only from the server (Contacts.Read), so the mark would stay on this computer
 - ⬜ Search People (Find) `people.search` — needs contacts (vCard, phase 2) and the interface
 
-### Tasks (19: ✅ 0 · 🟨 0 · ⬜ 16 · ➖ 3)
+### Tasks (19: ✅ 0 · 🟨 1 · ⬜ 15 · ➖ 3)
 
 - ⬜ New Task (New) `tasks.new` — needs tasks (phase 2) and the interface
 - ⬜ Delete (Delete) `tasks.delete` — needs tasks (phase 2) and the interface
@@ -433,19 +433,19 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ⬜ Next Week (Follow Up) `tasks.edit` — needs tasks (phase 2) and the interface
 - ⬜ No Date (Follow Up) `tasks.edit` — needs tasks (phase 2) and the interface
 - ⬜ Custom (Follow Up) `tasks.edit` — needs tasks (phase 2) and the interface
-- ⬜ Filter Tasks (Current View) `view.taskFilter` — needs tasks (phase 2) and the interface
+- 🟨 Filter Tasks (Current View) `view.taskFilter` — amiga/pimmui.c Tasks view and its filter (fed by pim_tasks)
 - ⬜ Categorize (Tags) `tasks.categorize` — needs tasks (phase 2) and the interface
 - ➖ Private (Tags) `tasks.private` — MailCraft leaves it out too: Microsoft To Do has no private tasks
 - ⬜ High Importance (Tags) `tasks.edit` — needs tasks (phase 2) and the interface
 - ⬜ Low Importance (Tags) `tasks.edit` — needs tasks (phase 2) and the interface
 
-### Help (5: ✅ 0 · 🟨 0 · ⬜ 2 · ➖ 3)
+### Help (5: ✅ 1 · 🟨 1 · ⬜ 0 · ➖ 3)
 
-- ⬜ Help (Help) `help.help` — needs the interface
+- ✅ Help (Help) `help.help` — amiga/main.c ID_HELP: the README in MultiView
 - ➖ Contact Support (Help) `help.support` — it opens a web page of the vendor; Dispatch has no network features beyond mail
 - ➖ Feedback (Help) `help.feedback` — it sends to a web service; issues go to GitHub instead (README)
 - ➖ Show Training (Help) `help.training` — online training videos: a web service
-- ⬜ What's New (Help) `help.whatsNew` — needs the interface
+- 🟨 What's New (Help) `help.whatsNew` — amiga/main.c ID_WHATSNEW: the README (its version notes) in MultiView
 
 ## 2. Beyond the ribbon
 
@@ -491,11 +491,11 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 - ✅ **RFC 5322/MIME messages** — core/compose.c `dn_compose_build`: CRLF, folding at 78, encoded words (Q or B, never splitting a character), quoted or encoded names, US-ASCII or UTF-8 text with format=flowed and quoted-printable when needed, HTML with its text alternative, cid pictures in multipart/related, base64 attachments with RFC 2231 names, Message-IDs, importance, read receipts, Bcc kept for drafts only. tests/test_compose.c `compose_build`, `compose_html_and_ascii`, `header_writing`.
 - ✅ **Reply, Reply All, Forward, Forward as Attachment** — `dn_compose_respond`: Reply-To honoured, one's own addresses and repeats left out, one's own sent mail answered to its recipients, "RE: "/"FW: " once (dn_subject_base strips Re, Fw, Fwd, AW, WG, SV, VS, TR, RIF, Antw ...), References bounded, the original quoted with "> " or under Outlook's From/Sent/To/Cc/Subject block, a forward's attachments carried. tests `compose_reply`.
 - 🟨 **Replies in HTML** — replies are plain text with the original's text; MailCraft carries the original HTML below.
-- ⬜ **Drafts saved as you write** — the store can keep and replace drafts; the composer is phase 3.
-- ⬜ **Signatures** — store.txt sections are there for them ([signature N]); nothing uses them yet.
-- ⬜ **Recipients suggested as you type, Check Names** — needs contacts (phase 2) and the interface.
+- 🟨 **Drafts saved as you write** — amiga/composewin.c save_draft: Save Draft, on closing (asks) and on quitting (every open message kept in Drafts); no timed saving yet.
+- ✅ **Signatures** — amiga/dialogs.c dlg_signatures ([signature N] sections, the account's signature.new/signature.reply), put in by the composer.
+- 🟨 **Recipients suggested as you type, Check Names** — amiga/composewin.c typed/check_names through pim.h pim_complete (the people of the folders opened, the most frequent first; tests/uitest.c completion); contacts join when the pim core is wired in.
 - ⬜ **mailto: links** — the Amiga has openurl.library; Dispatch would register as its mailer.
-- ⬜ **Delay Delivery** — MailCraft has it (compose.delay).
+- 🟨 **Delay Delivery** — amiga/composewin.c asks the time and writes it in the message; the Outbox doesn't hold it back yet.
 
 ### 2.4 Finding and arranging
 
@@ -505,7 +505,7 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 - ✅ **Rules** — core/rules.c: MailCraft's conditions and actions, all conditions must match, stop processing, per account, kept in store.txt, a rule with something this version doesn't know switched off. tests `rules`.
 - 🟨 **Rules run on new mail** — POP3 runs them on each message that comes down (core/pop3.c `store_msg`; tests/test_send.c). Missing: on IMAP folders (a rule's move there should go through the journal, `dn_imap_move`).
 - ⬜ **Junk filtering, blocked and safe senders** — MailCraft crates/model/src/junk.rs.
-- ⬜ **Search in every mailbox, recent searches** — the core searches any folder given; the list of folders and history are the interface's.
+- ✅ **Search in every mailbox, recent searches** — amiga/main.c sources() (Current Folder, Subfolders, Current Mailbox, All Mailboxes), bodies read when the query asks; the last ten searches kept.
 
 ### 2.5 Accounts and servers
 
@@ -533,11 +533,11 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 
 ### 2.7 The interface
 
-- ⬜ **Outlook's layout** — the rail (Mail, Calendar, People, Tasks), folder pane with favourites, message list (one line or two, grouped), reading pane (right, bottom, off), ribbon (one row or three) with menus alongside it, all within 640x480. amiga/main.c is a stub window with the rail's buttons and menus.
-- 🟨 **Interface languages** — English, German, French, Spanish and Italian through lang/strings.txt (16 strings so far); MailCraft has eleven.
-- ⬜ **Themes, density, dark mode** — on the Amiga, MUI's own settings and the screen's palette.
-- ⬜ **Undo and redo for everything** — MailCraft's engine.
-- ⬜ **A message in a window of its own, several composers at once** — MUI windows.
+- ✅ **Outlook's layout** — amiga/main.c: the ribbon per module (classic three rows or simplified one, groups collapsing from the right to fit 640 pixels: tests/uitest.c ribbon_fit in all five languages), the rail (railmui.c), the folder pane with Favorites and nested folders (fpane.c, fpanemui.c), the message list grouped by date with sorting, conversations and three arrangements (mlist.c, mlistmui.c: a virtual list, 20,000 messages in tests/uitest.c), the reading pane right, bottom or off (rlayout.c, readmui.c), the File page (backstage.c), the status bar, menus alongside the ribbon and right-click menus (dcmd.c).
+- ✅ **Interface languages** — English, German, French, Spanish and Italian through lang/strings.txt (971 strings, in Outlook's words in each; langcheck: none missing); MailCraft has eleven.
+- ✅ **Themes, density, dark mode** — Cornerstone's light and dark themes (View > Dark Theme), Use Tighter Spacing, larger interface text, the reading pane's zoom (amiga/cs_theme.c, main.c).
+- 🟨 **Undo and redo for everything** — amiga/undo.c: marks, categories, follow-up dates and moves (32 steps; tests/uitest.c undo_redo), the composer's text; deleting for good and folder changes ask instead.
+- ✅ **A message in a window of its own, several composers at once** — amiga/dialogs.c dlg_message_window (Open, a double click), composewin.c (up to eight composers, each its window).
 - ⬜ **Pictures in HTML mail drawn** — cid: and data: pictures (PNG, JPEG, GIF) through datatypes; remote ones only when asked.
 
 ### 2.8 Security and privacy
@@ -547,7 +547,7 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 - ✅ **Attachment names cannot reach other places** — `dn_part_filename` strips paths, device names (':') and wildcards. tests `mime_signed_and_names`.
 - ✅ **Certificates checked, no silent downgrade** — host/net_posix.c and amiga/tls_amissl.c; STARTTLS injection guarded in core/net.c; IMAP, SMTP and POP3 refuse to log in without TLS, fail when STARTTLS/STLS isn't offered, and refuse tls=none. tests/nettest.c, tests/test_imap.c `imap_resync`, tests/test_send.c `smtp_outbox`, tests/servers (servers that note any password before TLS).
 - ✅ **No passwords in Dispatch's files** — the store keeps none (model.h, CLAUDE.md).
-- ⬜ **Links show where they go** — the reading pane's job (DnDoc.links has the addresses).
+- ✅ **Links show where they go** — amiga/readmui.c: the address in the status bar as the pointer passes a link; a click asks before openurl.library opens it (mailto: opens a composer).
 
 ### 2.9 Agents, control channel, command line
 

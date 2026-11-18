@@ -26,6 +26,7 @@
 #include "../core/charset.h"
 
 static Object *column, *pages, *infotext, *storetext, *abouttext;
+static ULONG lastpick;
 
 static Object *btn(const char *label, ULONG id)
 {
@@ -74,6 +75,8 @@ Object *backstage_make(void)
     End,
   End;
   if (!pages) return NULL;
+  /* the command picked is written down first, then the main loop told (the column keeps no attribute to read) */
+  DoMethod(column, MUIM_Notify, MUIA_CsBackstage_Pick, MUIV_EveryTime, MUIV_Notify_Self, 3, MUIM_WriteLong, MUIV_TriggerValue, (ULONG)&lastpick);
   DoMethod(column, MUIM_Notify, MUIA_CsBackstage_Pick, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_BACKSTAGE);
   return HGroup, MUIA_Group_Spacing, 0, Child, column, Child, pages, End;
 }
@@ -118,4 +121,4 @@ void backstage_pick(ULONG id)
   }
   set(column, MUIA_CsBackstage_Active, id);
 }
-LONG backstage_value(void) { return column ? (LONG)cs_get(column, MUIA_CsBackstage_Pick) : 0; }
+LONG backstage_value(void) { return (LONG)lastpick; }

@@ -32,7 +32,7 @@ typedef struct {
   ReadMsg *m;
   Object *vs;
   RlLayout l;
-  int laid, width, zoom, hover, popatt;
+  int laid, width, zoom, hover, popatt, lastlink, lastatt;
   LONG top, headh;
   struct TextFont *f[4];                     /* regular, bold, mono, heading */
   CsBuffer buf;
@@ -284,9 +284,17 @@ CS_DISPATCHER(rdispatch)
     if ((t = FindTagItem(MUIA_Read_Empty, tags))) { d->empty = (const char *)t->ti_Data; if (d->shown && !d->m) MUI_Redraw(obj, MADF_DRAWOBJECT); }
     if ((t = FindTagItem(MUIA_Read_AttPop, tags))) {
       LONG v = (LONG)t->ti_Data;
-      if (v >= 0 && v < 3 && d->popatt >= 0) SetAttrs(obj, MUIA_Read_Att, d->popatt * 4 + v, TAG_DONE);
+      if (v >= 0 && v < 3 && d->popatt >= 0) { d->lastatt = d->popatt * 4 + (int)v; SetAttrs(obj, MUIA_Read_Att, d->lastatt, TAG_DONE); }
       d->popatt = -1;
     }
+    break;
+  }
+  case OM_GET: {
+    struct opGet *g = (struct opGet *)msg;
+    d = INST_DATA(cl, obj);
+    if (g->opg_AttrID == MUIA_Read_Hover) { *g->opg_Storage = (ULONG)d->hover; return TRUE; }
+    if (g->opg_AttrID == MUIA_Read_Link) { *g->opg_Storage = (ULONG)d->lastlink; return TRUE; }
+    if (g->opg_AttrID == MUIA_Read_Att) { *g->opg_Storage = (ULONG)d->lastatt; return TRUE; }
     break;
   }
   case MUIM_AskMinMax:
@@ -349,7 +357,7 @@ CS_DISPATCHER(rdispatch)
         return MUI_EventHandlerRC_Eat;
       }
       k = link_at(d, obj, im->MouseX, im->MouseY);
-      if (k >= 0) { SetAttrs(obj, MUIA_Read_Link, k, TAG_DONE); return MUI_EventHandlerRC_Eat; }
+      if (k >= 0) { d->lastlink = k; SetAttrs(obj, MUIA_Read_Link, k, TAG_DONE); return MUI_EventHandlerRC_Eat; }
       return 0;
     }
     return 0;

@@ -35,7 +35,7 @@ typedef struct {
   Object *vs;
   CsBuffer buf;
   LONG top;
-  int mode, dragging;
+  int mode, dragging, header;
   ULONG lastsec, lastmic; int lastrow;
   const char *empty;
 } LData;
@@ -372,12 +372,14 @@ CS_DISPATCHER(ldispatch)
   case OM_SET: {
     struct TagItem *tags = ((struct opSet *)msg)->ops_AttrList, *t;
     d = INST_DATA(cl, obj);
+    if ((t = FindTagItem(MUIA_MList_Header, tags))) d->header = (int)t->ti_Data;
     if ((t = FindTagItem(MUIA_MList_Top, tags))) scroll_to(d, obj, (LONG)t->ti_Data);
     if ((t = FindTagItem(MUIA_MList_Mode, tags)) && (int)t->ti_Data != d->mode) { d->mode = (int)t->ti_Data; heights(d); ml_rows(d->v); if (d->shown) { show_focus(d, obj); MUI_Redraw(obj, MADF_DRAWOBJECT); } }
     if ((t = FindTagItem(MUIA_MList_Empty, tags))) { d->empty = (const char *)t->ti_Data; if (d->shown && !d->v->nrow) MUI_Redraw(obj, MADF_DRAWOBJECT); }
     break;
   }
   case OM_GET:
+    if (((struct opGet *)msg)->opg_AttrID == MUIA_MList_Header) { *((struct opGet *)msg)->opg_Storage = (ULONG)((LData *)INST_DATA(cl, obj))->header; return TRUE; }
     if (((struct opGet *)msg)->opg_AttrID == MUIA_MList_Changed || ((struct opGet *)msg)->opg_AttrID == MUIA_MList_Open) { *((struct opGet *)msg)->opg_Storage = TRUE; return TRUE; }
     break;
   case MUIM_AskMinMax:
