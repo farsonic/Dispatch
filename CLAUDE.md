@@ -295,6 +295,16 @@ Mailbox As), `DN_IMAP_SEARCH` in `core/imap.c` (More Results on the Server), `am
 `rich_text`. `THEN=n` start arguments run more commands after `CMD=n` (emulator tests). Not done: the
 pictures themselves drawn in the composer (their names are), HTML replies quoting the original's HTML,
 Sieve for server-side automatic replies, .pst import (left out).
+Tried in FS-UAE (AROS ROM, Zune, 68040, Riptide over a veth pair to the host's 192.168.79.1, the test
+servers of `tests/servers/mailserver.py` with TLS on fixed ports and a certificate made at test time):
+the HTML draft drawn with its formatting and lists, the File page in QuillSans, "Calendar - Dispatch"
+as the title, the Automatic Replies dialog, Send/Receive asking one password and the progress window
+listing each step. TLS itself could not be tried there: AmiSSL 5.27 (Aminet util/libs/AmiSSL-v5-OS3)
+was put in a drawer of its own, but under this AROS boot neither `Assign LIBS: ... ADD` nor the shell
+commands that would show why took effect, so Dispatch reported "needs AmiSSL 5" (its error path, as
+it should). The protocols over TLS are covered natively by `e2e`; on real AmigaOS 3.x with AmiSSL
+installed, Send/Receive end to end is still to be checked, as are the rich text's fonts and colours
+on an 8-bit palette screen.
 
 ## Issues
 

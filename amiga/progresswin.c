@@ -41,7 +41,7 @@ static void make(void)
     WindowContents, VGroup, CS_DLG,
       Child, ptext = TextObject, MUIA_Text_Contents, (ULONG)"", End,
       Child, pgauge = GaugeObject, GaugeFrame, MUIA_Gauge_Horiz, TRUE, MUIA_Gauge_Max, 1000, MUIA_FixHeightTxt, (ULONG)"A", End,
-      Child, ListviewObject, MUIA_Listview_Input, FALSE, MUIA_Listview_List, plist = ListObject, ReadListFrame,
+      Child, ListviewObject, MUIA_Listview_Input, FALSE, MUIA_Listview_List, plist = ListObject, ReadListFrame, MUIA_Font, cs_dialog_font() ? (ULONG)cs_dialog_font() : (ULONG)MUIV_Font_List,
         MUIA_List_ConstructHook, MUIV_List_ConstructHook_String, MUIA_List_DestructHook, MUIV_List_DestructHook_String, End,
         MUIA_FixHeightTxt, (ULONG)"\n\n\n\n\n", End,
       Child, HGroup, Child, pcancel = CsButton(tr("_Cancel All")), Child, HSpace(0), Child, pclose = CsButton(tr("C_lose")), End,

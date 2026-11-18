@@ -106,8 +106,8 @@ and 32-bit):
   .mbox), **Automatic Replies** (answered from this computer while Dispatch runs and fetches mail,
   once per sender, never to lists or robots), **More Results on the Server** (IMAP SEARCH; the
   matches not here come down as headers). The window's title follows the module shown, and the File
-  page uses the interface's font. Tried in FS-UAE (AROS, Zune) with AmiSSL 5 against the test
-  servers: see the screenshots' notes in CLAUDE.md.
+  page uses the interface's font. Tried in FS-UAE (AROS, Zune) against the test servers over Riptide;
+  TLS there still needs AmiSSL working under AROS (see CLAUDE.md).
 
 The tests: 920 checks of the core (also built 32-bit, as the Amiga is), 27 of the network layer
 against a local TLS server, an end-to-end test of IMAP, SMTP, POP3 and account setup against
