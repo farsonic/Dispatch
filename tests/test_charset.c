@@ -118,8 +118,19 @@ TEST(modified_utf7)
   dn_buf_free(&b);
 }
 
+/* (round 4) GB18030's four-byte forms: the BMP's through the runs, the planes above by their place */
+TEST(gb18030_four_bytes)
+{
+  DnBuf b;
+  dn_buf_init(&b);
+  CHECK_INT(dn_decode("gb18030", "\x41\x81\x30\x8b\x37\x81\x30\xd1\x35\x81\x39\xee\x39\x84\x31\xa4\x37\x94\x39\xfc\x36\x90\x30\x81\x30\x5a", 26, &b), DN_OK);
+  CHECK_STR(dn_buf_str(&b), "\x41\xc3\xbf\xd0\x82\xe3\x90\x80\xef\xbf\xbd\xf0\x9f\x98\x80\xf0\x90\x80\x80\x5a");
+  dn_buf_free(&b);
+}
+
 static void charset_tests(void)
 {
+  RUN(gb18030_four_bytes);
   RUN(charset_names);
   RUN(charset_samples);
   RUN(charset_guess_and_damage);

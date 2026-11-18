@@ -190,6 +190,24 @@ static int decode_utf7(const u8 *p, size_t n, int modified, DnBuf *out)
   return out->oom ? DN_ENOMEM : DN_OK;
 }
 
+/* (round 4) GB18030's four-byte forms: the BMP's through core/gb18030.c's runs, the planes above
+   by their place (0x90308130 is U+10000) */
+extern const unsigned int dn_gb18030_runs[][3];
+extern const int dn_gb18030_nruns;
+static u32 gb18030_four(const unsigned char *p)
+{
+  long idx;
+  int lo = 0, hi = dn_gb18030_nruns - 1;
+  if (p[0] >= 0x90 && p[0] <= 0xE3) {
+    idx = (((long)(p[0] - 0x90) * 10 + (p[1] - 0x30)) * 126 + (p[2] - 0x81)) * 10 + (p[3] - 0x30);
+    return p[2] <= 0xFE && idx < 0x100000 ? (u32)(0x10000 + idx) : 0xFFFD;
+  }
+  if (p[0] > 0x84 || p[2] > 0xFE) return 0xFFFD;
+  idx = (((long)(p[0] - 0x81) * 10 + (p[1] - 0x30)) * 126 + (p[2] - 0x81)) * 10 + (p[3] - 0x30);
+  while (lo < hi) { int mid = (lo + hi + 1) / 2; if ((long)dn_gb18030_runs[mid][0] <= idx) lo = mid; else hi = mid - 1; }
+  if (idx >= (long)dn_gb18030_runs[lo][0] && idx < (long)(dn_gb18030_runs[lo][0] + dn_gb18030_runs[lo][2])) return dn_gb18030_runs[lo][1] + (u32)(idx - (long)dn_gb18030_runs[lo][0]);
+  return 0xFFFD;
+}
 int dn_decode_id(int id, const char *src, size_t n, DnBuf *out)
 {
   const u8 *p = (const u8 *)src;
@@ -259,7 +277,7 @@ int dn_decode_id(int id, const char *src, size_t n, DnBuf *out)
       if (b < 0x80) { put(out, (u32)b); i++; }
       else if (b == 0x80) { put(out, 0x20AC); i++; }
       else if (b <= 0xFE && i + 3 < n && p[i + 1] >= 0x30 && p[i + 1] <= 0x39 && p[i + 2] >= 0x81 && p[i + 3] >= 0x30 && p[i + 3] <= 0x39) {
-        put(out, 0xFFFD); i += 4;   /* GB18030's four-byte forms: not mapped */
+        put(out, gb18030_four(p + i)); i += 4;   /* (round 4) GB18030's four-byte forms */
       } else if (i + 1 < n && dbcs_pair(cs_gbk, CS_GBK_L0, CS_GBK_L1, CS_GBK_T0, CS_GBK_T1, b, p[i + 1])) {
         put(out, dbcs_pair(cs_gbk, CS_GBK_L0, CS_GBK_L1, CS_GBK_T0, CS_GBK_T1, b, p[i + 1])); i += 2;
       } else { put(out, 0xFFFD); i += (i + 1 < n && p[i + 1] >= 0x40 && b <= 0xFE) ? 2 : 1; }
