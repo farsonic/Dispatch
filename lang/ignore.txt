@@ -139,3 +139,44 @@ start: opening
 start: open
 start: layout
 start: folder %lu shown, %d rows
+# ---- round 3: the composer's HTML (amiga/rich.c), font names and vCard types
+Arial
+Times New Roman
+Courier New
+Arial Narrow
+QuillSans
+QuillSerif
+QuillMono
+QuillSansC
+Arial,Helvetica,sans-serif
+'Times New Roman',Times,serif
+'Courier New',Courier,monospace
+'Arial Narrow',Arial,sans-serif
+<!DOCTYPE html>\r\n<html><head><meta charset="UTF-8"></head>\r\n<body style="font-family:Arial,Helvetica,sans-serif;font-size:11pt">\r\n
+</body></html>\r\n
+</div>\r\n
+</li>\r\n
+</ol>\r\n
+</ul>\r\n
+<ol>\r\n
+<ul>\r\n
+</span>
+<a href="
+<br>
+<div>
+<img src="cid:
+" alt="
+<li>
+<span style="
+&amp;
+&gt;
+&lt;
+&nbsp;
+&quot;
+background-color:#%06lX;
+font-family:%s;
+font-size:%dpt;
+internet,pref
+voice
+picture
+#?.(png|jpg|jpeg|gif|bmp)

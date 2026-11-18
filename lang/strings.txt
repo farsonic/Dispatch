@@ -120,7 +120,6 @@ Opens another mail drawer.	Öffnet eine andere Mail-Schublade.	Ouvre un autre ti
 Save Mailbox	Postfach speichern	Enregistrer la boîte aux lettres	Guardar buzón	Salva cassetta postale
 Writes the mailbox's settings now (Dispatch saves as it goes).	Schreibt die Einstellungen des Postfachs jetzt (Dispatch speichert laufend).	Écrit maintenant les paramètres de la boîte (Dispatch enregistre au fur et à mesure).	Escribe ahora los ajustes del buzón (Dispatch guarda sobre la marcha).	Scrive ora le impostazioni della cassetta (Dispatch salva man mano).
 Save Mailbox As...	Postfach speichern unter...	Enregistrer la boîte aux lettres sous...	Guardar buzón como...	Salva cassetta postale con nome...
-Copies the whole mailbox to another drawer.	Kopiert das ganze Postfach in eine andere Schublade.	Copie toute la boîte aux lettres dans un autre tiroir.	Copia todo el buzón a otro cajón.	Copia tutta la cassetta postale in un altro cassetto.
 Import...	Importieren...	Importer...	Importar...	Importa...
 Brings in an .mbox or .eml file.	Holt eine .mbox- oder .eml-Datei herein.	Importe un fichier .mbox ou .eml.	Importa un archivo .mbox o .eml.	Importa un file .mbox o .eml.
 Import a Folder of Mailboxes...	Ordner mit Postfächern importieren...	Importer un dossier de boîtes aux lettres...	Importar una carpeta de buzones...	Importa una cartella di cassette postali...
@@ -136,7 +135,6 @@ The language, the look, mail and reading settings.	Sprache, Aussehen, E-Mail- un
 Signatures...	Signaturen...	Signatures...	Firmas...	Firme...
 The words put under new messages and replies.	Der Text unter neuen Nachrichten und Antworten.	Le texte placé sous les nouveaux messages et les réponses.	El texto bajo los mensajes nuevos y las respuestas.	Il testo sotto i nuovi messaggi e le risposte.
 Automatic Replies...	Automatische Antworten...	Réponses automatiques...	Respuestas automáticas...	Risposte automatiche...
-Answers mail while you are away (where the server offers it).	Beantwortet E-Mails, während Sie weg sind (wo der Server es anbietet).	Répond au courrier pendant votre absence (si le serveur le permet).	Responde al correo mientras está fuera (si el servidor lo ofrece).	Risponde alla posta mentre sei assente (se il server lo offre).
 Rules and Alerts...	Regeln und Benachrichtigungen...	Règles et alertes...	Reglas y alertas...	Regole e avvisi...
 Rules that file, flag and mark mail as it comes in.	Regeln, die eingehende E-Mails ablegen, kennzeichnen und markieren.	Des règles qui classent, signalent et marquent le courrier à son arrivée.	Reglas que archivan, marcan y señalan el correo al llegar.	Regole che archiviano, contrassegnano e segnano la posta in arrivo.
 About Dispatch...	Info zu Dispatch...	À propos de Dispatch...	Acerca de Dispatch...	Informazioni su Dispatch...
@@ -515,16 +513,12 @@ Slanted letters (HTML messages).	Schräge Schrift (HTML-Nachrichten).	Lettres en
 Underline	Unterstrichen	Souligné	Subrayado	Sottolineato
 Underlined letters (HTML messages).	Unterstrichene Schrift (HTML-Nachrichten).	Lettres soulignées (messages HTML).	Letras subrayadas (mensajes HTML).	Lettere sottolineate (messaggi HTML).
 Bullets	Aufzählungszeichen	Puces	Viñetas	Elenco puntato
-Starts the line with a bullet.	Beginnt die Zeile mit einem Aufzählungszeichen.	Commence la ligne par une puce.	Empieza la línea con una viñeta.	Inizia la riga con un punto elenco.
 Numbering	Nummerierung	Numérotation	Numeración	Numerazione
-Starts the line with a number.	Beginnt die Zeile mit einer Zahl.	Commence la ligne par un numéro.	Empieza la línea con un número.	Inizia la riga con un numero.
 Clear All Formatting	Alle Formatierungen löschen	Effacer toute la mise en forme	Borrar todo el formato	Cancella formattazione
 Plain letters again.	Wieder einfache Schrift.	Des lettres simples de nouveau.	Letras sencillas de nuevo.	Di nuovo lettere semplici.
 Increase Indent	Einzug vergrößern	Augmenter le retrait	Aumentar sangría	Aumenta rientro
 Moves the lines in.	Rückt die Zeilen ein.	Met les lignes en retrait.	Aplica sangría a las líneas.	Rientra le righe.
 Business Card	Visitenkarte	Carte de visite	Tarjeta de presentación	Biglietto da visita
-Attaches a contact's card.	Fügt die Visitenkarte eines Kontakts an.	Joint la carte d'un contact.	Adjunta la tarjeta de un contacto.	Allega il biglietto di un contatto.
-Puts in your free times.	Fügt Ihre freien Zeiten ein.	Insère vos disponibilités.	Inserta sus horas libres.	Inserisce i tuoi orari liberi.
 Pictures	Bilder	Images	Imágenes	Immagini
 Puts a picture in the message (HTML messages).	Fügt ein Bild in die Nachricht ein (HTML-Nachrichten).	Insère une image dans le message (messages HTML).	Pone una imagen en el mensaje (mensajes HTML).	Inserisce un'immagine nel messaggio (messaggi HTML).
 Pop Out	Abdocken	Fenêtre indépendante	Ventana emergente	Apri in finestra
@@ -1010,3 +1004,93 @@ _Dismiss All|_Close	Alle _schließen|_Schließen	_Tout ignorer|_Fermer	_Descarta
 Accepted	Zugesagt	Accepté	Aceptado	Accettato
 Declined	Abgelehnt	Refusé	Rechazado	Rifiutato
 This message holds no meeting to answer.	Diese Nachricht enthält keine Besprechung zum Beantworten.	Ce message ne contient aucune réunion à laquelle répondre.	Este mensaje no contiene ninguna reunión que responder.	Questo messaggio non contiene una riunione a cui rispondere.
+## round 3, mail (composewin.c, rich.c, dialogs.c, mailcmd.c, progresswin.c, main.c, dcmd.c)
+Format Painter	Format übertragen	Reproduire la mise en forme	Copiar formato	Copia formato
+Font	Schriftart	Police	Fuente	Carattere
+Font Size	Schriftgrad	Taille de police	Tamaño de fuente	Dimensione carattere
+Font Color	Schriftfarbe	Couleur de police	Color de fuente	Colore carattere
+Text Highlight Color	Texthervorhebungsfarbe	Couleur de surbrillance du texte	Color de resaltado de texto	Colore evidenziatore testo
+Copies the formatting of the letters at the cursor; then select the text to give it to.	Übernimmt die Formatierung an der Einfügemarke; markieren Sie dann den Text, der sie erhalten soll.	Copie la mise en forme du texte au curseur ; sélectionnez ensuite le texte auquel l'appliquer.	Copia el formato del texto en el cursor; luego seleccione el texto al que aplicarlo.	Copia la formattazione del testo al cursore; poi selezionare il testo a cui applicarla.
+The letters' typeface (HTML messages).	Die Schriftart des Textes (HTML-Nachrichten).	La police du texte (messages HTML).	La fuente del texto (mensajes HTML).	Il tipo di carattere del testo (messaggi HTML).
+The letters' size in points (HTML messages).	Der Schriftgrad in Punkt (HTML-Nachrichten).	La taille du texte en points (messages HTML).	El tamaño del texto en puntos (mensajes HTML).	La dimensione del testo in punti (messaggi HTML).
+The letters' colour (HTML messages).	Die Farbe des Textes (HTML-Nachrichten).	La couleur du texte (messages HTML).	El color del texto (mensajes HTML).	Il colore del testo (messaggi HTML).
+Marks the text as with a highlighter pen (HTML messages).	Hebt den Text wie mit einem Textmarker hervor (HTML-Nachrichten).	Surligne le texte comme avec un surligneur (messages HTML).	Resalta el texto como con un marcador (mensajes HTML).	Evidenzia il testo come con un evidenziatore (messaggi HTML).
+Makes the lines a bulleted list (in plain text, a bullet at the start).	Macht die Zeilen zu einer Aufzählung (in Nur-Text ein Aufzählungszeichen am Anfang).	Transforme les lignes en liste à puces (en texte brut, une puce au début).	Convierte las líneas en una lista con viñetas (en texto sin formato, una viñeta al principio).	Trasforma le righe in un elenco puntato (in testo normale, un punto all'inizio).
+Makes the lines a numbered list (in plain text, a number at the start).	Macht die Zeilen zu einer nummerierten Liste (in Nur-Text eine Zahl am Anfang).	Transforme les lignes en liste numérotée (en texte brut, un numéro au début).	Convierte las líneas en una lista numerada (en texto sin formato, un número al principio).	Trasforma le righe in un elenco numerato (in testo normale, un numero all'inizio).
+Attaches your own contact card (a .vcf file).	Fügt Ihre eigene Visitenkarte an (eine .vcf-Datei).	Joint votre propre carte de visite (un fichier .vcf).	Adjunta su propia tarjeta de presentación (un archivo .vcf).	Allega il proprio biglietto da visita (un file .vcf).
+Puts in your free times for the next days.	Fügt Ihre freien Zeiten der nächsten Tage ein.	Insère vos disponibilités des prochains jours.	Inserta sus horas libres de los próximos días.	Inserisce gli orari liberi dei prossimi giorni.
+Writes every folder as an .mbox file into a drawer you choose.	Schreibt jeden Ordner als .mbox-Datei in eine Schublade Ihrer Wahl.	Écrit chaque dossier dans un fichier .mbox, dans le tiroir de votre choix.	Escribe cada carpeta como un archivo .mbox en el cajón que elija.	Scrive ogni cartella come file .mbox nel cassetto scelto.
+Answers each sender once while you are away (only while Dispatch runs).	Beantwortet jeden Absender einmal, während Sie abwesend sind (nur solange Dispatch läuft).	Répond une fois à chaque expéditeur pendant votre absence (seulement quand Dispatch est ouvert).	Responde una vez a cada remitente mientras está ausente (solo mientras Dispatch está abierto).	Risponde una volta a ogni mittente durante l'assenza (solo mentre Dispatch è aperto).
+Takes the attachment chosen off the message (it can't be brought back).	Entfernt die gewählte Anlage aus der Nachricht (sie kann nicht wiederhergestellt werden).	Supprime la pièce jointe choisie du message (elle ne peut pas être récupérée).	Quita del mensaje el dato adjunto elegido (no se puede recuperar).	Rimuove l'allegato scelto dal messaggio (non può essere recuperato).
+Automatic	Automatisch	Automatique	Automático	Automatico
+Dark Red	Dunkelrot	Rouge foncé	Rojo oscuro	Rosso scuro
+Red	Rot	Rouge	Rojo	Rosso
+Orange	Orange	Orange	Naranja	Arancione
+Yellow	Gelb	Jaune	Amarillo	Giallo
+Light Green	Hellgrün	Vert clair	Verde claro	Verde chiaro
+Green	Grün	Vert	Verde	Verde
+Light Blue	Hellblau	Bleu clair	Azul claro	Azzurro
+Blue	Blau	Bleu	Azul	Blu
+Dark Blue	Dunkelblau	Bleu foncé	Azul oscuro	Blu scuro
+Purple	Lila	Violet	Púrpura	Viola
+Black	Schwarz	Noir	Negro	Nero
+Gray	Grau	Gris	Gris	Grigio
+White	Weiß	Blanc	Blanco	Bianco
+No Color	Keine Farbe	Aucune couleur	Sin color	Nessun colore
+Bright Green	Helles Grün	Vert vif	Verde brillante	Verde brillante
+Turquoise	Türkis	Turquoise	Turquesa	Turchese
+Pink	Rosa	Rose	Rosa	Rosa
+Gray 25%	Grau 25 %	Gris 25 %	Gris 25 %	Grigio 25%
+Gray 50%	Grau 50 %	Gris 50 %	Gris 50 %	Grigio 50%
+_Plain Text|_Cancel	_Nur-Text|_Abbrechen	_Texte brut|_Annuler	_Texto sin formato|_Cancelar	_Testo normale|_Annulla
+Plain text drops the formatting and the pictures of this message.	Nur-Text entfernt die Formatierung und die Bilder dieser Nachricht.	Le texte brut supprime la mise en forme et les images de ce message.	El texto sin formato quita el formato y las imágenes de este mensaje.	Il testo normale elimina la formattazione e le immagini di questo messaggio.
+A message takes %d pictures at most.	Eine Nachricht nimmt höchstens %d Bilder auf.	Un message peut contenir %d images au plus.	Un mensaje admite como máximo %d imágenes.	Un messaggio contiene al massimo %d immagini.
+Insert Picture	Bild einfügen	Insérer une image	Insertar imagen	Inserisci immagine
+That isn't a picture Dispatch can send inline (PNG, JPEG, GIF, BMP).	Das ist kein Bild, das Dispatch im Text senden kann (PNG, JPEG, GIF, BMP).	Ce n'est pas une image que Dispatch peut envoyer dans le texte (PNG, JPEG, GIF, BMP).	No es una imagen que Dispatch pueda enviar en el texto (PNG, JPEG, GIF, BMP).	Non è un'immagine che Dispatch può inviare nel testo (PNG, JPEG, GIF, BMP).
+This account has no address of its own to make a card from.	Dieses Konto hat keine eigene Adresse für eine Visitenkarte.	Ce compte n'a pas d'adresse propre pour créer une carte.	Esta cuenta no tiene una dirección propia para crear una tarjeta.	Questo account non ha un indirizzo proprio per creare un biglietto.
+The card could not be made.	Die Visitenkarte konnte nicht erstellt werden.	La carte n'a pas pu être créée.	No se pudo crear la tarjeta.	Impossibile creare il biglietto.
+My free times:	Meine freien Zeiten:	Mes disponibilités :	Mis horas libres:	I miei orari liberi:
+busy	gebucht	occupé	ocupado	occupato
+Select the text to give this formatting to.	Markieren Sie den Text, der diese Formatierung erhalten soll.	Sélectionnez le texte auquel appliquer cette mise en forme.	Seleccione el texto al que aplicar este formato.	Selezionare il testo a cui applicare questa formattazione.
+Addresses (ada@example.org) or domains (@example.org), separated by commas. Mail from blocked senders goes to Junk Email as it arrives; safe senders' mail never does.	Adressen (ada@example.org) oder Domänen (@example.org), durch Kommas getrennt. E-Mail von blockierten Absendern kommt beim Eintreffen in Junk-E-Mail, die von sicheren Absendern nie.	Adresses (ada@example.org) ou domaines (@example.org), séparés par des virgules. Le courrier des expéditeurs bloqués va dans Courrier indésirable à son arrivée ; celui des expéditeurs approuvés, jamais.	Direcciones (ada@example.org) o dominios (@example.org), separados por comas. El correo de remitentes bloqueados va a Correo no deseado al llegar; el de remitentes seguros, nunca.	Indirizzi (ada@example.org) o domini (@example.org), separati da virgole. La posta dei mittenti bloccati va in Posta indesiderata all'arrivo; quella dei mittenti attendibili mai.
+Move mail from blocked senders in the Inbox to Junk Email now	E-Mail blockierter Absender im Posteingang jetzt in Junk-E-Mail verschieben	Déplacer maintenant le courrier des expéditeurs bloqués de la boîte de réception vers Courrier indésirable	Mover ahora a Correo no deseado el correo de remitentes bloqueados de la Bandeja de entrada	Spostare ora in Posta indesiderata la posta dei mittenti bloccati in Posta in arrivo
+%d messages moved to Junk Email.	%d Nachrichten in Junk-E-Mail verschoben.	%d messages déplacés vers Courrier indésirable.	%d mensajes movidos a Correo no deseado.	%d messaggi spostati in Posta indesiderata.
+Some entries were left out: type an address, such as someone@example.org, or a domain, such as @example.org (your own addresses can't be blocked).	Einige Einträge wurden ausgelassen: Geben Sie eine Adresse wie someone@example.org oder eine Domäne wie @example.org ein (Ihre eigenen Adressen können nicht blockiert werden).	Certaines entrées ont été ignorées : tapez une adresse, comme someone@example.org, ou un domaine, comme @example.org (vos propres adresses ne peuvent pas être bloquées).	Se omitieron algunas entradas: escriba una dirección, como someone@example.org, o un dominio, como @example.org (sus propias direcciones no se pueden bloquear).	Alcune voci sono state escluse: digitare un indirizzo, come someone@example.org, o un dominio, come @example.org (i propri indirizzi non si possono bloccare).
+Automatic Replies	Automatische Antworten	Réponses automatiques	Respuestas automáticas	Risposte automatiche
+Dispatch answers each sender once while these are on, from this computer: only while Dispatch runs and fetches mail. Lists, robots and automatic mail are not answered.	Dispatch beantwortet jeden Absender einmal, solange diese aktiv sind, von diesem Computer aus: nur solange Dispatch läuft und E-Mails abruft. Listen, Automaten und automatische E-Mails erhalten keine Antwort.	Dispatch répond une fois à chaque expéditeur tant qu'elles sont actives, depuis cet ordinateur : seulement quand Dispatch est ouvert et relève le courrier. Les listes, robots et messages automatiques ne reçoivent pas de réponse.	Dispatch responde una vez a cada remitente mientras estén activadas, desde este equipo: solo mientras Dispatch está abierto y recibe correo. No se responde a listas, robots ni correo automático.	Dispatch risponde una volta a ogni mittente finché sono attive, da questo computer: solo mentre Dispatch è aperto e scarica la posta. Elenchi, robot e posta automatica non ricevono risposta.
+Send automatic replies	Automatische Antworten senden	Envoyer des réponses automatiques	Enviar respuestas automáticas	Invia risposte automatiche
+Only send during this time range	Nur in diesem Zeitraum senden	Envoyer uniquement pendant cette période	Enviar solo durante este intervalo de tiempo	Invia solo in questo intervallo di tempo
+Start time:	Beginn:	Heure de début :	Hora de inicio:	Ora di inizio:
+End time:	Ende:	Heure de fin :	Hora de finalización:	Ora di fine:
+Reply:	Antwort:	Réponse :	Respuesta:	Risposta:
+Lines of the reply are separated by |. Times are YYYY-MM-DD HH:MM, in this computer's time.	Zeilen der Antwort werden durch | getrennt. Zeiten als JJJJ-MM-TT HH:MM, in der Zeit dieses Computers.	Les lignes de la réponse sont séparées par |. Heures au format AAAA-MM-JJ HH:MM, à l'heure de cet ordinateur.	Las líneas de la respuesta se separan con |. Horas como AAAA-MM-DD HH:MM, en la hora de este equipo.	Le righe della risposta sono separate da |. Orari come AAAA-MM-GG HH:MM, nell'ora di questo computer.
+The end time must come after the start time.	Das Ende muss nach dem Beginn liegen.	L'heure de fin doit suivre l'heure de début.	La hora de finalización debe ser posterior a la de inicio.	L'ora di fine deve seguire l'ora di inizio.
+Type the reply to send.	Geben Sie die zu sendende Antwort ein.	Tapez la réponse à envoyer.	Escriba la respuesta que se enviará.	Digitare la risposta da inviare.
+Automatic replies are on (while Dispatch runs).	Automatische Antworten sind aktiv (solange Dispatch läuft).	Les réponses automatiques sont actives (tant que Dispatch est ouvert).	Las respuestas automáticas están activadas (mientras Dispatch está abierto).	Le risposte automatiche sono attive (mentre Dispatch è aperto).
+Automatic replies are off.	Automatische Antworten sind aus.	Les réponses automatiques sont désactivées.	Las respuestas automáticas están desactivadas.	Le risposte automatiche sono disattivate.
+The message is still on the server: open it whole first.	Die Nachricht ist noch auf dem Server: Öffnen Sie sie zuerst vollständig.	Le message est encore sur le serveur : ouvrez-le d'abord en entier.	El mensaje sigue en el servidor: ábralo completo primero.	Il messaggio è ancora sul server: aprirlo prima per intero.
+Remove %s from the message? It can't be brought back.	%s aus der Nachricht entfernen? Die Anlage kann nicht wiederhergestellt werden.	Supprimer %s du message ? La pièce jointe ne pourra pas être récupérée.	¿Quitar %s del mensaje? No se podrá recuperar.	Rimuovere %s dal messaggio? Non potrà essere recuperato.
+The attachment could not be removed.	Die Anlage konnte nicht entfernt werden.	La pièce jointe n'a pas pu être supprimée.	No se pudo quitar el dato adjunto.	Impossibile rimuovere l'allegato.
+The attachment was removed.	Die Anlage wurde entfernt.	La pièce jointe a été supprimée.	Se quitó el dato adjunto.	L'allegato è stato rimosso.
+Save Mailbox As	Postfach speichern unter	Enregistrer la boîte aux lettres sous	Guardar buzón como	Salva cassetta postale con nome
+The mailbox could not be saved: %s	Das Postfach konnte nicht gespeichert werden: %s	La boîte aux lettres n'a pas pu être enregistrée : %s	No se pudo guardar el buzón: %s	Impossibile salvare la cassetta postale: %s
+%d folders saved (%d messages).	%d Ordner gespeichert (%d Nachrichten).	%d dossiers enregistrés (%d messages).	%d carpetas guardadas (%d mensajes).	%d cartelle salvate (%d messaggi).
+That is one of your own addresses: your own mail isn't blocked.	Das ist eine Ihrer eigenen Adressen: Ihre eigenen E-Mails werden nicht blockiert.	C'est l'une de vos propres adresses : votre propre courrier n'est pas bloqué.	Es una de sus propias direcciones: su propio correo no se bloquea.	È uno dei propri indirizzi: la propria posta non viene bloccata.
+Click the attachment to remove, then Remove Attachment in its menu.	Klicken Sie auf die zu entfernende Anlage und dann in ihrem Menü auf »Anlage entfernen«.	Cliquez sur la pièce jointe à supprimer, puis sur Supprimer la pièce jointe dans son menu.	Haga clic en el dato adjunto que quiere quitar y luego en Quitar datos adjuntos en su menú.	Fare clic sull'allegato da rimuovere, poi su Rimuovi allegato nel suo menu.
+Send/Receive is done: %d new (%d to Junk Email), %d sent, %d automatic replies.	Senden/Empfangen ist fertig: %d neu (%d in Junk-E-Mail), %d gesendet, %d automatische Antworten.	Envoyer/recevoir est terminé : %d nouveaux (%d vers Courrier indésirable), %d envoyés, %d réponses automatiques.	Enviar y recibir ha terminado: %d nuevos (%d a Correo no deseado), %d enviados, %d respuestas automáticas.	Invio/ricezione completato: %d nuovi (%d in Posta indesiderata), %d inviati, %d risposte automatiche.
+The window could not be opened.	Das Fenster konnte nicht geöffnet werden.	La fenêtre n'a pas pu être ouverte.	No se pudo abrir la ventana.	Impossibile aprire la finestra.
+Send/Receive cancelled.	Senden/Empfangen abgebrochen.	Envoyer/recevoir annulé.	Enviar y recibir cancelado.	Invio/ricezione annullato.
+Send/Receive Progress	Status für Senden/Empfangen	Progression de l'envoi/réception	Progreso de envío y recepción	Stato invio/ricezione
+_Cancel All	Alle _abbrechen	_Tout annuler	_Cancelar todo	Annulla _tutto
+C_lose	_Schließen	_Fermer	C_errar	_Chiudi
+Sending	Senden	Envoi	Envío	Invio
+Receiving (IMAP)	Empfangen (IMAP)	Réception (IMAP)	Recepción (IMAP)	Ricezione (IMAP)
+Receiving (POP3)	Empfangen (POP3)	Réception (POP3)	Recepción (POP3)	Ricezione (POP3)
+waiting	wartet	en attente	en espera	in attesa
+%s: %lu of %lu	%s: %lu von %lu	%s : %lu sur %lu	%s: %lu de %lu	%s: %lu di %lu
+connecting	Verbindung wird hergestellt	connexion	conectando	connessione
+done	fertig	terminé	terminado	completato
+failed: %s	fehlgeschlagen: %s	échec : %s	error: %s	non riuscito: %s
+cancelled	abgebrochen	annulé	cancelado	annullato
+Send/Receive is running.	Senden/Empfangen läuft.	Envoyer/recevoir est en cours.	Enviar y recibir está en curso.	Invio/ricezione in corso.
+Send/Receive is done.	Senden/Empfangen ist fertig.	Envoyer/recevoir est terminé.	Enviar y recibir ha terminado.	Invio/ricezione completato.

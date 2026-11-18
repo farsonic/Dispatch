@@ -37,6 +37,8 @@
 #include "../core/mime.h"
 #include "../core/imap.h"
 #include "../core/smtp.h"
+#include "../core/html.h"
+#include "rich.h"
 
 extern DnTime dp_now(void);
 extern int dp_tzoff(void);
@@ -46,11 +48,20 @@ extern int dp_tzoff(void);
 #define CW_CLOSE 1960
 #define CW_TYPED 1970           /* + slot * 4 + field (0 To, 1 Cc, 2 Bcc) */
 #define CW_PICK 2010            /* + slot */
+#define CW_PAINT 2030           /* + slot: a selection made with the mouse (Format Painter) */
+#define NPIC 16
 typedef struct Composer {
   Object *win, *ribbon, *fromlab, *from, *to, *cc, *bcclab, *bcc, *subj, *attlv, *attlist, *body, *vs;
   EText text;
   DnCompose c;
   int mode, showbcc, showfrom, receipt, followup, importance, dirty, field;
+  /* (round 3) rich text: HTML or plain, the Format Painter's style, the pictures put in, the list a
+     menu opened as a pop-up (0 completion, 1 font, 2 size, 3 colour, 4 highlight), the attachments
+     there were before the pictures went in for building */
+  int html, painter, popkind, natt_user;
+  unsigned int paint_attr;
+  RichPic pic[NPIC]; int npic;
+  char *picdata[NPIC]; size_t picn[NPIC]; char picname[NPIC][100], piccid[NPIC][64];
   u32 acc[16]; int nacc;
   u32 src_folder, src_id, draft_id;
   char completing[8][128]; int ncomp;
@@ -122,7 +133,7 @@ static int make_window(Composer *k, int slot)
   k->ribbon = (Object *)NewObject(cs_ribbon_class()->mcc_Class, NULL, MUIA_CsRibbon_Def, (ULONG)&dispatch_ribbons[RB_COMPOSE], TAG_DONE);
   k->vs = cs_scrollbar(0);
   k->body = (Object *)NewObject(edit_class()->mcc_Class, NULL, MUIA_View_Text, (ULONG)&k->text, MUIA_View_VScroll, (ULONG)k->vs, MUIA_View_Wrap, TRUE,
-                                MUIA_CycleChain, 1, TAG_DONE);
+                                MUIA_View_Pics, (ULONG)k->pic, MUIA_View_NPics, (ULONG)&k->npic, MUIA_CycleChain, 1, TAG_DONE);
   if (!k->ribbon || !k->body) return 0;
   snprintf(k->title, sizeof k->title, "%s", tr("Untitled - Message"));
   k->win = CsWindowObject,
@@ -157,6 +168,7 @@ static int make_window(Composer *k, int slot)
   DoMethod(k->bcc, MUIM_Notify, MUIA_String_Contents, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, CW_TYPED + slot * 4 + 2);
   DoMethod(k->body, MUIM_Notify, MUIA_View_Pick, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, CW_PICK + slot);
   DoMethod(k->body, MUIM_Notify, MUIA_View_Changed, TRUE, (ULONG)app, 2, MUIM_Application_ReturnID, CW_TYPED + slot * 4 + 3);
+  DoMethod(k->body, MUIM_Notify, MUIA_View_Selected, TRUE, (ULONG)app, 2, MUIM_Application_ReturnID, CW_PAINT + slot);
   DoMethod(k->vs, MUIM_Notify, MUIA_Prop_First, MUIV_EveryTime, (ULONG)k->body, 3, MUIM_Set, MUIA_View_Top, MUIV_TriggerValue);
   DoMethod(k->win, MUIM_Notify, MUIA_Window_InputEvent, (ULONG)"esc", (ULONG)app, 2, MUIM_Application_ReturnID, CW_CLOSE + slot);
   return 1;
@@ -168,6 +180,7 @@ static void dispose(int slot)
   if (k->win) { set(k->win, MUIA_Window_Open, FALSE); DoMethod(app, OM_REMMEMBER, (ULONG)k->win); MUI_DisposeObject(k->win); }
   text_free(&k->text);
   dn_compose_free(&k->c);
+  { int i; for (i = 0; i < k->npic; i++) dn_free(k->picdata[i]); }
   dn_free(k);
   cw[slot] = NULL;
   if (active == slot) active = -1;
@@ -207,6 +220,8 @@ static void fields_from_compose(Composer *k)
   if (b[0]) { snprintf(k->title, sizeof k->title, "%s - %s", b, tr("Message")); set(k->win, MUIA_Window_Title, (ULONG)k->title); }
   k->importance = k->c.importance; k->receipt = k->c.read_receipt;
 }
+/* new mail is HTML unless the mailbox's setting compose.format says plain */
+static int compose_default_html(void) { const char *v = dn_kv_get(&ui.store->kv, "compose.format"); return !(v && !strcmp(v, "plain")); }
 void compose_open(int mode, DnFolder *f, u32 id, const char *to)
 {
   int slot, i;
@@ -240,9 +255,15 @@ void compose_open(int mode, DnFolder *f, u32 id, const char *to)
         if ((v = dn_field_raw(&m.top, "In-Reply-To"))) { char *p = v; while (*p == '<') p++; if (p[0] && p[strlen(p) - 1] == '>') p[strlen(p) - 1] = 0; dn_compose_set(&k->c.in_reply_to, p); dn_free(v); }
         if ((v = dn_field_raw(&m.top, "References"))) { dn_compose_set(&k->c.references, v); dn_free(v); }
         dn_buf_init(&t);
-        if (m.text >= 0) dn_part_text(&m, m.text, &t);
-        else if (m.html >= 0) { DnBuf h; char *x; dn_buf_init(&h); dn_part_text(&m, m.html, &h); x = dn_html_to_text(h.p ? h.p : "", h.n); if (x) { dn_buf_adds(&t, x); dn_free(x); } dn_buf_free(&h); }
-        set_text(k, dn_buf_str(&t));
+        if (m.html >= 0) {
+          /* an HTML message comes back with its formatting (rich.c) */
+          DnBuf h; DnDoc *doc = NULL;
+          dn_buf_init(&h); dn_part_text(&m, m.html, &h);
+          if (!dn_html_parse(h.p ? h.p : "", h.n, &doc) && rich_from_doc(&k->text, doc)) k->html = 1;
+          if (doc) dn_doc_free(doc);
+          if (!k->html) { char *x = dn_html_to_text(h.p ? h.p : "", h.n); if (x) { set_text(k, x); dn_free(x); } k->html = 1; }
+          dn_buf_free(&h);
+        } else { if (m.text >= 0) dn_part_text(&m, m.text, &t); set_text(k, dn_buf_str(&t)); }
         dn_buf_free(&t);
         n = dn_mime_attachments(&m, idx, NULL, 32);
         for (j = 0; j < n; j++) {
@@ -263,6 +284,12 @@ void compose_open(int mode, DnFolder *f, u32 id, const char *to)
       for (j = 0; j < ui.store->nacc; j++) if (ui.store->acc[j]->address && ui.store->acc[j]->address[0]) dn_addrlist_add(&me, "", ui.store->acc[j]->address);
       if (a) { dn_compose_set(&k->c.from.name, a->fullname ? a->fullname : ""); dn_compose_set(&k->c.from.addr, a->address ? a->address : ""); }
       if (dn_compose_respond(&k->c, raw.p, raw.n, modes[mode], DN_QUOTE_HEADER, &me, dp_tzoff())) dp_status("The message could not be read.");
+      {
+        /* answered in the format it came in (a forward: the format new mail has) */
+        DnMime om;
+        if (mode == CM_FORWARD || mode == CM_FWDATTACH) k->html = compose_default_html();
+        else if (!dn_mime_parse(raw.p, raw.n, &om)) { k->html = om.html >= 0; dn_mime_free(&om); }
+      }
       dn_addrlist_free(&me);
       {
         /* the signature above the quoted message */
@@ -278,11 +305,13 @@ void compose_open(int mode, DnFolder *f, u32 id, const char *to)
     fields_from_compose(k);
   } else {
     const char *sig = signature(a, 0);
+    k->html = compose_default_html();
     if (sig[0]) { DnBuf t; dn_buf_init(&t); dn_buf_adds(&t, "\n\n-- \n"); dn_buf_adds(&t, sig); set_text(k, dn_buf_str(&t)); dn_buf_free(&t); }
     if (to) set(k->to, MUIA_String_Contents, (ULONG)to);
   }
   dn_buf_free(&raw);
   k->text.caret.line = 0; k->text.caret.col = 0; k->text.anchor = k->text.caret; k->text.modified = 0;
+  set(k->body, MUIA_View_Rich, k->html);
   att_fill(k);
   show_fields(k);
   set(k->win, MUIA_Window_Open, TRUE);
@@ -299,6 +328,8 @@ static int build(Composer *k, int keep_bcc, DnBuf *out, int check)
   char *u;
   long n;
   char *t;
+  dn_buf_init(out);
+  k->natt_user = k->c.natt;
   if (parse_list(k->to, &k->c.to) || parse_list(k->cc, &k->c.cc) || parse_list(k->bcc, &k->c.bcc)) return DN_ENOMEM;
   if (check) {
     int i;
@@ -315,11 +346,29 @@ static int build(Composer *k, int keep_bcc, DnBuf *out, int check)
   u = to_utf8((const char *)cs_get(k->subj, MUIA_String_Contents));
   dn_compose_set(&k->c.subject, u ? u : "");
   dn_free(u);
-  t = text_get(&k->text, &n);
-  u = to_utf8(t ? t : "");
-  dn_free(k->c.text);
-  k->c.text = u;
-  free(t);
+  dn_free(k->c.html); k->c.html = NULL;
+  dn_free(k->c.text); k->c.text = NULL;
+  k->natt_user = k->c.natt;
+  if (k->html) {
+    /* the HTML and its plain alternative; the pictures still in the text go with it (multipart/related) */
+    int used[NPIC], i;
+    long li, ci;
+    memset(used, 0, sizeof used);
+    for (li = 0; li < k->text.nlines; li++)
+      for (ci = 0; ci < k->text.lines[li].len; ci++) {
+        unsigned int at = k->text.lines[li].at ? k->text.lines[li].at[ci] : 0;
+        if ((at & TA_PICTURE) && (int)TA_PIC(at) < k->npic) used[TA_PIC(at)] = 1;
+      }
+    for (i = 0; i < k->npic; i++) if (used[i]) dn_compose_attach(&k->c, k->picname[i], dn_mime_type_for(k->picname[i]), k->picdata[i], k->picn[i], k->piccid[i]);
+    k->c.html = rich_html(&k->text, k->pic, k->npic);
+    k->c.text = rich_plain(&k->text, k->pic, k->npic);
+    if (!k->c.html || !k->c.text) return DN_ENOMEM;
+  } else {
+    t = text_get(&k->text, &n);
+    u = to_utf8(t ? t : "");
+    k->c.text = u;
+    free(t);
+  }
   k->c.importance = k->importance;
   k->c.read_receipt = k->receipt;
   k->c.flowed = prefs.flowed;
@@ -327,6 +376,14 @@ static int build(Composer *k, int keep_bcc, DnBuf *out, int check)
   k->c.mailer = "Dispatch " DISPATCH_VERSION " (AmigaOS)";
   dn_buf_init(out);
   return dn_compose_build(&k->c, keep_bcc, out);
+}
+/* the pictures build() put among the attachments taken out again */
+static void unbuild(Composer *k)
+{
+  while (k->c.natt > k->natt_user) {
+    DnAttach *x = &k->c.att[--k->c.natt];
+    dn_free(x->name); dn_free(x->type); dn_free(x->data); dn_free(x->cid);
+  }
 }
 static DnFolder *kind_folder(Composer *k, int kind)
 {
@@ -342,7 +399,9 @@ static int save_draft(Composer *k)
   u32 nid = 0;
   int r;
   if (!d) return DN_ENOTFOUND;
-  if ((r = build(k, 1, &b, 0))) { dn_buf_free(&b); return r; }
+  r = build(k, 1, &b, 0);
+  unbuild(k);
+  if (r) { dn_buf_free(&b); return r; }
   if (dn_imap_folder_synced(ui.store, d)) {
     /* on a server: the old draft deleted, the new one added and put up at the next sync */
     if (k->draft_id && dn_msg_get(d, k->draft_id)) mc_del(ui.store, d, k->draft_id);
@@ -362,9 +421,11 @@ static void send(int slot)
   u32 nid;
   int r, started = 0;
   /* the message checked and its fields filled, then into the account's Outbox; SMTP sends it from there */
-  if (build(k, 1, &copy, 1)) { dn_buf_free(&copy); return; }
+  if (build(k, 1, &copy, 1)) { unbuild(k); dn_buf_free(&copy); return; }
   dn_buf_free(&copy);
-  if (!a || (r = dn_outbox_add(ui.store, a->id, &k->c, &nid))) { dp_status("The message could not be kept."); return; }
+  r = a ? dn_outbox_add(ui.store, a->id, &k->c, &nid) : DN_ENOTFOUND;
+  unbuild(k);
+  if (r) { dp_status("The message could not be kept."); return; }
   pim_note_sent(ui.store, &k->c);                      /* who was written to, for completion */
   if (k->followup) { DnFolder *ob = dn_folder_of_kind(ui.store, a->id, FK_OUTBOX); if (ob) dn_msg_set_flags(ui.store, ob, nid, MF_FLAGGED, 0); }
   /* the draft it was goes; the message answered is marked */
@@ -443,6 +504,14 @@ static void picked(int slot)
   Object *o;
   if (!k) return;
   i = (LONG)cs_get(k->body, MUIA_View_Pick);
+  if (k->popkind) {
+    /* a Format list opened from the menu */
+    static const ULONG ids[5] = { 0, ID_C_FONTLIST, ID_C_SIZELIST, ID_C_COLORLIST, ID_C_HILITELIST };
+    int kind = k->popkind;
+    k->popkind = 0;
+    if (i >= 0) compose_event(ids[kind], i);
+    return;
+  }
   if (i < 0 || i >= k->ncomp) return;
   o = field_obj(k, k->field);
   s = (const char *)cs_get(o, MUIA_String_Contents);
@@ -549,6 +618,118 @@ static void check_names(Composer *k)
   }
   dp_status(bad ? "%d names could not be matched to addresses." : "Every name has its address.", bad);
 }
+/* ---------------------------------------------------------------- rich text */
+static void style(Composer *k, unsigned int mask, unsigned int value)
+{
+  if (!k->html) return;
+  text_apply_style(&k->text, mask, value);
+  k->dirty = 1;
+  DoMethod(k->body, MUIM_View_Refresh);
+}
+static void toggle_style(Composer *k, unsigned int bit)
+{
+  unsigned int mixed, st = text_sel_style(&k->text, &mixed);
+  style(k, bit, (st & bit) && !(mixed & bit) ? 0 : bit);
+}
+/* Format Text > HTML or Plain Text: to plain, the formatting and pictures go (asked first) */
+static void set_format(Composer *k, int html)
+{
+  if (html == k->html) return;
+  if (!html && (rich_has_format(&k->text) || k->npic)) {
+    char *p;
+    if (cs_ask("_Plain Text|_Cancel", "%s", tr("Plain text drops the formatting and the pictures of this message.")) != 1) return;
+    if ((p = rich_plain(&k->text, k->pic, k->npic))) { set_text(k, p); dn_free(p); }
+  }
+  k->html = html;
+  k->dirty = 1;
+  set(k->body, MUIA_View_Rich, html);
+  DoMethod(k->body, MUIM_View_Refresh);
+}
+/* a Format list chosen from the menu: shown as a pop-up over the text */
+static void format_popup(Composer *k, ULONG id)
+{
+  static const char *labs[RICH_NCOLORS + 3];
+  const char *const *src = id == ID_C_FONTLIST ? rich_face_names : id == ID_C_SIZELIST ? rich_size_names : id == ID_C_COLORLIST ? rich_color_names : rich_hilite_names;
+  struct Window *w = _window(k->body);
+  int n;
+  if (!k->html || !w) return;
+  for (n = 0; src[n] && n < RICH_NCOLORS + 2; n++) labs[n] = id == ID_C_COLORLIST || id == ID_C_HILITELIST ? tr(src[n]) : src[n];
+  labs[n] = NULL;
+  k->popkind = id == ID_C_FONTLIST ? 1 : id == ID_C_SIZELIST ? 2 : id == ID_C_COLORLIST ? 3 : 4;
+  cs_popup(k->body, w->LeftEdge + _mleft(k->body) + 8, w->TopEdge + _mtop(k->body) + 8, 160, labs, NULL, n, -1, MUIA_View_Pick);
+}
+/* Insert > Pictures: a picture file put in at the caret, sent inline (cid:) */
+static void insert_picture(Composer *k)
+{
+  static char path[256] = "RAM:";
+  BPTR fh;
+  LONG len;
+  char *data, *nm;
+  const char *type;
+  int i;
+  if (!k->html) return;
+  if (k->npic >= NPIC) { dp_status("A message takes %d pictures at most.", NPIC); return; }
+  if (!cs_file_request(0, "Insert Picture", path, sizeof path, "#?.(png|jpg|jpeg|gif|bmp)")) return;
+  nm = to_utf8((const char *)FilePart((STRPTR)path));
+  type = dn_mime_type_for(nm ? nm : "");
+  if (strncmp(type, "image/", 6)) { dn_free(nm); dp_status("That isn't a picture Dispatch can send inline (PNG, JPEG, GIF, BMP)."); return; }
+  if (!(fh = Open((STRPTR)path, MODE_OLDFILE))) { dn_free(nm); dp_status("The file could not be read."); return; }
+  Seek(fh, 0, OFFSET_END); len = Seek(fh, 0, OFFSET_BEGINNING);
+  if (len <= 0 || len > 8L * 1024 * 1024 || !cs_memory_check((unsigned long)len * 3, "Insert Picture") || !(data = (char *)dn_alloc((size_t)len))) { Close(fh); dn_free(nm); return; }
+  if (Read(fh, data, len) != len) { Close(fh); dn_free(data); dn_free(nm); dp_status("The file could not be read."); return; }
+  Close(fh);
+  i = k->npic;
+  cs_strlcpy(k->picname[i], nm ? nm : "picture", sizeof k->picname[i]);
+  snprintf(k->piccid[i], sizeof k->piccid[i], "image%03d.%08lx@dispatch.localhost", i + 1, (unsigned long)dp_now());
+  k->picdata[i] = data; k->picn[i] = (size_t)len;
+  k->pic[i].name = k->picname[i]; k->pic[i].cid = k->piccid[i];
+  k->npic++;
+  dn_free(nm);
+  /* the picture's place in the text: one letter standing for it */
+  k->text.style = TA_MK_PIC(i); k->text.style_pos = k->text.caret; k->text.style_set = 1;
+  text_insert(&k->text, "\032", 1);
+  k->text.style_set = 0;
+  text_break_join(&k->text);
+  k->dirty = 1;
+  DoMethod(k->body, MUIM_View_Refresh);
+}
+/* Insert > Business Card: the owner's own card (the contact with the account's address, else the account) as a .vcf */
+static void business_card(Composer *k)
+{
+  DnAccount *a = from_account(k);
+  PimContact pc[8];
+  const char *name, *email, *phone = NULL, *company = NULL;
+  DnBuf b;
+  char fn[120];
+  int n, i;
+  if (!a || !a->address || !a->address[0]) { dp_status("This account has no address of its own to make a card from."); return; }
+  name = a->fullname && a->fullname[0] ? a->fullname : a->address;
+  email = a->address;
+  n = pim_contacts(ui.store, a->address, pc, 8);
+  for (i = 0; i < n; i++) if (pc[i].email && !dn_casecmp(pc[i].email, a->address)) { if (pc[i].name && pc[i].name[0]) name = pc[i].name; phone = pc[i].phone; company = pc[i].company; break; }
+  dn_buf_init(&b);
+  if (rich_card(name, email, phone, company, &b) == DN_OK) {
+    snprintf(fn, sizeof fn, "%s.vcf", name);
+    dn_compose_attach(&k->c, fn, "text/vcard", b.p, b.n, NULL);
+    att_fill(k);
+    k->dirty = 1;
+  } else dp_status("The card could not be made.");
+  dn_buf_free(&b);
+}
+/* Insert > Calendar: the free times of the next working days, from the calendar, as text */
+static void free_times(Composer *k)
+{
+  static PimEvent ev[200];
+  static DnTime busy[400];
+  DnTime now = dp_now();
+  int n = pim_events(ui.store, now - 86400, now + 8 * 86400, ev, 200), i, nb = 0;
+  DnBuf b;
+  dn_buf_init(&b);
+  for (i = 0; i < n; i++) if (ev[i].busy) { busy[2 * nb] = ev[i].start; busy[2 * nb + 1] = ev[i].end; nb++; }
+  dn_buf_adds(&b, tr("My free times:")); dn_buf_addc(&b, '\n');
+  if (rich_free_text(busy, nb, now, 7, dp_tzoff(), 9 * 60, 17 * 60, &b) >= 0) insert(k, dn_buf_str(&b));
+  dn_buf_free(&b);
+}
 int compose_state(unsigned long id)
 {
   Composer *k = cur();
@@ -561,13 +742,25 @@ int compose_state(unsigned long id)
   case ID_C_LOW: ck = k->importance == DN_IMP_LOW; break;
   case ID_C_RECEIPT: ck = k->receipt; break;
   case ID_C_FOLLOWUP: ck = k->followup; break;
-  case ID_C_PLAIN: ck = 1; break;
+  case ID_C_PLAIN: ck = !k->html; break;
+  case ID_C_HTML: ck = k->html; break;
   case ID_C_REMOVEATT: if (!k->c.natt) en = 0; break;
   case ID_C_UNDO: if (!text_can_undo(&k->text)) en = 0; break;
   case ID_C_REDO: if (!text_can_redo(&k->text)) en = 0; break;
-  /* rich text: the composer writes plain text for now */
-  case ID_C_HTML: case ID_C_BOLD: case ID_C_ITALIC: case ID_C_UNDERLINE: case ID_C_CLEARFMT: case ID_C_PICTURE: case ID_C_BUSINESSCARD:
-  case ID_C_CALENDAR: case ID_C_POPOUT: en = 0; break;
+  /* rich text: HTML messages only */
+  case ID_C_BOLD: case ID_C_ITALIC: case ID_C_UNDERLINE: {
+    unsigned int bit = id == ID_C_BOLD ? TA_BOLD : id == ID_C_ITALIC ? TA_ITALIC : TA_UNDER, mixed, st = text_sel_style(&k->text, &mixed);
+    if (!k->html) en = 0; else ck = (st & bit) && !(mixed & bit);
+    break;
+  }
+  case ID_C_PAINTER: if (!k->html) en = 0; else ck = k->painter; break;
+  case ID_C_FONTLIST: case ID_C_SIZELIST: case ID_C_COLORLIST: case ID_C_HILITELIST: case ID_C_CLEARFMT: case ID_C_PICTURE:
+    if (!k->html) en = 0;
+    break;
+  case ID_C_BULLETS: case ID_C_NUMBERING:
+    if (k->html) ck = k->text.lines[k->text.caret.line].para == (id == ID_C_BULLETS ? TP_BULLET : TP_NUMBER);
+    break;
+  case ID_C_POPOUT: en = 0; break;
   }
   return en | (ck ? CSS_CHECKED : 0);
 }
@@ -589,6 +782,17 @@ int compose_event(ULONG id, LONG value)
   if (id >= CW_CLOSE && id < CW_CLOSE + NCW) { close_one((int)(id - CW_CLOSE), 1); return 1; }
   if (id >= CW_TYPED && id < CW_TYPED + NCW * 4) { typed((int)((id - CW_TYPED) / 4), (int)((id - CW_TYPED) % 4)); return 1; }
   if (id >= CW_PICK && id < CW_PICK + NCW) { picked((int)(id - CW_PICK)); return 1; }
+  if (id >= CW_PAINT && id < CW_PAINT + NCW) {
+    /* Format Painter: the style picked up given to the text just selected */
+    Composer *p = cw[id - CW_PAINT];
+    if (p && p->painter && text_has_sel(&p->text)) {
+      text_apply_style(&p->text, TA_STYLES, p->paint_attr);
+      p->painter = 0; p->dirty = 1;
+      DoMethod(p->body, MUIM_View_Refresh);
+      DoMethod(p->ribbon, MUIM_CsRibbon_Refresh);
+    }
+    return 1;
+  }
   k = cur();
   slot = active;
   if (!k) return 0;
@@ -607,8 +811,14 @@ int compose_event(ULONG id, LONG value)
     }
     if (id == ID_PASTE) { long n; char *s = clip_read(&n); if (s) { text_insert(&k->text, s, n); free(s); k->dirty = 1; DoMethod(k->body, MUIM_View_Refresh); } return 1; }
   }
-  if (id < ID_C_SEND || id > ID_C_SELECTALL) return 0;
+  if (id < ID_C_SEND || id > ID_C_HILITELIST) return 0;
   if (value < 0 && (id == ID_C_SYMBOLLIST || id == ID_C_SIGLIST)) value = (LONG)cs_get(k->ribbon, MUIA_CsRibbon_Value);
+  if (value < 0 && (id == ID_C_FONTLIST || id == ID_C_SIZELIST || id == ID_C_COLORLIST || id == ID_C_HILITELIST)) {
+    /* the ribbon's entry, else (the menu) the list as a pop-up over the text */
+    value = (LONG)cs_get(k->ribbon, MUIA_CsRibbon_Value);
+    set(k->ribbon, MUIA_CsRibbon_Value, -1);
+    if (value < 0) { format_popup(k, id); return 1; }
+  }
   switch (id) {
   case ID_C_SEND: send(slot); return 1;
   case ID_C_SAVEDRAFT: if (save_draft(k)) dp_status("The draft could not be kept."); else { dp_status("The draft is in Drafts."); dp_refresh_list(1); dp_refresh_folders(); } break;
@@ -693,7 +903,6 @@ int compose_event(ULONG id, LONG value)
     }
     break;
   }
-  case ID_C_PLAIN: break;
   case ID_C_FIND: { char w[100] = ""; if (cs_ask_string("Find", "Find what:", w, sizeof w) && w[0]) { if (!text_find(&k->text, w, 0)) dp_status("The words weren't found."); DoMethod(k->body, MUIM_View_Refresh); } break; }
   case ID_C_REPLACE: replace_text(k, cs_ask("_All|_Next|_Cancel", "%s", tr("Replace every one, or the next?")) == 1); break;
   case ID_C_WORDCOUNT: {
@@ -706,8 +915,34 @@ int compose_event(ULONG id, LONG value)
   }
   case ID_C_DATETIME: { char b[48]; ml_format_full_date(dp_now(), dp_tzoff(), b); insert(k, b); break; }
   case ID_C_SYMBOLLIST: { const char *const *l = dc_list(ID_C_SYMBOLLIST); int n = 0; while (l && l[n]) n++; if (value >= 0 && value < n) insert(k, l[value]); break; }
-  case ID_C_BULLETS: insert(k, "\267 "); break;
-  case ID_C_NUMBERING: insert(k, "1. "); break;
+  case ID_C_BULLETS: case ID_C_NUMBERING:
+    if (k->html) {
+      int want = id == ID_C_BULLETS ? TP_BULLET : TP_NUMBER;
+      text_set_para(&k->text, k->text.lines[k->text.caret.line].para == want ? TP_NONE : want);
+      DoMethod(k->body, MUIM_View_Refresh); k->dirty = 1;
+    } else insert(k, id == ID_C_BULLETS ? "\267 " : "1. ");
+    break;
+  case ID_C_HTML: case ID_C_PLAIN: set_format(k, id == ID_C_HTML); break;
+  case ID_C_BOLD: toggle_style(k, TA_BOLD); break;
+  case ID_C_ITALIC: toggle_style(k, TA_ITALIC); break;
+  case ID_C_UNDERLINE: toggle_style(k, TA_UNDER); break;
+  case ID_C_FONTLIST: if (value >= 0 && value < RICH_NFACES) style(k, TA_M_FACE, TA_MK_FACE(value + 1)); break;
+  case ID_C_SIZELIST: if (value >= 0 && value < RICH_NSIZES) style(k, TA_M_SIZE, TA_MK_SIZE(value + 1)); break;
+  case ID_C_COLORLIST: if (value >= 0 && value <= RICH_NCOLORS) style(k, TA_M_COLOR, TA_MK_COLOR(value)); break;
+  case ID_C_HILITELIST: if (value >= 0 && value <= RICH_NHILITES) style(k, TA_M_HILITE, TA_MK_HILITE(value)); break;
+  case ID_C_CLEARFMT:
+    if (!k->html) break;
+    style(k, TA_STYLES, 0);
+    text_set_para(&k->text, TP_NONE);
+    DoMethod(k->body, MUIM_View_Refresh);
+    break;
+  case ID_C_PAINTER:
+    if (k->painter) k->painter = 0;
+    else { k->paint_attr = text_sel_style(&k->text, NULL) & TA_STYLES; k->painter = 1; dp_status("Select the text to give this formatting to."); }
+    break;
+  case ID_C_PICTURE: insert_picture(k); break;
+  case ID_C_BUSINESSCARD: business_card(k); break;
+  case ID_C_CALENDAR: free_times(k); break;
   case ID_C_INDENT: text_indent(&k->text, 0); DoMethod(k->body, MUIM_View_Refresh); k->dirty = 1; break;
   case ID_C_UNDO: text_undo(&k->text); DoMethod(k->body, MUIM_View_Refresh); break;
   case ID_C_REDO: text_redo(&k->text); DoMethod(k->body, MUIM_View_Refresh); break;

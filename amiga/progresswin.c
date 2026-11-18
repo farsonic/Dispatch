@@ -10,6 +10,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <libraries/mui.h>
+#include <libraries/iffparse.h>
 #include <proto/exec.h>
 #include <proto/intuition.h>
 #include <proto/muimaster.h>

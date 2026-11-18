@@ -448,7 +448,7 @@ static int state(unsigned long id)
     if (id == ID_JUNK && have && f && f->kind == FK_JUNK) en = 0;
     break;
   case ID_PIN: if (!have) en = 0; else ck = sel_flags_all(MF_PINNED); break;
-  case ID_SAVE_ATTACH: if (!ui.natt || !ui.rid) en = 0; break;
+  case ID_SAVE_ATTACH: case ID_REMOVE_ATTACH: if (!ui.natt || !ui.rid) en = 0; break;
   case ID_MEET_ACCEPT: case ID_MEET_TENTATIVE: case ID_MEET_DECLINE: if (!have_invite || invite.method != 2) en = 0; break;
   case ID_REPLYMEETING: case ID_SERVERSEARCH: case ID_OPEN_SHARED_CAL:
     en = 0; break;                                     /* (need the calendar, tasks or protocols) */
@@ -1022,7 +1022,19 @@ void dp_command(ULONG id, LONG value)
     }
     break;
   }
-  case ID_ATTCLICK: if (value >= 0) mc_save_attachments(value % 4 == 2 ? -1 : (int)(value / 4), value % 4 == 0); break;
+  case ID_ATTCLICK:
+    if (value >= 0 && value % 4 == 3) mc_remove_attachment((int)(value / 4));
+    else if (value >= 0) mc_save_attachments(value % 4 == 2 ? -1 : (int)(value / 4), value % 4 == 0);
+    break;
+  case ID_REMOVE_ATTACH: {
+    /* the attachment chosen last in the reading pane, else the only one, else asked */
+    int which = ui.natt == 1 ? 0 : -1;
+    LONG v = readp ? (LONG)cs_get(readp, MUIA_Read_Att) : -1;
+    if (v >= 0 && v / 4 < ui.natt) which = (int)(v / 4);
+    if (which < 0 && ui.natt > 1) { dp_status("Click the attachment to remove, then Remove Attachment in its menu."); break; }
+    mc_remove_attachment(which);
+    break;
+  }
   case ID_STATUSCLICK: if (value == 2) dp_command(ID_OFFLINE, -1); break;
   case ID_READHOVER:
     /* where a link goes, in the status bar while the pointer is on it */

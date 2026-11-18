@@ -456,6 +456,33 @@ static void file_name(const char *utf8, const char *ext, char *out, int cap)
   out[k] = 0;
   cs_strlcpy(out + k, ext, (size_t)(cap - k));
 }
+/* Attachments > Remove Attachment: the shown message's attachment which taken out of it, for good */
+void mc_remove_attachment(int which)
+{
+  DnFolder *f = dn_folder_get(ui.store, ui.rfolder);
+  DnMsg *m = f ? dn_msg_get(f, ui.rid) : NULL;
+  DnBuf out;
+  u32 nid = 0, flags;
+  DnTime received;
+  int r;
+  if (!ui.mime_ok || !m || which < 0 || which >= ui.natt) return;
+  if (m->flags & MF_PARTIAL) { dp_status("The message is still on the server: open it whole first."); return; }
+  if (cs_ask("_Remove|_Cancel", tr("Remove %s from the message? It can't be brought back."), ui.rm.att[which].name) != 1) return;
+  dn_buf_init(&out);
+  if ((r = dn_mime_remove_part(ui.raw.p, ui.raw.n, ui.att[which], &out))) { dn_buf_free(&out); dp_status("The attachment could not be removed."); return; }
+  flags = m->flags; received = m->received;
+  if (dn_imap_folder_synced(ui.store, f)) {
+    /* on a server: the new message goes up at the next sync and the old one is deleted there */
+    if (!(r = dn_msg_add(ui.store, f, out.p, out.n, flags, received, &nid))) { dn_imap_append_later(ui.store, f, nid); mc_del(ui.store, f, ui.rid); }
+  } else r = dn_msg_replace(ui.store, f, ui.rid, out.p, out.n, &nid);
+  dn_buf_free(&out);
+  if (r) { dp_status("The attachment could not be removed."); return; }
+  dn_store_save(ui.store);
+  dp_status("The attachment was removed.");
+  dp_clear_message();
+  dp_refresh_list(1);
+  dp_show_message();
+}
 /* File > Save Mailbox As: every folder as an .mbox file in a drawer chosen */
 void mc_save_mailbox_as(void)
 {

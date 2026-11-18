@@ -40,7 +40,7 @@ typedef struct {
   const char *empty;
 } RData;
 static struct MUI_CustomClass *rcls;
-static const char *const att_menu[] = { "Open", "Save As...", "Save All Attachments...", NULL };
+static const char *const att_menu[] = { "Open", "Save As...", "Save All Attachments...", "Remove Attachment", NULL };
 
 static struct TextFont *font_for(RData *d, int style)
 {
@@ -284,7 +284,7 @@ CS_DISPATCHER(rdispatch)
     if ((t = FindTagItem(MUIA_Read_Empty, tags))) { d->empty = (const char *)t->ti_Data; if (d->shown && !d->m) MUI_Redraw(obj, MADF_DRAWOBJECT); }
     if ((t = FindTagItem(MUIA_Read_AttPop, tags))) {
       LONG v = (LONG)t->ti_Data;
-      if (v >= 0 && v < 3 && d->popatt >= 0) { d->lastatt = d->popatt * 4 + (int)v; SetAttrs(obj, MUIA_Read_Att, d->lastatt, TAG_DONE); }
+      if (v >= 0 && v < 4 && d->popatt >= 0) { d->lastatt = d->popatt * 4 + (int)v; SetAttrs(obj, MUIA_Read_Att, d->lastatt, TAG_DONE); }
       d->popatt = -1;
     }
     break;
@@ -353,7 +353,7 @@ CS_DISPATCHER(rdispatch)
       struct Window *w = _window(obj);
       if (c >= 0 && w) {
         d->popatt = c;
-        cs_popup(obj, w->LeftEdge + _mleft(obj) + d->chipx[c], w->TopEdge + _mtop(obj) + d->chipy[c] + fh() + 5, d->chipw[c], att_menu, NULL, 3, -1, MUIA_Read_AttPop);
+        cs_popup(obj, w->LeftEdge + _mleft(obj) + d->chipx[c], w->TopEdge + _mtop(obj) + d->chipy[c] + fh() + 5, d->chipw[c], att_menu, NULL, 4, -1, MUIA_Read_AttPop);
         return MUI_EventHandlerRC_Eat;
       }
       k = link_at(d, obj, im->MouseX, im->MouseY);
