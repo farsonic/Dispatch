@@ -27,6 +27,10 @@
 
 const char verstag[] = "$VER: Dispatch 0.0 (18.11.2026) mail, calendar, contacts and tasks (MUI)";
 
+/* vbcc's startup switches to a stack this big when the Shell's or the icon's is smaller (AmigaOS
+   gives 4 KB by default; the MIME and HTML readers recurse to their depth limits) */
+size_t __stack = 65536;
+
 struct IntuitionBase *IntuitionBase;
 struct Library *MUIMasterBase;
 

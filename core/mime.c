@@ -89,8 +89,10 @@ static int add_part(DnMime *m, int parent, int depth, size_t off, size_t len, co
   char *v;
   if (m->np >= DN_MIME_PARTS || depth > DN_MIME_DEPTH) { m->truncated = 1; return DN_OK; }
   if (dn_fields_parse(m->raw + off, len, &f, &body)) return DN_ENOMEM;
-  {
-    DnPart *np = (DnPart *)dn_realloc(m->p, (size_t)(m->np + 1) * sizeof *np);
+  if (m->np == 0 || (m->np >= 8 && !(m->np & (m->np - 1)))) {
+    /* room for 8, then doubled: one part at a time would copy the array a thousand times, and on
+       AmigaOS leave the memory in pieces (vamos ran out of 8 MB on DN_MIME_PARTS parts) */
+    DnPart *np = (DnPart *)dn_realloc(m->p, (size_t)(m->np ? m->np * 2 : 8) * sizeof *np);
     if (!np) { dn_fields_free(&f); return DN_ENOMEM; }
     m->p = np;
   }

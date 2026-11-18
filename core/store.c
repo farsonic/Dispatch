@@ -89,12 +89,22 @@ static int read_file(const char *path, char **out, size_t *n)
   *n = (size_t)len;
   return DN_OK;
 }
-/* append to a file (made if missing); *at gets where the data went */
+/* an existing file opened to be changed in place; dn_store_test_update_fails(1) makes it fail, as it
+   does under vamos or while another program has the file open on AmigaOS */
+static int update_fails;
+void dn_store_test_update_fails(int on) { update_fails = on; }
+static FILE *open_update(const char *path)
+{
+  return update_fails ? NULL : fopen(path, "r+b");
+}
+/* append to a file (made if missing); *at gets where the data went. A file that is there but can't
+   be opened for update is an error, never made again: "w+b" would empty it. (vbcc's C library opens
+   "r+b" with Open(MODE_OLDFILE) and then ChangeMode() to an exclusive lock, so on AmigaOS this fails
+   while anything else has the file open, and always under vamos, which has no ChangeMode.) */
 static int append_file(const char *path, const void *a, size_t an, const void *b, size_t bn, u32 *at)
 {
-  FILE *fp = fopen(path, "r+b");
+  FILE *fp = file_size(path) >= 0 ? open_update(path) : fopen(path, "wb");
   long pos;
-  if (!fp) fp = fopen(path, "w+b");
   if (!fp) return DN_EIO;
   if (fseek(fp, 0, SEEK_END) || (pos = ftell(fp)) < 0) { fclose(fp); return DN_EIO; }
   if ((an && fwrite(a, 1, an, fp) != an) || (bn && fwrite(b, 1, bn, fp) != bn)) { fclose(fp); return DN_EIO; }
@@ -104,7 +114,7 @@ static int append_file(const char *path, const void *a, size_t an, const void *b
 }
 static int write_at(const char *path, u32 at, const void *data, size_t n)
 {
-  FILE *fp = fopen(path, "r+b");
+  FILE *fp = open_update(path);
   if (!fp) return DN_EIO;
   if (fseek(fp, (long)at, SEEK_SET) || fwrite(data, 1, n, fp) != n) { fclose(fp); return DN_EIO; }
   return fclose(fp) ? DN_EIO : DN_OK;
@@ -292,6 +302,28 @@ static int set_field(DnStore *s, const char *type, void *obj, const char *k, con
   return dn_kv_set(&((DnSection *)obj)->kv, k, v);
 }
 
+/* "[type]" or "[type id]" (type: a-z 0-9 . -, at most 31): 1 with a type, 2 with an id too, as
+   sscanf(l, "[%31[a-z0-9.-] %lu]") would give. By hand, because a range or a '-' in a %[...] set
+   is the C library's choice: vbcc's ran its set on to the closing ']', so on the Amiga no section
+   was ever read back. */
+static int section_head(const char *l, char t[32], unsigned long *id)
+{
+  int n = 0;
+  unsigned long v = 0;
+  if (*l++ != '[') return 0;
+  while (n < 31 && ((*l >= 'a' && *l <= 'z') || (*l >= '0' && *l <= '9') || *l == '.' || *l == '-')) t[n++] = *l++;
+  t[n] = 0;
+  if (!n) return 0;
+  while (*l == ' ' || *l == '\t') l++;
+  if (*l < '0' || *l > '9') return 1;
+  while (*l >= '0' && *l <= '9') {
+    if (v > (0xFFFFFFFFul - 9) / 10) return 1;     /* past any id a store hands out */
+    v = v * 10 + (unsigned long)(*l++ - '0');
+  }
+  *id = v;
+  return 2;
+}
+
 static int read_store(DnStore *s, const char *text)
 {
   const char *p = text;
@@ -309,7 +341,7 @@ static int read_store(DnStore *s, const char *text)
     else if (l[0] == '[') {
       char t[32];
       unsigned long id = 0;
-      int k = sscanf(l, "[%31[a-z0-9.-] %lu]", t, &id);
+      int k = section_head(l, t, &id);
       obj = NULL;
       type[0] = 0;
       if (k >= 1) {

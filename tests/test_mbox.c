@@ -87,7 +87,7 @@ TEST(mbox_writing_and_store)
   CHECK(data && strstr(data, "Subject: Message number 3"));
   dn_free(data);
   CHECK(dn_eml_import(s, imp, p2, &id) == DN_OK && dn_msg_get(imp, id) && !strcmp(dn_msg_get(imp, id)->subject, "Message number 3"));
-  CHECK(dn_mbox_import(s, imp, "/nonexistent.mbox", &count) == DN_ENOTFOUND);
+  CHECK(dn_mbox_import(s, imp, t_path("nonexistent.mbox"), &count) == DN_ENOTFOUND);
   dn_free(p1);
   dn_free(p2);
   dn_store_close(s);
