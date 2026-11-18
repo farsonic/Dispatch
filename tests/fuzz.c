@@ -2,7 +2,10 @@
  * fuzz.c - a mutation fuzzer for the parsers that read what strangers send: headers (fields,
  * encoded words, addresses, ids, parameters, dates), MIME (trees, bodies, attachments, names),
  * summaries, HTML and plain-text documents, format=flowed, every character set, mbox reading and
- * the search language. Built with ASan/UBSan, so any bad read, overflow or undefined behaviour
+ * the search language; and what servers send: IMAP responses (values, FETCH items, BODYSTRUCTURE,
+ * UID sets), HTTP answers, clientConfig documents, and whole IMAP, POP3 and SMTP sessions run
+ * against the input as the server's side of the conversation (a work bound on the steps too).
+ * Built with ASan/UBSan, so any bad read, overflow or undefined behaviour
  * stops it; a work bound fails it too: no input may take more than 2 seconds of CPU.
  *
  *   dispatch_fuzz [iterations] [seed]      (tools/test.sh runs 1000; FUZZ=<n> for more)
@@ -27,6 +30,11 @@
 #include "../core/summary.h"
 #include "../core/mbox.h"
 #include "../core/search.h"
+#include "../core/imap.h"
+#include "../core/smtp.h"
+#include "../core/pop3.h"
+#include "../core/http.h"
+#include "../core/autoconf.h"
 
 static const char *const seeds[] = {
   "From: =?UTF-8?Q?Ada_Lovel=C3=A1ce?= <ada@example.org>\r\nTo: \"Smith, John\" <john@example.com>, bob@example.net (Bob),\r\n"
@@ -45,7 +53,28 @@ static const char *const seeds[] = {
   "From ada@example.org Tue Nov 17 10:00:00 2026\nSubject: one\n\n>From x\n\nFrom b@x Wed Nov 18 08:30:00 2026\nSubject: two\n\nbody\n",
   "Content-Type: multipart/signed; boundary=s\nDate: 18-Nov-26 10:30 EST\n\n--s\n\ntext\n--s\nContent-Type: application/pgp-signature\n\nSIG\n--s--\n",
   "Content-Type: text/plain; charset=ISO-2022-JP\nSubject: =?iso-2022-jp?B?GyRCJDMkcyRLJEEkTxsoQg==?=\n\n\033$B$3$s$K$A$O\033(B\n",
-  "Content-Type: multipart/digest; boundary=d\n\n--d\n\nSubject: a\n\nx\n--d\nContent-Type: text/plain\n\ny\n--d--\n"
+  "Content-Type: multipart/digest; boundary=d\n\n--d\n\nSubject: a\n\nx\n--d\nContent-Type: text/plain\n\ny\n--d--\n",
+  /* an IMAP server's side of a sync (the client's tags are D1, D2 ...) */
+  "* OK [CAPABILITY IMAP4rev1 AUTH=PLAIN SASL-IR UIDPLUS MOVE SPECIAL-USE IDLE CONDSTORE ENABLE X-GM-EXT-1 ESEARCH] hi\r\n"
+  "D1 OK [CAPABILITY IMAP4rev1 UIDPLUS MOVE SPECIAL-USE CONDSTORE X-GM-EXT-1 ESEARCH] in\r\n"
+  "* LIST (\\HasNoChildren) \"/\" INBOX\r\n* LIST (\\Sent) \"/\" \"Sent\"\r\n* LIST (\\Noselect) \"/\" {8}\r\n[Gmail]/\r\n"
+  "* LIST () \"/\" \"[Gmail]/Caf&AOk-\"\r\n* LIST (\\All) NIL \"[Gmail]/All Mail\"\r\nD2 OK\r\n"
+  "* 3 EXISTS\r\n* OK [UIDVALIDITY 9] x\r\n* OK [UIDNEXT 20] x\r\n* OK [HIGHESTMODSEQ 12345678901234] x\r\nD3 OK [READ-WRITE] x\r\n"
+  "* 1 FETCH (UID 4 RFC822.SIZE 40 INTERNALDATE \"17-Nov-2026 10:00:00 +0000\")\r\n"
+  "* 2 FETCH (UID 7 RFC822.SIZE 900000 INTERNALDATE \"18-Nov-2026 10:00:00 -0130\")\r\nD4 OK\r\n"
+  "* 1 FETCH (UID 4 FLAGS (\\Seen $Forwarded) X-GM-LABELS (\\Inbox \"Work\" Receipts) BODY[] {22}\r\nSubject: a\r\n\r\nbody\r\n)\r\nD5 OK\r\n"
+  "* 2 FETCH (UID 7 FLAGS () BODY[HEADER] {14}\r\nSubject: b\r\n\r\n BODYSTRUCTURE ((\"text\" \"plain\" NIL NIL NIL \"7bit\" 1 1)"
+  "(\"image\" \"png\" (\"name\" \"a.png\") NIL NIL \"base64\" 9 NIL (\"attachment\" (\"filename\" \"=?utf-8?q?b=C3=A4r?=\")) NIL NIL) \"mixed\"))\r\n"
+  "D6 OK\r\n* ESEARCH (TAG \"D7\") UID ALL 4,7\r\n* VANISHED (EARLIER) 1:3,5\r\nD7 OK\r\n+ go\r\nD8 OK [APPENDUID 9 21]\r\n* OK [COPYUID 9 4 30]\r\n* BYE\r\n",
+  /* a POP3 server's side, and an SMTP server's */
+  "+OK ready <1.2@example.com>\r\n+OK\r\nUIDL\r\nTOP\r\nSASL PLAIN\r\n.\r\n+OK\r\n+OK\r\n+OK\r\n1 aaa\r\n2 bbb\r\n.\r\n"
+  "+OK\r\nSubject: one\r\n\r\n..x\r\n.\r\n+OK\r\nSubject: two\r\n\r\n.\r\n+OK\r\n",
+  "220 hi\r\n250-hi\r\n250-AUTH PLAIN LOGIN XOAUTH2\r\n250-SIZE 1000\r\n250-PIPELINING\r\n250-DSN\r\n250 8BITMIME\r\n"
+  "235 ok\r\n250 ok\r\n250 ok\r\n550 no\r\n354 go\r\n250 ok\r\n221 bye\r\n",
+  "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n4\r\n<cli\r\n1a\r\nentConfig><emailProvider>\r\n0\r\n\r\n",
+  "<clientConfig><emailProvider><displayName>X &amp; &#xe9;</displayName><incomingServer type=\"imap\"><hostname>imap.%EMAILDOMAIN%</hostname>"
+  "<port>993</port><socketType>SSL</socketType><username>%EMAILLOCALPART%</username></incomingServer><outgoingServer type=\"smtp\">"
+  "<hostname><![CDATA[smtp.example.org]]></hostname><port>587</port><socketType>STARTTLS</socketType></outgoingServer></emailProvider></clientConfig>"
 };
 static const char *const tokens[] = {
   "\r\n", "\n", "--", "--outer", "--alt--", "=?", "?=", "=?utf-8?b?", "=?utf-8?q?", "boundary=", "charset=", "name*0*=",
@@ -53,7 +82,9 @@ static const char *const tokens[] = {
   "<li>", "<ol start=-5>", "<img src=http://x/>", "<a href=", "style=\"font-size:0\"", "<!--", "-->", "<script>", "</script",
   "\0", "\377", "\303", "\342\202", "Content-Type: multipart/mixed; boundary=b\n\n--b\n", "Content-Transfer-Encoding: base64\n",
   "\nFrom ", ">From ", " \r\n", "%", "%C3", "''", "*", "=\r\n", "=ZZ", "\033$B", "\033(B", "+0100", "GMT", "Feb 29",
-  "from:", "-is:unread", "received:..", "\"phrase", "after:2026-02-30"
+  "from:", "-is:unread", "received:..", "\"phrase", "after:2026-02-30",
+  "{5}\r\n", "{99999999}\r\n", "{3+}\r\n", "* ", "D1 OK ", "D3 NO ", "NIL", "(((", ")))", "BODY[", "]<0>", "\\Noselect",
+  "+ \r\n", "250-", "354 ", "+OK\r\n", "-ERR\r\n", ".\r\n", "4294967296", "*:*", "</incomingServer>", "<!DOCTYPE"
 };
 
 static size_t mutate(const char *in, size_t n, char *out, size_t cap)
@@ -95,6 +126,130 @@ static size_t mutate(const char *in, size_t n, char *out, size_t cap)
     }
   }
   return len;
+}
+
+/* ---- a network whose server says the input, whatever the client sends */
+typedef struct { DnConn c; const char *d; size_t n, at; } Blob;
+static int b_poll(DnConn *c) { return DN_OK; }
+static int b_send(DnConn *c, const void *p, size_t n) { return (int)n; }
+static int b_recv(DnConn *c, void *p, size_t n)
+{
+  Blob *b = (Blob *)c;
+  size_t k = b->n - b->at;
+  if (!k) return DN_ECLOSED;
+  if (k > n) k = n;
+  if (k > 777) k = 777 + (b->at % 3);         /* in pieces, so lines and literals split */
+  memcpy(p, b->d + b->at, k);
+  b->at += k;
+  return (int)k;
+}
+static int b_starttls(DnConn *c) { c->tls = 1; return DN_OK; }
+static int b_wait(DnConn *c, int w, int ms) { return 1; }
+static void b_close(DnConn *c) { dn_conn_free_common(c); }
+static const DnConnOps blob_ops = { b_poll, b_send, b_recv, b_starttls, b_wait, b_close };
+static const char *blob_d;
+static size_t blob_n;
+static int b_open(DnNet *net, const char *host, u16 port, const DnNetOpts *o, DnConn **out)
+{
+  Blob *b = (Blob *)dn_conn_new(&blob_ops, host, sizeof *b);
+  if (!b) return DN_ENOMEM;
+  b->d = blob_d;
+  b->n = blob_n;
+  b->c.tls = 1;
+  *out = &b->c;
+  return DN_OK;
+}
+static DnNet blob_net = { "fuzz", b_open, NULL };
+static DnStore *fz_store;
+
+static void sessions(const char *d, size_t n)
+{
+  DnAccount *a;
+  DnAuth au;
+  int i, r;
+  if (!fz_store) {
+    char dir[600];
+    const char *t = getenv("TMP");
+    snprintf(dir, sizeof dir, "%s/dispatch_fuzz_store", t && *t ? t : "/tmp");
+    { char cmd[700]; snprintf(cmd, sizeof cmd, "mkdir -p '%s'", dir); if (system(cmd)) return; }
+    if (dn_store_open(dir, &fz_store)) return;
+  }
+  while (fz_store->nacc) dn_account_remove(fz_store, fz_store->acc[0]->id);
+  memset(&au, 0, sizeof au);
+  au.pass = "pw";
+  blob_d = d;
+  blob_n = n;
+  if ((a = dn_account_add(fz_store, DN_ACC_IMAP, "F", "f@example.com")) != NULL) {
+    DnImap *im;
+    dn_kv_set(&a->kv, "imap.host", "imap.example.com");
+    dn_kv_set(&a->kv, "imap.whole", "100");
+    if (dn_imap_new(fz_store, a->id, &blob_net, &au, NULL, &im) == DN_OK) {
+      DnFolder *in = dn_folder_of_kind(fz_store, a->id, FK_INBOX);
+      DnBuf part;
+      dn_buf_init(&part);
+      dn_imap_queue(im, DN_IMAP_SYNC, 0, 0);
+      if (in) { DnMsg t; u32 id; memset(&t, 0, sizeof t); t.uid = 7; t.flags = MF_PARTIAL; dn_kv_set(&in->kv, "server.name", "INBOX");
+        if (!dn_msg_add_ex(fz_store, in, "Subject: p\r\n\r\n", 15, &t, &id)) { dn_imap_queue(im, DN_IMAP_FETCH, in->id, id); dn_imap_queue_part(im, in->id, id, "2", 0, 5, &part); } }
+      dn_imap_queue(im, DN_IMAP_IDLE, 0, 0);
+      dn_imap_queue(im, DN_IMAP_LOGOUT, 0, 0);
+      for (i = 0; i < 20000 && (r = dn_imap_step(im, 0)) == DN_EAGAIN; i++) ;
+      dn_imap_free(im);
+      dn_buf_free(&part);
+    }
+  }
+  if ((a = dn_account_add(fz_store, DN_ACC_POP3, "P", "p@example.com")) != NULL) {
+    DnPop3 *p;
+    dn_kv_set(&a->kv, "pop3.host", "pop.example.com");
+    dn_kv_set(&a->kv, "pop3.whole", "20");
+    dn_kv_set(&a->kv, "smtp.host", "smtp.example.com");
+    if (dn_pop3_new(fz_store, a->id, &blob_net, &au, NULL, &p) == DN_OK) {
+      for (i = 0; i < 20000 && (r = dn_pop3_step(p, 0)) == DN_EAGAIN; i++) ;
+      dn_pop3_free(p);
+    }
+    {
+      DnSmtp *sm;
+      const char *to[] = { "a@example.org", "b@example.org" };
+      if (dn_smtp_new(fz_store, a->id, &blob_net, &au, NULL, &sm) == DN_OK) {
+        dn_smtp_queue(sm, "p@example.com", to, 2, "Subject: x\r\n\r\n.dot\r\n", 20);
+        for (i = 0; i < 20000 && (r = dn_smtp_step(sm, 0)) == DN_EAGAIN; i++) ;
+        dn_smtp_free(sm);
+      }
+    }
+  }
+  {
+    DnHttp *h;
+    if (dn_https_get(&blob_net, "autoconfig.example.org", "/mail/config-v1.1.xml", NULL, &h) == DN_OK) {
+      for (i = 0; i < 20000 && (r = dn_http_step(h, 0)) == DN_EAGAIN; i++) ;
+      dn_http_free(h);
+    }
+  }
+}
+
+/* what servers say, parsed on its own */
+static void server_text(const char *d, size_t n)
+{
+  DnIResp r;
+  DnIPart parts[16];
+  DnUidSet us;
+  DnAutoconf ac;
+  DnBuf b;
+  int np, st;
+  dn_iresp_init(&r);
+  if (dn_iresp_parse(d, n, &r) == DN_OK) {
+    const DnIVal *v = dn_ival(&r, r.args);
+    int k;
+    dn_imap_caps_parse(&r, v, 0);
+    dn_imap_caps_parse(&r, dn_ival(&r, r.codev), 0);
+    dn_imap_flags_read(&r, dn_ifetch_get(&r, "FLAGS"));
+    for (k = 0; k < 8; k++) { const DnIVal *x = dn_ikid(&r, v, k); char *t = dn_ival_dup(x); dn_free(t); }
+  }
+  dn_iresp_free(&r);
+  dn_imap_structure(d, n, parts, 16, &np);
+  if (dn_uidset_parse(d, n > 200 ? 200 : n, &us) == DN_OK) { dn_uidset_count(&us); dn_uidset_nth(&us, 3); dn_uidset_free(&us); }
+  dn_buf_init(&b);
+  dn_http_parse(d, n, 1, &st, &b);
+  dn_buf_free(&b);
+  dn_autoconf_xml(d, n, "a@example.org", &ac);
 }
 
 static int each_count(void *ctx, const char *raw, size_t n, DnTime t) { (void)raw; (void)n; (void)t; (*(int *)ctx)++; return DN_OK; }
@@ -186,6 +341,8 @@ static void exercise(const char *d, size_t n)
   }
   dn_buf_free(&b);
   dn_free(nt);
+  server_text(d, n);
+  sessions(d, n);
 }
 
 static void keep(const char *name, const char *d, size_t n, int say)
@@ -229,6 +386,7 @@ int main(int argc, char **argv)
     if (dt > 2.0) { printf("fuzz: an input took %.1f s (the bound is 2 s)\n", dt); keep("dispatch_fuzz_crash.eml", buf, n, 1); return 1; }
     if ((double)(clock() - start) / CLOCKS_PER_SEC > 600) break;
   }
+  if (fz_store) dn_store_close(fz_store);
   printf("fuzz: %ld inputs (seed %u), slowest %.3f s, nothing found\n", i, seed, worst);
   return 0;
 }

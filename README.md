@@ -40,25 +40,41 @@ and 32-bit):
   -draft after:2026-10-01 is:unread`), conversations from References and In-Reply-To, sorting and
   Outlook's groups (Today, Yesterday, Last Week ...), and rules (conditions and actions as MailCraft
   has them).
-- **The network layer's interface:** a non-blocking connection with TLS from the start or after
-  STARTTLS, implemented on the host with POSIX sockets and OpenSSL (for the tests) and, next, on the
-  Amiga with bsdsocket.library and AmiSSL; plus a scripted fake server for protocol tests.
+- **The network layer:** a non-blocking connection with TLS from the start or after STARTTLS, on
+  the Amiga with bsdsocket.library (Roadshow, AmiTCP, Miami, Genesis) and AmiSSL 5 (certificates
+  and host names checked), on the host with POSIX sockets and OpenSSL for the tests.
+- **Phase 2a, the mail protocols** (all stepped from the interface's loop without blocking):
+  - *IMAP:* folders with their special uses (Sent, Drafts, Deleted Items, Junk, Archive), new mail
+    in the background (IDLE), small messages whole and big ones as their headers until opened,
+    attachments fetched in parts, flags, moves, copies, deletions and drafts made here sent to the
+    server at the next sync (and kept until then: Dispatch works offline), changes made elsewhere
+    taken in quickly (CONDSTORE, QRESYNC), Gmail's labels as categories.
+  - *SMTP:* the Outbox sent (Bcc kept private), sent mail filed in Sent Items and on the server,
+    refusals kept with the server's reason; *POP3:* mail fetched into the Inbox, left on the
+    server or deleted there after so many days, rules run on what comes.
+  - *Setting an account up:* the servers of Gmail, Outlook.com, Yahoo, iCloud, GMX, Fastmail and
+    others built in, Thunderbird's autoconfig files read, and (only when asked) looked up on the
+    domain's web server. Passwords or OAuth tokens are never written to the store, and nothing is
+    sent unencrypted: a server that should offer STARTTLS and doesn't is refused.
 
-The tests: 703 checks of the core (also built 32-bit, as the Amiga is), 27 of the network layer
-against a local TLS server, and a fuzzer over every reader of mail.
+The tests: 920 checks of the core (also built 32-bit, as the Amiga is), 27 of the network layer
+against a local TLS server, an end-to-end test of IMAP, SMTP, POP3 and account setup against
+strict test servers written in Python (two runs of 51 checks here, 42 on the servers' side), and a
+fuzzer over every reader of mail and of what servers say.
 
-**Next:** IMAP, SMTP and POP3 over that layer; the calendar (iCalendar), contacts (vCard) and tasks;
-and the MUI interface. `docs/mailcraft-gap.md` lists every MailCraft ribbon command and feature
+**Next:** the calendar (iCalendar), contacts (vCard) and tasks; and the MUI interface. `docs/mailcraft-gap.md` lists every MailCraft ribbon command and feature
 and what Dispatch has of it.
 
 ## Building
 
-Native tests (a C compiler and Python 3; OpenSSL headers for the network test):
+Native tests (a C compiler and Python 3; OpenSSL headers and Python's ssl module for the network and
+end-to-end tests):
 
     sh tools/test.sh
 
 The Amiga program: `./build.sh` (vbcc 0.9h with the m68k-amigaos target, the NDK 3.2 headers and
-the MUI 3.8 developer headers; see CLAUDE.md for where they go).
+the MUI 3.8 developer headers, and for TLS the AmiSSL 5 SDK; see CLAUDE.md for where they go). To
+reach mail servers the Amiga needs a TCP/IP stack and AmiSSL 5 installed.
 
 ## Licence
 

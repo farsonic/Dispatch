@@ -102,7 +102,7 @@ static void status_counts(void)
   if (!status) return;
   snprintf(b, sizeof b, tr("Items: %d  Unread: %d"), ui.lv.nitem, unread);
   DoMethod(status, MUIM_CsStatus_Set, 1, (ULONG)b);
-  DoMethod(status, MUIM_CsStatus_Set, 2, (ULONG)(prefs.offline ? tr("Working Offline") : ui_proto_available() ? tr("Connected") : tr("Offline")));
+  DoMethod(status, MUIM_CsStatus_Set, 2, (ULONG)(prefs.offline ? tr("Working Offline") : ui_sync_running() ? tr("Send/Receive") : ui_proto_available() ? tr("Connected") : tr("Offline")));
 }
 int dp_ask(const char *gadgets, const char *fmt, const char *arg) { return cs_ask(gadgets, fmt, arg); }
 
@@ -360,7 +360,7 @@ void dp_show_message(void)
   ui.rfolder = fid; ui.rid = m->id;
   set(readp, MUIA_Read_Msg, (ULONG)rm);
   if (prefs.markread && !(m->flags & MF_READ)) {
-    dn_msg_set_flags(ui.store, f, m->id, MF_READ, 0);
+    mc_flags(ui.store, f, m->id, MF_READ, 0);
     DoMethod(mlist, MUIM_MList_Redraw);
     dp_refresh_folders();
     status_counts();
@@ -426,7 +426,8 @@ static int state(unsigned long id)
   case ID_SAVE_ATTACH: if (!ui.natt || !ui.rid) en = 0; break;
   case ID_ADDTASK: case ID_REPLYMEETING: case ID_SERVERSEARCH: case ID_AUTOREPLY: case ID_STORE_SAVEAS: case ID_OPEN_SHARED_CAL:
     en = 0; break;                                     /* (need the calendar, tasks or protocols) */
-  case ID_SENDRECV: case ID_PROGRESS: case ID_CANCELALL: if (!ui_proto_available() || prefs.offline) en = 0; break;
+  case ID_SENDRECV: if (prefs.offline || ui_sync_running() || !ui_proto_available()) en = 0; break;
+  case ID_CANCELALL: if (!ui_sync_running()) en = 0; break;
   case ID_OFFLINE: ck = prefs.offline; break;
   /* folders */
   case ID_FOLDER_RENAME: case ID_FOLDER_DELETE: case ID_FOLDER_MOVE: if (!f || f->kind != FK_CUSTOM) en = 0; break;
@@ -565,6 +566,44 @@ static void fill_lists(void)
   cs_strlcpy(labs[n], tr("Clear All Categories"), sizeof labs[n]); lp[n] = labs[n]; ids[n++] = ID_CLEARCATS;
   cs_strlcpy(labs[n], tr("All Categories..."), sizeof labs[n]); lp[n] = labs[n]; ids[n++] = ID_CATS_ALL;
   dc_set_list(ID_CATLIST, lp, ids, n);
+}
+
+/* ---------------------------------------------------------------- Send/Receive, stepped from the loop */
+static DnTime next_check;
+static int ask_password(void *ctx, const DnAccount *a, const char *what, char *out, int cap) { return dlg_password(a, what, out, cap); }
+static void sync_start(u32 account)
+{
+  int r = ui_sync_start(ui.store, account, 0);
+  if (r == DN_OK) dp_status("Send/Receive...");
+  else if (r == DN_ENONET) dp_status("No TCP/IP stack is running.");
+  else if (r == DN_ENOTFOUND) dp_status("No account has a server to send or receive with: File > Account Settings.");
+  status_counts();
+  dp_refresh_states();
+}
+/* one step of a Send/Receive that runs; at the end the folders and list again and what came of it */
+static void sync_step(void)
+{
+  UiSyncResult res;
+  if (!ui_sync_running()) return;
+  if (ui_sync_step(ui.store, &res) == DN_EAGAIN) return;
+  dn_store_save(ui.store);
+  dp_refresh_folders();
+  if (!ui.searching) { u32 keep = ui.rid; dp_refresh_list(1); if (!keep) dp_show_message(); }
+  if (res.errors) dp_status("Send/Receive: %s", res.message);
+  else dp_status("Send/Receive is done: %d new, %d sent.", res.received, res.sent);
+  status_counts();
+  dp_refresh_states();
+}
+/* the accounts checked by themselves every sync.minutes (File > Options) */
+static void sync_timer(void)
+{
+  DnTime now = dp_now();
+  long mins = ui.store->nacc ? dn_kv_int(&ui.store->acc[ui.store->nacc - 1]->kv, "sync.minutes", 10) : 0;
+  if (prefs.offline || mins <= 0 || ui_sync_running()) return;
+  if (!next_check) { next_check = now + (DnTime)mins * 60; return; }
+  if (now < next_check) return;
+  next_check = now + (DnTime)mins * 60;
+  if (ui_proto_available()) sync_start(0);
 }
 
 /* ---------------------------------------------------------------- commands */
@@ -755,19 +794,10 @@ void dp_command(ULONG id, LONG value)
   }
   case ID_VIEWSOURCE: mc_view_source(); break;
   /* Send / Receive */
-  case ID_SENDRECV: {
-    UiSyncResult r;
-    int e;
-    cs_job_begin("Send/Receive");
-    e = ui_send_receive(ui.store, 0, NULL, NULL, &r);
-    cs_job_end();
-    dp_status(e ? r.message : "Send/Receive is done: %d new.", r.received);
-    dp_refresh_folders(); dp_refresh_list(1);
-    break;
-  }
-  case ID_PROGRESS: dp_status("Nothing is being sent or received."); break;
-  case ID_CANCELALL: break;
-  case ID_OFFLINE: toggle(&prefs.offline); status_counts(); break;
+  case ID_SENDRECV: sync_start(0); break;
+  case ID_PROGRESS: { char b[160]; if (ui_sync_running()) dp_status("Send/Receive: %s", ui_sync_status(b, sizeof b)); else dp_status("Nothing is being sent or received."); break; }
+  case ID_CANCELALL: ui_sync_cancel(); break;
+  case ID_OFFLINE: toggle(&prefs.offline); if (prefs.offline) ui_sync_cancel(); status_counts(); break;
   /* folders */
   case ID_FOLDER_NEW: mc_folder_new(); break;
   case ID_FOLDER_RENAME: mc_folder_rename(); break;
@@ -1028,6 +1058,8 @@ int main(int argc, char **argv)
   cs_tips = prefs.tips;
   cs_rb_simple = prefs.simplified;
   cs_cmd_set_state(state);
+  ui_proto_init(ask_password, NULL, dp_now);
+  un_set_ops(mc_flags, mc_move_op);
   ml_init(&ui.lv); fp_init(&ui.fv); un_init(&ui.undo);
   prefs.convs = prefs.convs != 0;
   cs_strlcpy(mail, "PROGDIR:Mail", sizeof mail);
@@ -1067,7 +1099,15 @@ int main(int argc, char **argv)
   else dp_status("Ready.");
   if (args.cmd) dp_command(args.cmd, -1);
   while (running) {
-    id = cs_input(&sigs);
+    if (ui_sync_running()) {
+      /* while Send/Receive runs: no Wait, the step itself waits a few ms on its socket */
+      id = DoMethod(app, MUIM_Application_NewInput, (ULONG)&sigs);
+      if (SetSignal(0, SIGBREAKF_CTRL_C) & SIGBREAKF_CTRL_C) id = MUIV_Application_ReturnID_Quit;
+      sync_step();
+    } else {
+      id = cs_input(&sigs);
+      sync_timer();
+    }
     if (id == MUIV_Application_ReturnID_Quit || id == ID_QUIT) {
       if (compose_count()) compose_close_all();
       running = 0;
@@ -1084,6 +1124,7 @@ done:
   dp_clear_message();
   ml_free(&ui.lv); fp_free(&ui.fv); un_free(&ui.undo);
   if (ui.q) dn_query_free(ui.q);
+  ui_proto_exit();
   if (ui.store) dn_store_close(ui.store);
   cs_tellme_free();
   cs_ctx_free();

@@ -5,6 +5,9 @@
 #      compiler can't build 32-bit programs);
 #   3. the network test: host/net_posix.c (POSIX sockets, OpenSSL) against a TLS server in a child
 #      process, with a key and certificate made at test time by openssl (skipped without OpenSSL);
+#   3b. the protocols end to end (phase 2a): tests/e2e.c (IMAP, SMTP, POP3 and account setup on
+#      host/net_posix.c) against the Python servers of tests/servers/ (asyncio + ssl, strict about
+#      the protocols), with a key, certificate and password made at test time;
 #   4. a short fuzz of the header, MIME, HTML, charset, mbox and search parsers (1000 inputs,
 #      a few seconds; FUZZ=<inputs> for more);
 #   5. the interface's portable parts (tests/uitest.c);
@@ -33,6 +36,13 @@ if [ -f tests/nettest.c ] && [ -f /usr/include/openssl/ssl.h ] && command -v ope
 else
   echo "nettest: skipped (no OpenSSL headers or openssl command)"
 fi
+if [ -f tests/e2e.c ] && [ -f /usr/include/openssl/ssl.h ] && command -v openssl >/dev/null 2>&1 && python3 -c "import ssl, asyncio" 2>/dev/null; then
+  cc $FLAGS $CORE host/net_posix.c tests/e2e.c -o "$T/dispatch_e2e" -lssl -lcrypto
+  python3 tests/servers/run_e2e.py "$T/dispatch_e2e" "$T" > "$T/dispatch_e2e.log" 2>&1 || { cat "$T/dispatch_e2e.log"; exit 1; }
+  grep "^e2e" "$T/dispatch_e2e.log" | tail -3
+else
+  echo "e2e: skipped (no OpenSSL headers, openssl command or Python ssl)"
+fi
 if [ -f tests/fuzz.c ]; then
   cc $FLAGS $CORE tests/fuzz.c -o "$T/dispatch_fuzz"
   "$T/dispatch_fuzz" ${FUZZ:-1000} | tail -1
@@ -40,7 +50,7 @@ fi
 # the interface's portable parts (the amiga/ files with no AmigaOS calls): commands, menus, ribbons
 # fitting 640 pixels in every language, the message list, folder pane, reading pane layout, undo
 UI="amiga/cs_cmd.c amiga/cs_ribbon.c amiga/cs_util.c amiga/cs_iconset.c amiga/cs_lang.c amiga/lang.c amiga/dcmd.c amiga/mlist.c
-    amiga/fpane.c amiga/rlayout.c amiga/undo.c amiga/pim_stub.c amiga/proto_stub.c amiga/etext.c"
+    amiga/fpane.c amiga/rlayout.c amiga/undo.c amiga/pim_stub.c amiga/etext.c tests/proto_stub.c"
 cc $FLAGS $CORE $UI tests/uitest.c -o "$T/dispatch_uitest"
 echo "uitest:"; TMP="$T" "$T/dispatch_uitest" | tail -1
 python3 tools/mklang.py --check

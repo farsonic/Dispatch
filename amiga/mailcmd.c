@@ -31,6 +31,16 @@
 #include "../core/mbox.h"
 #include "../core/rules.h"
 #include "../core/summary.h"
+#include "../core/imap.h"
+
+/* ---------------------------------------------------------------- the IMAP journal: changes to a
+   server's folder go through it, so the next sync tells the server (plain dn_msg_* calls would be
+   undone by it) */
+static int synced(DnFolder *f) { return f && dn_imap_folder_synced(ui.store, f); }
+int mc_flags(DnStore *s, DnFolder *f, u32 id, u32 set, u32 clear) { return synced(f) ? dn_imap_set_flags(s, f, id, set, clear) : dn_msg_set_flags(s, f, id, set, clear); }
+int mc_move_op(DnStore *s, DnFolder *from, u32 id, DnFolder *to, u32 *nid) { return synced(from) || synced(to) ? dn_imap_move(s, from, id, to, nid) : dn_msg_move(s, from, id, to, nid); }
+int mc_copy_op(DnStore *s, DnFolder *from, u32 id, DnFolder *to, u32 *nid) { return synced(from) || synced(to) ? dn_imap_copy(s, from, id, to, nid) : dn_msg_copy(s, from, id, to, nid); }
+int mc_del(DnStore *s, DnFolder *f, u32 id) { return synced(f) ? dn_imap_delete(s, f, id) : dn_msg_delete(s, f, id); }
 
 extern DnTime dp_now(void);
 extern int dp_tzoff(void), dp_week_start(void);
@@ -158,12 +168,12 @@ static void move_refs(int n, u32 to_id, int copy, int kind, const char *what)
     to = kind >= 0 ? dn_folder_of_kind(ui.store, from->account, kind) : dn_folder_get(ui.store, to_id);
     if (!to || to == from) continue;
     if (dn_folder_load(ui.store, to)) { err++; continue; }
-    if (copy) { if (dn_msg_copy(ui.store, from, refs[i].id, to, &nid)) err++; else moved++; }
+    if (copy) { if (mc_copy_op(ui.store, from, refs[i].id, to, &nid)) err++; else moved++; }
     else if (un_move(&ui.undo, ui.store, from, refs[i].id, to, &nid)) err++;
     else {
       moved++;
-      if (kind == FK_JUNK) dn_msg_set_flags(ui.store, to, nid, MF_JUNK, 0);
-      else if (kind == FK_INBOX) dn_msg_set_flags(ui.store, to, nid, 0, MF_JUNK);
+      if (kind == FK_JUNK) mc_flags(ui.store, to, nid, MF_JUNK, 0);
+      else if (kind == FK_INBOX) mc_flags(ui.store, to, nid, 0, MF_JUNK);
     }
   }
   un_end(&ui.undo);
@@ -184,7 +194,7 @@ void mc_delete_perm(void)
   for (i = 0; i < n; i++) {
     DnFolder *f = dn_folder_get(ui.store, refs[i].folder);
     if (!f) continue;
-    dn_msg_delete(ui.store, f, refs[i].id);
+    mc_del(ui.store, f, refs[i].id);
     un_forget_folder(&ui.undo, f->id);
   }
   dp_status("%d deleted.", n);
@@ -225,7 +235,7 @@ void mc_folder_rename(void)
   if (!f || f->kind != FK_CUSTOM) return;
   dp_l1(f->name, name, sizeof name);
   if (!ask_name("Rename Folder", name, sizeof name)) return;
-  dn_folder_rename(ui.store, f, name);
+  if (synced(f)) dn_imap_folder_rename(ui.store, f, name); else dn_folder_rename(ui.store, f, name);
   dn_store_save(ui.store);
   dp_refresh_folders();
 }
@@ -253,7 +263,7 @@ void mc_folder_delete(void)
   dp_clear_message();
   ml_clear_sources(&ui.lv); ml_build(&ui.lv);
   un_forget_folder(&ui.undo, f->id);
-  dn_folder_delete(ui.store, f);
+  if (synced(f)) dn_imap_folder_delete(ui.store, f); else dn_folder_delete(ui.store, f);
   dn_store_save(ui.store);
   ui.folder = 0;
   dp_refresh_folders();
@@ -284,7 +294,7 @@ void mc_empty_folder(void)
   ml_clear_sources(&ui.lv); ml_build(&ui.lv);
   un_forget_folder(&ui.undo, f->id);
   cs_job_begin("Empty Folder");
-  for (i = 0; i < n; i++) { if (cs_progress(i, n)) break; dn_msg_delete(ui.store, f, ids[i]); }
+  for (i = 0; i < n; i++) { if (cs_progress(i, n)) break; mc_del(ui.store, f, ids[i]); }
   dn_folder_compact(ui.store, f);
   cs_job_end();
   dn_free(ids);

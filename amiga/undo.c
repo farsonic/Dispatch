@@ -3,6 +3,9 @@
 #include <string.h>
 #include "undo.h"
 
+static UnFlagsFn op_flags = dn_msg_set_flags;
+static UnMoveFn op_move = dn_msg_move;
+void un_set_ops(UnFlagsFn flags, UnMoveFn move) { op_flags = flags ? flags : dn_msg_set_flags; op_move = move ? move : dn_msg_move; }
 void un_init(UnStack *u) { memset(u, 0, sizeof *u); }
 static void drop(UnStep *s) { dn_free(s->c); memset(s, 0, sizeof *s); }
 void un_free(UnStack *u) { int i; for (i = 0; i < u->n; i++) drop(&u->s[i]); memset(u, 0, sizeof *u); }
@@ -40,7 +43,7 @@ int un_set_flags(UnStack *u, DnStore *s, DnFolder *f, u32 id, u32 set, u32 clear
   if (!m) return DN_ENOTFOUND;
   memset(&c, 0, sizeof c);
   c.kind = UN_FLAGS; c.folder = f->id; c.id = id; c.before = m->flags;
-  if ((r = dn_msg_set_flags(s, f, id, set, clear))) return r;
+  if ((r = op_flags(s, f, id, set, clear))) return r;
   c.after = dn_msg_get(f, id)->flags;
   return c.after != c.before ? record(u, &c) : DN_OK;
 }
@@ -73,7 +76,7 @@ int un_move(UnStack *u, DnStore *s, DnFolder *from, u32 id, DnFolder *to, u32 *n
   int r;
   memset(&c, 0, sizeof c);
   c.kind = UN_MOVE; c.folder = from->id; c.id = id; c.to = to->id;
-  if ((r = dn_msg_move(s, from, id, to, &nid))) return r;
+  if ((r = op_move(s, from, id, to, &nid))) return r;
   c.toid = nid;
   if (newid) *newid = nid;
   return record(u, &c);
@@ -92,7 +95,7 @@ static int apply(DnStore *s, UnChange *c, int back)
     int r;
     if (!a || !b) return DN_ENOTFOUND;
     if ((r = dn_folder_load(s, a)) || (r = dn_folder_load(s, b))) return r;
-    if ((r = dn_msg_move(s, a, back ? c->toid : c->id, b, &nid))) return r;
+    if ((r = op_move(s, a, back ? c->toid : c->id, b, &nid))) return r;
     if (back) c->id = nid; else c->toid = nid;
     return DN_OK;
   }
@@ -101,7 +104,7 @@ static int apply(DnStore *s, UnChange *c, int back)
     int r = dn_folder_load(s, f);
     if (r) return r;
   }
-  if (c->kind == UN_FLAGS) return dn_msg_set_flags(s, f, c->id, v, ~v & ~(u32)MF_GONE);
+  if (c->kind == UN_FLAGS) return op_flags(s, f, c->id, v, ~v & ~(u32)MF_GONE);
   if (c->kind == UN_CATS) return dn_msg_set_cats(s, f, c->id, v);
   return dn_msg_set_due(s, f, c->id, v);
 }

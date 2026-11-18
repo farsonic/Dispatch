@@ -35,6 +35,8 @@
 #include "../core/datetime.h"
 #include "../core/header.h"
 #include "../core/mime.h"
+#include "../core/imap.h"
+#include "../core/smtp.h"
 
 extern DnTime dp_now(void);
 extern int dp_tzoff(void);
@@ -341,7 +343,11 @@ static int save_draft(Composer *k)
   int r;
   if (!d) return DN_ENOTFOUND;
   if ((r = build(k, 1, &b, 0))) { dn_buf_free(&b); return r; }
-  if (k->draft_id && dn_msg_get(d, k->draft_id)) r = dn_msg_replace(ui.store, d, k->draft_id, b.p, b.n, &nid);
+  if (dn_imap_folder_synced(ui.store, d)) {
+    /* on a server: the old draft deleted, the new one added and put up at the next sync */
+    if (k->draft_id && dn_msg_get(d, k->draft_id)) mc_del(ui.store, d, k->draft_id);
+    if (!(r = dn_msg_add(ui.store, d, b.p, b.n, MF_DRAFT | MF_READ, dp_now(), &nid))) dn_imap_append_later(ui.store, d, nid);
+  } else if (k->draft_id && dn_msg_get(d, k->draft_id)) r = dn_msg_replace(ui.store, d, k->draft_id, b.p, b.n, &nid);
   else r = dn_msg_add(ui.store, d, b.p, b.n, MF_DRAFT | MF_READ, dp_now(), &nid);
   dn_buf_free(&b);
   if (!r) { k->draft_id = nid; k->dirty = 0; k->text.modified = 0; dn_store_save(ui.store); }
@@ -350,29 +356,27 @@ static int save_draft(Composer *k)
 static void send(int slot)
 {
   Composer *k = cw[slot];
-  DnBuf wire, copy;
+  DnBuf copy;
   DnAccount *a = from_account(k);
-  DnFolder *sent, *out, *src;
-  char err[200];
+  DnFolder *src;
   u32 nid;
-  int r;
-  if (build(k, 0, &wire, 1)) { dn_buf_free(&wire); return; }
-  if (build(k, 1, &copy, 0)) { dn_buf_free(&wire); dn_buf_free(&copy); return; }
-  err[0] = 0;
-  r = prefs.offline ? DN_ENONET : ui_send_message(ui.store, a, &k->c, wire.p, wire.n, NULL, NULL, err, sizeof err);
-  if (!r && (sent = kind_folder(k, FK_SENT))) dn_msg_add(ui.store, sent, copy.p, copy.n, MF_READ | (k->followup ? MF_FLAGGED : 0), dp_now(), &nid);
-  else if (r && (out = kind_folder(k, FK_OUTBOX))) {
-    if (dn_msg_add(ui.store, out, copy.p, copy.n, MF_READ | (k->followup ? MF_FLAGGED : 0), dp_now(), &nid)) { dp_status("The message could not be kept."); dn_buf_free(&wire); dn_buf_free(&copy); return; }
-  }
-  dn_buf_free(&wire); dn_buf_free(&copy);
+  int r, started = 0;
+  /* the message checked and its fields filled, then into the account's Outbox; SMTP sends it from there */
+  if (build(k, 1, &copy, 1)) { dn_buf_free(&copy); return; }
+  dn_buf_free(&copy);
+  if (!a || (r = dn_outbox_add(ui.store, a->id, &k->c, &nid))) { dp_status("The message could not be kept."); return; }
+  if (k->followup) { DnFolder *ob = dn_folder_of_kind(ui.store, a->id, FK_OUTBOX); if (ob) dn_msg_set_flags(ui.store, ob, nid, MF_FLAGGED, 0); }
   /* the draft it was goes; the message answered is marked */
-  if (k->draft_id) { DnFolder *d = kind_folder(k, FK_DRAFTS); if (d) dn_msg_delete(ui.store, d, k->draft_id); }
+  if (k->draft_id) { DnFolder *d = kind_folder(k, FK_DRAFTS); if (d && dn_msg_get(d, k->draft_id)) mc_del(ui.store, d, k->draft_id); }
   if (k->src_id && (src = dn_folder_get(ui.store, k->src_folder)) && !dn_folder_load(ui.store, src) && dn_msg_get(src, k->src_id))
-    dn_msg_set_flags(ui.store, src, k->src_id, k->mode == CM_REPLY || k->mode == CM_REPLYALL ? MF_ANSWERED : k->mode == CM_FORWARD || k->mode == CM_FWDATTACH ? MF_FORWARDED : 0, 0);
+    mc_flags(ui.store, src, k->src_id, k->mode == CM_REPLY || k->mode == CM_REPLYALL ? MF_ANSWERED : k->mode == CM_FORWARD || k->mode == CM_FWDATTACH ? MF_FORWARDED : 0, 0);
   dn_store_save(ui.store);
   dispose(slot);
-  if (r) dp_status(prefs.offline ? "Working offline: the message waits in the Outbox." : "The message waits in the Outbox: sending is not built in yet.");
-  else dp_status("Sent.");
+  if (!prefs.offline && a->kind != DN_ACC_LOCAL && ui_sync_start(ui.store, a->id, 1) == DN_OK) started = 1;
+  if (started) dp_status("Sending...");
+  else if (prefs.offline) dp_status("Working offline: the message waits in the Outbox.");
+  else if (a->kind == DN_ACC_LOCAL) dp_status("This account has no outgoing server: the message waits in the Outbox.");
+  else dp_status("No TCP/IP stack is running: the message waits in the Outbox.");
   dp_clear_message();
   dp_refresh_list(1);
   dp_refresh_folders();
@@ -597,7 +601,7 @@ int compose_event(ULONG id, LONG value)
   case ID_C_SAVEDRAFT: if (save_draft(k)) dp_status("The draft could not be kept."); else { dp_status("The draft is in Drafts."); dp_refresh_list(1); dp_refresh_folders(); } break;
   case ID_C_DISCARD:
     if (cs_ask("_Discard|_Cancel", "%s", tr("Throw this message away?")) == 1) {
-      if (k->draft_id) { DnFolder *d = kind_folder(k, FK_DRAFTS); if (d) dn_msg_delete(ui.store, d, k->draft_id); }
+      if (k->draft_id) { DnFolder *d = kind_folder(k, FK_DRAFTS); if (d) mc_del(ui.store, d, k->draft_id); }
       dispose(slot); dp_refresh_list(1); dp_refresh_folders();
       return 1;
     }

@@ -29,6 +29,8 @@
 #include "../core/rules.h"
 #include "../core/header.h"
 #include "../core/summary.h"
+#include "../core/autoconf.h"
+#include "cs_jobs.h"
 
 extern DnTime dp_now(void);
 extern int dp_tzoff(void);
@@ -126,8 +128,10 @@ static void test_each(ULONG id)
   if (id != D_TEST || !testing) return;
   {
     char rep[300];
-    ui_test_account(ui.store, testing, NULL, NULL, rep, sizeof rep);
-    cs_ask("_OK", "%s", tr(rep));
+    cs_job_begin("Test Account Settings");
+    ui_test_account(ui.store, testing, rep, sizeof rep);
+    cs_job_end();
+    if (rep[0]) cs_ask("_OK", "%s", rep);
   }
 }
 int dlg_account(DnAccount *a, int adding)
@@ -168,6 +172,7 @@ int dlg_account(DnAccount *a, int adding)
       End,
       Child, cs_check("Leave a copy of messages on the server (POP3)", (int)dn_kv_int(&a->kv, "pop3.leave", 1), &leave),
       Child, cs_check("Check the server's certificate", (int)dn_kv_int(&a->kv, "tls.verify", 1), &verify),
+      Child, TextObject, MUIA_Text_Contents, (ULONG)tr("For a known provider the address is enough: leave the servers empty."), MUIA_Font, MUIV_Font_Tiny, End,
       Child, TextObject, MUIA_Text_Contents, (ULONG)tr("Dispatch always connects with TLS or STARTTLS, and asks for passwords once a session: they are never written to disk."),
         MUIA_Font, MUIV_Font_Tiny, End,
     End, NULL, "_Test Account Settings...");
@@ -187,6 +192,23 @@ int dlg_account(DnAccount *a, int adding)
       if (r != CS_ID_OK && r != CS_ID_EXTRA) break;
       k = (int)cs_get(kind, MUIA_Cycle_Active);
       if (!str_of(addr)[0] && k != 2) { cs_ask("_OK", "%s", tr("Type the account's e-mail address.")); continue; }
+      if (a == &tmp && k != 2 && !str_of(ihost)[0] && !str_of(ohost)[0]) {
+        /* only the address: the provider's servers, if Dispatch knows them (core/autoconf.c) */
+        DnAutoconf ac;
+        char *ad = to_utf8(str_of(addr)), *nm = to_utf8(str_of(name)[0] ? str_of(name) : str_of(addr)), *fu = to_utf8(str_of(full));
+        DnAccount *na = NULL;
+        int found = ad && dn_autoconf_builtin(ad, &ac) == DN_OK;
+        if (found && !dn_account_setup(ui.store, nm ? nm : "", ad, fu ? fu : "", &ac, k == 1, &na) && na) {
+          dn_kv_setint(&na->kv, "sync.days", atol(str_of(days)));
+          dn_store_touch(ui.store); dn_store_save(ui.store);
+          if (ac.oauth || ac.app_password) cs_ask("_OK", "%s", tr("This provider wants an app password (made in its web settings) in place of your usual password."));
+          a = na; changed = 1;
+        }
+        dn_free(ad); dn_free(nm); dn_free(fu);
+        if (changed) { if (r == CS_ID_EXTRA) { testing = a; test_each(D_TEST); testing = NULL; } break; }
+        cs_ask("_OK", "%s", tr("Dispatch doesn't know this provider's servers: type the incoming and outgoing servers' names."));
+        continue;
+      }
       if (k != 2 && (!str_of(ihost)[0] || !str_of(ohost)[0])) { cs_ask("_OK", "%s", tr("Type the incoming and outgoing servers' names.")); continue; }
       if (a == &tmp) {
         char *nm = to_utf8(str_of(name)[0] ? str_of(name) : str_of(addr)), *ad = to_utf8(str_of(addr));
@@ -791,7 +813,7 @@ void dlg_message_window(DnFolder *f, u32 id)
     r = cs_run_modal(w, ends, NULL);
     set(rp, MUIA_Read_Msg, 0);
     MUI_DisposeObject(w);
-    if (!(msg->flags & MF_READ)) dn_msg_set_flags(ui.store, f, id, MF_READ, 0);
+    if (!(msg->flags & MF_READ)) mc_flags(ui.store, f, id, MF_READ, 0);
     if (r == D_REPLY || r == D_REPLYALL || r == D_FORWARD) compose_open(r == D_REPLY ? CM_REPLY : r == D_REPLYALL ? CM_REPLYALL : CM_FORWARD, f, id, NULL);
   } else if (w) MUI_DisposeObject(w);
   if (doc) dn_doc_free(doc);

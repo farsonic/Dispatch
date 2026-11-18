@@ -204,5 +204,10 @@ void mc_save_attachments(int which, int open);   /* which -1: all */
 void mc_block_sender(int how);              /* 0 block, 1 never block, 2 never block the domain */
 void mc_undo(int redo);
 void mc_view_source(void);
+/* changes to messages that a server follows (the IMAP journal for IMAP folders, else the store) */
+int  mc_flags(DnStore *s, DnFolder *f, u32 id, u32 set, u32 clear);
+int  mc_move_op(DnStore *s, DnFolder *from, u32 id, DnFolder *to, u32 *nid);
+int  mc_copy_op(DnStore *s, DnFolder *from, u32 id, DnFolder *to, u32 *nid);
+int  mc_del(DnStore *s, DnFolder *f, u32 id);
 
 #endif

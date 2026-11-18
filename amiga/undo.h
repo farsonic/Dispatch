@@ -33,5 +33,10 @@ const char *un_undo_what(const UnStack *u);
 int  un_undo(UnStack *u, DnStore *s);       /* DN_OK, or an error from the store (the step is then dropped) */
 int  un_redo(UnStack *u, DnStore *s);
 void un_forget_folder(UnStack *u, u32 folder);   /* a folder deleted: steps touching it dropped */
+/* how marks change and messages move: dn_msg_set_flags and dn_msg_move unless the interface gives
+   its own (the IMAP journal's dn_imap_set_flags and dn_imap_move, so the server follows) */
+typedef int (*UnFlagsFn)(DnStore *s, DnFolder *f, u32 id, u32 set, u32 clear);
+typedef int (*UnMoveFn)(DnStore *s, DnFolder *from, u32 id, DnFolder *to, u32 *newid);
+void un_set_ops(UnFlagsFn flags, UnMoveFn move);
 
 #endif
