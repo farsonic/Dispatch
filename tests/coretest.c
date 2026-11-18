@@ -1,0 +1,59 @@
+/* coretest.c - Dispatch's native core tests. Every tests/test_*.c is included here and run in
+ * turn; the last line says how many checks ran and failed. Run from the repository root (tests read
+ * tests/data/). TMP=<dir> puts the files the tests make somewhere other than /tmp.
+ * SPDX-License-Identifier: GPL-2.0-only */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "../core/dn.h"
+#include "test.h"
+
+int t_run, t_fail;
+const char *t_name = "";
+
+const char *t_tmpdir(void)
+{
+  static char dir[512];
+  if (!dir[0]) {
+    const char *t = getenv("TMP");
+    snprintf(dir, sizeof dir, "%s/dispatch_test", t && *t ? t : "/tmp");
+  }
+  return dir;
+}
+const char *t_path(const char *name)
+{
+  static char p[600];
+  snprintf(p, sizeof p, "%s/%s", t_tmpdir(), name);
+  return p;
+}
+char *t_slurp(const char *path, size_t *n)
+{
+  FILE *f = fopen(path, "rb");
+  char *p;
+  long len;
+  if (!f) return NULL;
+  fseek(f, 0, SEEK_END);
+  len = ftell(f);
+  fseek(f, 0, SEEK_SET);
+  if (len < 0 || !(p = (char *)dn_alloc((size_t)len + 1))) { fclose(f); return NULL; }
+  if (fread(p, 1, (size_t)len, f) != (size_t)len) { fclose(f); dn_free(p); return NULL; }
+  fclose(f);
+  p[len] = 0;
+  if (n) *n = (size_t)len;
+  return p;
+}
+
+#include "test_util.c"
+
+int main(int argc, char **argv)
+{
+  char cmd[700];
+  const char *only = argc > 1 ? argv[1] : NULL;
+  snprintf(cmd, sizeof cmd, "mkdir -p '%s'", t_tmpdir());
+  if (system(cmd) != 0) printf("could not make %s\n", t_tmpdir());
+#define GROUP(name, fn) if (!only || !strcmp(only, name)) fn()
+  GROUP("util", util_tests);
+#undef GROUP
+  printf("%d tests, %d failed\n", t_run, t_fail);
+  return t_fail ? 1 : 0;
+}

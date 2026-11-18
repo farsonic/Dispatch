@@ -1,0 +1,16 @@
+# Native tests of Dispatch's portable core (ASan/UBSan, 64- and 32-bit), the network layer against a
+# local TLS server, a short fuzz, and the interface-string checks. The Amiga build needs vbcc, the
+# NDK and the MUI headers, which are not installed here; see CLAUDE.md.
+name: tests
+on:
+  push:
+  pull_request:
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 32-bit compiler support and OpenSSL
+        run: sudo apt-get update && sudo apt-get install -y gcc-multilib libssl-dev
+      - name: Native tests
+        run: TMP=$RUNNER_TEMP sh tools/test.sh

@@ -1,0 +1,26 @@
+# lang/ignore.txt - string literals in amiga/ that are not the interface's words, so tools/langcheck.py
+# doesn't ask for their translations. One per line, exactly as the C source has it (UTF-8, C escapes).
+# Lines starting "# " are notes.
+#
+# ---- names: the program, its version, languages (each in itself)
+Dispatch
+DISPATCH
+$VER: Dispatch 0.0 (18.11.2026) mail, calendar, contacts and tasks (MUI)
+English
+Deutsch
+Français
+Español
+Italiano
+english
+deutsch
+français
+español
+italiano
+en
+de
+fr
+es
+it
+# ---- library names and formats
+%s: %s
+%s

@@ -1,0 +1,25 @@
+# lang/strings.txt - the words of Dispatch's interface: tools/mklang.py makes amiga/lang_table.h from it,
+# tools/langcheck.py checks the C source against it.
+# One row per English string, five columns split by a TAB: English (exactly as the C source has it),
+# German, French, Spanish, Italian. UTF-8, but only Latin-1 letters (the Amiga's fonts). C escapes
+# \n \t \\ allowed. Lines starting "# " are notes; "## title" starts a section (a comment in the table).
+# The terms are Outlook's own in each language (Posteingang, Boîte de réception, Bandeja de entrada,
+# Posta in arrivo ...).
+
+## menus (main.c)
+Project	Projekt	Projet	Proyecto	Progetto
+About...	Über...	À propos...	Acerca de...	Informazioni...
+Quit	Beenden	Quitter	Salir	Esci
+Go	Gehe zu	Atteindre	Ir a	Vai
+## the rail (main.c)
+Mail	E-Mail	Courrier	Correo	Posta
+Calendar	Kalender	Calendrier	Calendario	Calendario
+People	Personen	Contacts	Personas	Persone
+Tasks	Aufgaben	Tâches	Tareas	Attività
+## the window (main.c)
+Mail, calendar, contacts and tasks	E-Mail, Kalender, Kontakte und Aufgaben	Courrier, calendrier, contacts et tâches	Correo, calendario, contactos y tareas	Posta, calendario, contatti e attività
+The mail core is being built.	Der Kern für E-Mails wird gerade gebaut.	Le noyau du courrier est en construction.	El núcleo del correo se está construyendo.	Il nucleo della posta è in costruzione.
+The folder pane, message list and reading pane come next.	Ordnerbereich, Nachrichtenliste und Lesebereich folgen als Nächstes.	Le volet des dossiers, la liste des messages et le volet de lecture suivent.	El panel de carpetas, la lista de mensajes y el panel de lectura vienen a continuación.	Il riquadro delle cartelle, l'elenco dei messaggi e il riquadro di lettura seguiranno.
+Dispatch could not open its window.	Dispatch konnte sein Fenster nicht öffnen.	Dispatch n'a pas pu ouvrir sa fenêtre.	Dispatch no pudo abrir su ventana.	Dispatch non ha potuto aprire la sua finestra.
+_OK	_OK	_OK	_Aceptar	_OK
+\33cDispatch 0.0\n\nMail, calendar, contacts and tasks for the Amiga.\nGPL-2.0-only. Laid out the way MailCraft is.	\33cDispatch 0.0\n\nE-Mail, Kalender, Kontakte und Aufgaben für den Amiga.\nGPL-2.0-only. Aufgebaut wie MailCraft.	\33cDispatch 0.0\n\nCourrier, calendrier, contacts et tâches pour l'Amiga.\nGPL-2.0-only. Disposé comme MailCraft.	\33cDispatch 0.0\n\nCorreo, calendario, contactos y tareas para el Amiga.\nGPL-2.0-only. Organizado como MailCraft.	\33cDispatch 0.0\n\nPosta, calendario, contatti e attività per l'Amiga.\nGPL-2.0-only. Organizzato come MailCraft.
