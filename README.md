@@ -98,7 +98,35 @@ portable parts (tests/uitest.c: the ribbon's fit at 640 pixels in every language
 real screen font, the message list with 20,000 messages, the folder pane, the reading pane's
 layout, Undo).
 
-**Next:** the calendar (iCalendar), contacts (vCard) and tasks; and the MUI interface. `docs/mailcraft-gap.md` lists every MailCraft ribbon command and feature
+**Calendar, People and Tasks in the interface (round 3, branch `r3-pim`):** the calendar is drawn
+from the core's layouts: Day, Work Week and Week with the hours, the all-day band, events side by
+side where they overlap and the time now; Month with bars and "n more"; several calendars over one
+another or side by side (Overlay Mode). A click selects, a double click opens or makes an
+appointment at that day and time, the right button has the appointment's menu, the wheel moves
+through the hours. The appointment and meeting window has subject, location, start and end, all
+day, a time zone (any IANA zone), recurrence (daily, every weekday, weekly on chosen days, monthly
+by day or weekday, yearly; n times or until a day), show as, reminder, categories, importance,
+private, notes and attendees, with Find a Time (your calendar and any free/busy files the
+attendees sent) and Send. The Appointment and Meeting tabs appear while one is selected: Open,
+Edit Series, Move, Delete, Delete Occurrence, Forward, Save as iCalendar, Copy to My Calendar,
+Tracking, Invite Attendees, Cancel Meeting, Contact Attendees, Show As, Reminder, Recurrence, Time
+Zones, Categorize, Private, Important; Accept, Tentative, Decline, Propose New Time and Respond
+with Email answer someone else's meeting, and a message carrying an invitation shows them as
+buttons under its header; replies and cancellations that come in are noted in the calendar.
+Calendars are added, deleted, shown or hidden, opened from .ics files, subscribed to over https
+(Internet Calendars, read-only, with Refresh), mailed (Email Calendar) and searched. People has a
+contact window (three addresses, four phones, address, web page, birthday, categories, notes,
+favourite), contact groups, the selected contact's card, Email, Meeting, Forward Contact (vCard),
+Merge Duplicates, Search People and the Address Book (also the composer's). Tasks has a task window
+(dates, status, % complete, priority, reminder, recurrence), Outlook's groups, the box to tick,
+Follow Up, Send Status Report, Add to Tasks from a message. The Reminders window (View > Reminders
+Window) lists events, tasks and flagged messages due, with Dismiss, Dismiss All, Snooze and Open
+Item, and opens by itself when one comes due. .ics and .vcf files come in through File > Import and
+Export > Import Calendar or Contacts and go out through Save Calendar and Export Contacts. The logic
+behind the windows is tested natively (tests/pimuitest.c, 349 checks); the flows were tried in
+FS-UAE (AROS, Zune) in English and German.
+
+**Next:** `docs/mailcraft-gap.md` lists every MailCraft ribbon command and feature
 and what Dispatch has of it.
 
 ## Building

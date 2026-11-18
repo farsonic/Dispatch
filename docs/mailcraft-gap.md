@@ -8,34 +8,34 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 
 ## Summary
 
-- **Ribbon and menu commands:** 333 in MailCraft's catalogue, 254 of them applicable to Dispatch. Dispatch has **131** (✅), **25** partly (🟨) and lacks **98** (⬜); 79 are ➖. So it covers 52% of the applicable commands fully and 61% at least in part.
-- **Beyond the ribbon (section 2):** 81 features: ✅ 50, 🟨 15, ⬜ 11, ➖ 5.
+- **Ribbon and menu commands:** 333 in MailCraft's catalogue, 254 of them applicable to Dispatch. Dispatch has **220** (✅), **15** partly (🟨) and lacks **19** (⬜); 79 are ➖. So it covers 87% of the applicable commands fully and 93% at least in part.
+- **Beyond the ribbon (section 2):** 81 features: ✅ 51, 🟨 14, ⬜ 11, ➖ 5.
 - **Strongest:** reading hostile mail safely (headers, MIME, character sets, HTML), the store, composing, search, conversations, rules.
 - **Next:** phase 2, the protocols (IMAP, SMTP, POP3 on bsdsocket.library and AmiSSL) and calendar/contacts/tasks (iCalendar, vCard); phase 3, the MUI interface, which turns the ⬜ commands below into ✅.
 
 | Tab | Commands | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|---|
-| File | 24 | 15 | 0 | 6 | 3 |
+| File | 24 | 17 | 1 | 3 | 3 |
 | Quick Access | 3 | 3 | 0 | 0 | 0 |
 | Search | 13 | 11 | 0 | 1 | 1 |
-| Home | 64 | 40 | 5 | 10 | 9 |
+| Home | 64 | 51 | 4 | 0 | 9 |
 | Send / Receive | 7 | 3 | 1 | 0 | 3 |
 | Folder | 16 | 11 | 0 | 0 | 5 |
-| View | 20 | 12 | 0 | 1 | 7 |
+| View | 20 | 13 | 0 | 0 | 7 |
 | Navigation | 5 | 1 | 3 | 1 | 0 |
-| Message | 32 | 18 | 3 | 10 | 1 |
+| Message | 32 | 19 | 3 | 9 | 1 |
 | Insert | 23 | 4 | 0 | 3 | 16 |
 | Options | 12 | 4 | 1 | 0 | 7 |
 | Format Text | 8 | 4 | 0 | 1 | 3 |
 | Review | 6 | 1 | 0 | 0 | 5 |
 | Attachments | 7 | 3 | 0 | 1 | 3 |
-| Calendar | 26 | 0 | 9 | 12 | 5 |
-| Appointment | 20 | 0 | 0 | 20 | 0 |
-| Meeting | 5 | 0 | 0 | 5 | 0 |
-| People | 18 | 0 | 1 | 11 | 6 |
-| Tasks | 19 | 0 | 1 | 16 | 2 |
+| Calendar | 26 | 20 | 1 | 0 | 5 |
+| Appointment | 20 | 20 | 0 | 0 | 0 |
+| Meeting | 5 | 5 | 0 | 0 | 0 |
+| People | 18 | 12 | 0 | 0 | 6 |
+| Tasks | 19 | 17 | 0 | 0 | 2 |
 | Help | 5 | 1 | 1 | 0 | 3 |
-| **All** | **333** | **131** | **25** | **98** | **79** |
+| **All** | **333** | **220** | **15** | **19** | **79** |
 
 | Area | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|
@@ -44,17 +44,17 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 | 2.3 Writing mail | 3 | 4 | 1 | 0 |
 | 2.4 Finding and arranging | 5 | 1 | 1 | 0 |
 | 2.5 Accounts and servers | 5 | 4 | 1 | 1 |
-| 2.6 Calendar, People and Tasks | 10 | 1 | 1 | 0 |
+| 2.6 Calendar, People and Tasks | 11 | 0 | 1 | 0 |
 | 2.7 The interface | 3 | 2 | 1 | 0 |
 | 2.8 Security and privacy | 6 | 0 | 0 | 0 |
 | 2.9 Agents, control channel, command line | 0 | 0 | 1 | 1 |
-| **All features** | **50** | **15** | **11** | **5** |
+| **All features** | **51** | **14** | **11** | **5** |
 
 ## 1. Ribbon and menu commands, tab by tab
 
 In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the command (its group) and MailCraft's command id, then Dispatch's evidence, what the core already has for it, or why it is left out.
 
-### File (24: ✅ 15 · 🟨 0 · ⬜ 6 · ➖ 3)
+### File (24: ✅ 17 · 🟨 1 · ⬜ 3 · ➖ 3)
 
 - ✅ Info (Backstage) `file.info` — amiga/backstage.c: the File page's Info (accounts, servers, the mailbox drawer and its counts)
 - ✅ Add Account (Backstage) `account.add` — amiga/dialogs.c dlg_account: from the address alone for known providers (dn_autoconf_builtin, dn_account_setup), else the servers typed; Test Account Settings (proto_ui.c ui_test_account)
@@ -68,8 +68,8 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ⬜ Import a .pst File (Backstage) `file.importPst` — needs a .pst reader (MailCraft crates/pst)
 - ✅ Export Folder (Backstage) `file.exportFolder` — amiga/mailcmd.c mc_export_folder (dn_mbox_export)
 - ✅ Save Message As (Backstage) `file.exportMessage` — amiga/mailcmd.c mc_save_message (dn_eml_export)
-- ⬜ Save Calendar (Backstage) `file.exportCalendar` — core ready: dn_cal_export (a date range too); needs the interface
-- ⬜ Export Contacts (Backstage) `file.exportContacts` — core ready: dn_book_export (vCard 3.0 or 4.0); needs the interface
+- ✅ Save Calendar (Backstage) `file.exportCalendar` — pimcmd.c ID_EXPORT_CAL: a calendar chosen, pim_calendar_export, written where the file requester says; tests/pimuitest.c calendars.
+- ✅ Export Contacts (Backstage) `file.exportContacts` — pimcmd.c ID_EXPORT_CONTACTS: pim_contacts_export (every address book, vCard 3.0); tests/pimuitest.c contacts.
 - ✅ Save Attachments (Backstage) `mail.saveAttachment` — amiga/mailcmd.c mc_save_attachments (one with its name, or all to a drawer; names through dn_part_filename)
 - ➖ Print (Backstage) `file.print` — printing to printers is left out on purpose, as in Quill, Ledger, Easel and Folio
 - ✅ Options (Backstage) `file.options` — amiga/dialogs.c dlg_options: language, dark theme, text size, bubbles, simplified ribbon, list view, preview lines, reading pane, conversations, groups, spacing, mark as read, format=flowed, checking every N minutes
@@ -78,7 +78,7 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ➖ Mailbox Cleanup (Backstage) `file.cleanup` — MailCraft has not built it either
 - ✅ Rules and Alerts (Backstage) `rules.list` — amiga/dialogs.c dlg_rules: the list in order, new, change, delete, on/off, up/down, Run Rules Now; the rule editor has every condition and action of core/rules.c
 - ➖ Open Data File (Backstage) `file.openDataFile` — MailCraft has not built it either
-- ⬜ Open Shared Calendar (Backstage) `calendar.openShared` — core ready: dn_cal_open_file for a file; a server's shared calendar needs CalDAV (2.6); needs the interface
+- 🟨 Open Shared Calendar (Backstage) `calendar.openShared` — pimcmd.c import_file: an .ics file opened as a read-only calendar of its own (pim_calendar_open) or imported; a server's shared calendar needs CalDAV (2.6).
 - ✅ Account (Backstage) `file.account` — amiga/backstage.c: the Account page (version, languages, licence)
 
 ### Quick Access (3: ✅ 3 · 🟨 0 · ⬜ 0 · ➖ 0)
@@ -103,15 +103,15 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ✅ Recent Searches (Options) `view.recentSearches` — amiga/main.c: the last ten searches (kept in Dispatch.prefs) as the Recent Searches list
 - ➖ Search Folders (Options) `folder.newSearchFolder` — MailCraft has not built it either
 
-### Home (64: ✅ 40 · 🟨 5 · ⬜ 10 · ➖ 9)
+### Home (64: ✅ 51 · 🟨 4 · ⬜ 0 · ➖ 9)
 
 - ✅ New Email (New) `mail.new` — amiga/composewin.c compose_open CM_NEW: a window of its own each (up to eight)
 - ✅ New Email in a Window of Its Own (New) `mail.new` — amiga/composewin.c compose_open CM_NEW: a window of its own each (up to eight)
-- ⬜ New Appointment (New) `calendar.new` — core ready: dn_item_new + dn_cal_put; needs the interface
-- ⬜ New Meeting (New) `calendar.newMeeting` — core ready: dn_item_add_attendee + dn_itip_request_mail; needs the interface
-- ⬜ New Contact (New) `people.new` — core ready: dn_contact_new + dn_contact_put; needs the interface
-- ⬜ New Task (New) `tasks.new` — core ready: dn_task_new; needs the interface
-- ⬜ New Contact Group (New) `people.newGroup` — core ready: dn_group_new, dn_group_add_contact/dn_group_add_address (MailCraft has not built it); needs the interface
+- ✅ New Appointment (New) `calendar.new` — amiga/pimcmd.c new_event: the appointment window (pimwin.c pw_event: subject, location, start and end, all day, time zone, recurrence, show as, reminder, categories, importance, private, notes) at the day and time selected, then pim.h pim_event_save; tests/pimuitest.c appointments. Tried in FS-UAE (AROS, Zune).
+- ✅ New Meeting (New) `calendar.newMeeting` — pimwin.c pw_event with Attendees (typed, or from the Address Book) and Send: pim_event_mail(PIM_MAIL_INVITE) builds the REQUEST, pim_mail_send puts it in the Outbox; tests/pimuitest.c organizing. Tried in FS-UAE (AROS, Zune).
+- ✅ New Contact (New) `people.new` — pimcmd.c ID_NEWCONTACT: the contact window (pimwin.c pw_contact: name, company, job title, three addresses, four phones, address, web page, birthday, categories, notes, favourite) and pim_contact_save; tests/pimuitest.c contacts. Tried in FS-UAE (AROS, Zune).
+- ✅ New Task (New) `tasks.new` — pimcmd.c ID_NEWTASK: the task window (pimwin.c pw_task: subject, start and due dates, status, % complete, priority, reminder, recurrence, categories, notes) and pim_task_save; tests/pimuitest.c tasks. Tried in FS-UAE (AROS, Zune).
+- ✅ New Contact Group (New) `people.newGroup` — pimcmd.c ID_PPL_NEWGROUP: pw_contact for a group (name, members typed or from the Address Book: contacts kept by UID, others by address), pim_contact_save; tests/pimuitest.c contacts.
 - ➖ Ignore Conversation (Delete) `mail.ignore` — MailCraft has not built it either
 - ➖ Clean Up Conversation (Delete) `mail.cleanUp` — MailCraft has not built it either
 - ✅ Junk (Delete) `mail.junk` — amiga/mailcmd.c mc_move_kind FK_JUNK / FK_INBOX (MF_JUNK set or cleared)
@@ -126,7 +126,7 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ✅ Reply (Respond) `mail.reply` — amiga/composewin.c compose_open with dn_compose_respond (Outlook's header quoting, the signature above it)
 - ✅ Reply All (Respond) `mail.replyAll` — amiga/composewin.c compose_open with dn_compose_respond (Outlook's header quoting, the signature above it)
 - ✅ Forward (Respond) `mail.forward` — amiga/composewin.c compose_open with dn_compose_respond (Outlook's header quoting, the signature above it)
-- ⬜ Reply with Meeting (Respond) `calendar.fromMessage` — core ready: the message's From/To (dn_addr_parse) as attendees + dn_itip_request_mail; needs the interface
+- ✅ Reply with Meeting (Respond) `calendar.fromMessage` — pimcmd.c ID_REPLYMEETING: pim_meeting_from_message (subject, From/To/Cc without me as attendees) into the meeting window; tests/pimuitest.c invitations.
 - ✅ Forward as Attachment (Respond) `mail.forwardAsAttachment` — amiga/composewin.c compose_open with dn_compose_respond (Outlook's header quoting, the signature above it)
 - ➖ Reply with IM (Respond) `mail.replyIm` — MailCraft leaves it out too: it opens a chat in Microsoft's own chat program; there is no open protocol for it
 - ✅ Move to Folder Action Shortcut (Action Shortcuts) `mail.move` — amiga/main.c fill_lists: the Move list (the account's Inbox, Archive, Deleted Items, Junk, Other Folder..., Copy to Folder...)
@@ -154,15 +154,15 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ✅ Flag Message (Tags) `mail.toggleFlag` — amiga/mailcmd.c mc_flag: Today, Tomorrow, This Week, Next Week, No Date, Custom (a day typed), Mark Complete, Clear Flag; the due day in the reading pane
 - ✅ Mark Complete (Tags) `mail.complete` — amiga/mailcmd.c mc_flag: Today, Tomorrow, This Week, Next Week, No Date, Custom (a day typed), Mark Complete, Clear Flag; the due day in the reading pane
 - ✅ Clear Flag (Tags) `mail.clearFlag` — amiga/mailcmd.c mc_flag: Today, Tomorrow, This Week, Next Week, No Date, Custom (a day typed), Mark Complete, Clear Flag; the due day in the reading pane
-- 🟨 Add Reminder (Tags) `mail.reminder` — amiga/mailcmd.c mc_flag ID_REMINDER: the due time and MF_REMINDER; no reminder window or alert yet
+- ✅ Add Reminder (Tags) `mail.reminder` — amiga/mailcmd.c mc_flag ID_REMINDER (the due time and MF_REMINDER); the Reminders window (pimwin.c pw_reminders, pim_mail_reminders) opens when it comes due, from the timer (pimcmd.c pc_tick); tests/pimuitest.c reminders. Tried in FS-UAE (AROS, Zune).
 - ✅ Pin (Tags) `mail.pin` — amiga/main.c ID_PIN (MF_PINNED, the Pinned group first)
-- ⬜ Add to Tasks (Tags) `tasks.fromMessage` — core ready: dn_task_from_message (flags the message, keeps the link by Message-ID); needs the interface
-- ⬜ Search People (Find) `people.search` — core ready: dn_people_search; needs the interface
-- ⬜ Address Book (Find) `people.addressBook` — core ready: dn_people_search + dn_group_expand; needs the interface
+- ✅ Add to Tasks (Tags) `tasks.fromMessage` — pimcmd.c ID_ADDTASK: pim_task_from_message (the message flagged, linked by Message-ID; completing the task completes the flag).
+- ✅ Search People (Find) `people.search` — pimcmd.c ID_PPL_SEARCH/ID_SEARCHPEOPLE: the words asked for filter the People view (MUIA_Pim_Filter, pim_contacts); tests/pimuitest.c contacts.
+- ✅ Address Book (Find) `people.addressBook` — pimwin.c pw_address_book: contacts and groups searched as one types, picked into To, Cc and Bcc, a new message with them.
 - ✅ Filter Email (Find) `view.filter` — amiga/main.c ID_FILTER_*: All, Unread, Flagged, Has Attachments, Important, To Me, Categorized (mlist.c), also the list's All/Unread tabs
 - ✅ Find Related Messages (Find) `mail.findRelated` — amiga/main.c ID_FINDRELATED (subject: in the mailbox), ID_FROMSENDER (from:)
 - ✅ Messages from Sender (Find) `mail.findFromSender` — amiga/main.c ID_FINDRELATED (subject: in the mailbox), ID_FROMSENDER (from:)
-- ⬜ Add Sender to Contacts (Actions) `people.fromMessage` — core ready: dn_addr_parse of From
+- ✅ Add Sender to Contacts (Actions) `people.fromMessage` — pimcmd.c ID_ADDSENDER: pim_contact_add (the existing contact with that address, else a new one) and the contact window to complete it.
 - ✅ View Source (Actions) `mail.viewSource` — amiga/dialogs.c dlg_source (the message as it came, 256 KB at most)
 - ➖ Translate (Actions) `mail.translate` — it needs an online translation service (no network features beyond mail)
 - ➖ Read Aloud (Actions) `mail.readAloud` — MailCraft has not built it either
@@ -199,7 +199,7 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ➖ Folder Permissions (Properties) `folder.permissions` — MailCraft has not built it either
 - ✅ Folder Properties (Properties) `folder.properties` — amiga/dialogs.c dlg_folder_props (counts, size on disk, room compacting would give back, Compact Now)
 
-### View (20: ✅ 12 · 🟨 0 · ⬜ 1 · ➖ 7)
+### View (20: ✅ 13 · 🟨 0 · ⬜ 0 · ➖ 7)
 
 - ✅ Change View (Current View) `view.changeView` — amiga/mlistmui.c: Compact, Single (one line in columns whose titles sort) and Preview (1-3 lines); dcmd.c ID_VIEW_*
 - ➖ View Settings (Current View) `view.settings` — MailCraft has not built it either
@@ -217,7 +217,7 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ➖ To-Do Bar (Layout) `view.todoBar` — MailCraft has not built it either
 - ✅ Use Tighter Spacing (Layout) `view.density` — amiga/main.c ID_DENSITY (the list's and folder pane's rows)
 - ➖ People Pane (People Pane) `view.peoplePane` — MailCraft has not built it either
-- ⬜ Reminders Window (Window) `view.reminders` — core ready: dn_cal_reminders, dn_cal_dismiss, dn_cal_snooze; needs the interface
+- ✅ Reminders Window (Window) `view.reminders` — pimwin.c pw_reminders: events, tasks and flagged messages due (one line a series), Dismiss, Dismiss All, Snooze (5 minutes to a week), Open Item; opened by itself from a 30-second timer (pimcmd.c pc_init: an MUI input handler) for reminders not shown yet; tests/pimuitest.c reminders. Tried in FS-UAE (AROS, Zune).
 - ➖ Open in New Window (Window) `view.newWindow` — MailCraft has not built it either
 - ➖ Focus Reading (Window) `view.immersiveReader` — MailCraft has not built it either
 - ✅ Zoom (Window) `view.zoom` — amiga/readmui.c MUIA_Read_Zoom: smaller, normal, larger
@@ -230,7 +230,7 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - 🟨 Tasks (Modules) `view.tasks` — amiga/railmui.c and pimmui.c: the module's view (a month grid, the contacts, the tasks) fed through amiga/pim.h; with pim_stub.c until the pim core is merged there is nothing in them
 - ⬜ Notes (Modules) `view.notes` — core ready: dn_note_new, dn_notes_list (MailCraft keeps notes from .pst only); needs the interface
 
-### Message (32: ✅ 18 · 🟨 3 · ⬜ 10 · ➖ 1)
+### Message (32: ✅ 19 · 🟨 3 · ⬜ 9 · ➖ 1)
 
 - ✅ Paste (Clipboard) `edit.paste` — amiga/composewin.c compose_event (the clipboard through clip.c)
 - ✅ Cut (Clipboard) `edit.cut` — amiga/composewin.c compose_event (the clipboard through clip.c)
@@ -247,7 +247,7 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ⬜ Text Highlight Color (Basic Text) `format.highlight` — needs the interface
 - ➖ Align Text (Basic Text) `format.align` — MailCraft has not built it either
 - ⬜ Clear All Formatting (Basic Text) `format.clear` — needs the interface
-- ⬜ Address Book (Names) `people.addressBook` — core ready: dn_people_search + dn_group_expand; needs the interface
+- ✅ Address Book (Names) `people.addressBook` — amiga/composewin.c ID_C_ADDRBOOK: pimwin.c pw_address_book fills To, Cc and Bcc.
 - ✅ Check Names (Names) `compose.checkNames` — amiga/composewin.c check_names: every address checked, names completed when only one person matches
 - ✅ Attach File (Include) `compose.attach` — amiga/composewin.c attach_file (memory checked first)
 - ✅ Remove Attachment (Include) `compose.removeAttachment` — amiga/composewin.c ID_C_REMOVEATT
@@ -336,108 +336,108 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ➖ Select All (Selection) `mail.selectAllAttachments` — MailCraft has not built it either
 - ➖ Copy (Selection) `mail.copyAttachment` — MailCraft has not built it either
 
-### Calendar (26: ✅ 0 · 🟨 9 · ⬜ 12 · ➖ 5)
+### Calendar (26: ✅ 20 · 🟨 1 · ⬜ 0 · ➖ 5)
 
-- ⬜ New Appointment (New) `calendar.new` — core ready: dn_item_new + dn_cal_put; needs the interface
-- ⬜ New Meeting (New) `calendar.newMeeting` — core ready: dn_item_add_attendee + dn_itip_request_mail; needs the interface
-- ⬜ New All Day Event (New) `calendar.new` — core ready: dn_ct_date + dn_cal_put; needs the interface
-- ⬜ New Recurring Appointment (New) `calendar.new` — core ready: dn_rrule_parse/dn_item_set_rrule; needs the interface
-- 🟨 Today (Go To) `view.today` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
-- 🟨 Next 7 Days (Go To) `view.next7Days` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
-- 🟨 Back (Go To) `view.previous` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
-- 🟨 Forward (Go To) `view.next` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
-- 🟨 Go to Date (Go To) `view.goToDate` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
-- 🟨 Day (Arrange) `view.day` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
-- 🟨 Work Week (Arrange) `view.workWeek` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
-- 🟨 Week (Arrange) `view.week` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
-- 🟨 Month (Arrange) `view.month` — amiga/pimmui.c: Today, Next 7 Days, Back, Forward, Go to Date, Day, Work Week, Week and Month move and lay out the calendar view; it has no events until the pim core is merged
+- ✅ New Appointment (New) `calendar.new` — amiga/pimcmd.c new_event: the appointment window (pimwin.c pw_event: subject, location, start and end, all day, time zone, recurrence, show as, reminder, categories, importance, private, notes) at the day and time selected, then pim.h pim_event_save; tests/pimuitest.c appointments. Tried in FS-UAE (AROS, Zune).
+- ✅ New Meeting (New) `calendar.newMeeting` — pimwin.c pw_event with Attendees (typed, or from the Address Book) and Send: pim_event_mail(PIM_MAIL_INVITE) builds the REQUEST, pim_mail_send puts it in the Outbox; tests/pimuitest.c organizing. Tried in FS-UAE (AROS, Zune).
+- ✅ New All Day Event (New) `calendar.new` — pimcmd.c new_event(allday): pw_event with All day event ticked (DATE values, shown as free); tests/pimuitest.c appointments.
+- ✅ New Recurring Appointment (New) `calendar.new` — pimcmd.c new_event(recurring): the Recurrence dialog first (pimwin.c pw_recurrence: daily, every weekday, weekly on chosen days, monthly by day or by weekday, yearly, every n; no end, n times or until a day) then the window; tests/pimuitest.c recurring. Tried in FS-UAE (AROS, Zune).
+- ✅ Today (Go To) `view.today` — amiga/pimmui.c draws the core's layouts placed by amiga/calview.c (cv_days: hours, all-day band, overlapping events side by side, the time now; cv_month: bars, "n more"), clicks hit-tested (cv_hit); main.c moves the day and view; tests/pimuitest.c appointments, month_geometry. Tried in FS-UAE (AROS, Zune).
+- ✅ Next 7 Days (Go To) `view.next7Days` — amiga/pimmui.c draws the core's layouts placed by amiga/calview.c (cv_days: hours, all-day band, overlapping events side by side, the time now; cv_month: bars, "n more"), clicks hit-tested (cv_hit); main.c moves the day and view; tests/pimuitest.c appointments, month_geometry. Tried in FS-UAE (AROS, Zune).
+- ✅ Back (Go To) `view.previous` — amiga/pimmui.c draws the core's layouts placed by amiga/calview.c (cv_days: hours, all-day band, overlapping events side by side, the time now; cv_month: bars, "n more"), clicks hit-tested (cv_hit); main.c moves the day and view; tests/pimuitest.c appointments, month_geometry. Tried in FS-UAE (AROS, Zune).
+- ✅ Forward (Go To) `view.next` — amiga/pimmui.c draws the core's layouts placed by amiga/calview.c (cv_days: hours, all-day band, overlapping events side by side, the time now; cv_month: bars, "n more"), clicks hit-tested (cv_hit); main.c moves the day and view; tests/pimuitest.c appointments, month_geometry. Tried in FS-UAE (AROS, Zune).
+- ✅ Go to Date (Go To) `view.goToDate` — amiga/pimmui.c draws the core's layouts placed by amiga/calview.c (cv_days: hours, all-day band, overlapping events side by side, the time now; cv_month: bars, "n more"), clicks hit-tested (cv_hit); main.c moves the day and view; tests/pimuitest.c appointments, month_geometry. Tried in FS-UAE (AROS, Zune).
+- ✅ Day (Arrange) `view.day` — amiga/pimmui.c draws the core's layouts placed by amiga/calview.c (cv_days: hours, all-day band, overlapping events side by side, the time now; cv_month: bars, "n more"), clicks hit-tested (cv_hit); main.c moves the day and view; tests/pimuitest.c appointments, month_geometry. Tried in FS-UAE (AROS, Zune).
+- ✅ Work Week (Arrange) `view.workWeek` — amiga/pimmui.c draws the core's layouts placed by amiga/calview.c (cv_days: hours, all-day band, overlapping events side by side, the time now; cv_month: bars, "n more"), clicks hit-tested (cv_hit); main.c moves the day and view; tests/pimuitest.c appointments, month_geometry. Tried in FS-UAE (AROS, Zune).
+- ✅ Week (Arrange) `view.week` — amiga/pimmui.c draws the core's layouts placed by amiga/calview.c (cv_days: hours, all-day band, overlapping events side by side, the time now; cv_month: bars, "n more"), clicks hit-tested (cv_hit); main.c moves the day and view; tests/pimuitest.c appointments, month_geometry. Tried in FS-UAE (AROS, Zune).
+- ✅ Month (Arrange) `view.month` — amiga/pimmui.c draws the core's layouts placed by amiga/calview.c (cv_days: hours, all-day band, overlapping events side by side, the time now; cv_month: bars, "n more"), clicks hit-tested (cv_hit); main.c moves the day and view; tests/pimuitest.c appointments, month_geometry. Tried in FS-UAE (AROS, Zune).
 - ➖ Schedule View (Arrange) `view.schedule` — MailCraft has not built it either
-- ⬜ Add Calendar (Manage Calendars) `calendar.addCalendar` — core ready: dn_cal_add; needs the interface
-- ⬜ Delete Calendar (Manage Calendars) `calendar.removeCalendar` — core ready: dn_cal_remove; needs the interface
-- ⬜ Open Calendar (Manage Calendars) `calendar.openShared` — core ready: dn_cal_open_file; needs the interface
-- ⬜ Internet Calendars (Manage Calendars) `calendar.subscribe` — core ready: dn_cal_open_file (read-only) once the file is fetched; needs the interface
-- ⬜ Show Calendar (Manage Calendars) `calendar.showCalendar` — core ready: dn_cal_set_visible; needs the interface
+- ✅ Add Calendar (Manage Calendars) `calendar.addCalendar` — pimcmd.c ID_CAL_ADD (and Show Calendar's Add): pim_calendar_add with a colour of its own; tests/pimuitest.c calendars.
+- ✅ Delete Calendar (Manage Calendars) `calendar.removeCalendar` — pimcmd.c ID_CAL_REMOVE: pim_calendar_remove (the last calendar of events stays); tests/pimuitest.c calendars.
+- ✅ Open Calendar (Manage Calendars) `calendar.openShared` — pimcmd.c import_file: an .ics opened as a read-only calendar (pim_calendar_open) or imported into mine (pim_calendar_import, by UID and SEQUENCE); tests/pimuitest.c calendars.
+- 🟨 Internet Calendars (Manage Calendars) `calendar.subscribe` — pimcmd.c subscribe: an https:// (or webcal://) address (pim_url_split refuses others), fetched with core/http.c over the Amiga network layer after asking, kept read-only with its address (Refresh Calendar fetches it again: pim_calendar_refresh); tests/pimuitest.c calendars. Not yet fetched from a real server on an Amiga.
+- ✅ Show Calendar (Manage Calendars) `calendar.showCalendar` — pimwin.c pw_calendars: each calendar shown or hidden (pim_calendar_show), added, deleted; tests/pimuitest.c calendars.
 - ➖ Calendar Groups (Manage Calendars) `calendar.groups` — MailCraft has not built it either
-- ⬜ Overlay Mode (Manage Calendars) `view.overlay` — core ready: dn_cal_instances over the visible calendars (DnInst.cal); needs the interface
-- ⬜ Email Calendar (Share) `calendar.email` — core ready: dn_cal_export with a date range, attached; needs the interface
+- ✅ Overlay Mode (Manage Calendars) `view.overlay` — pimmui.c: the visible calendars drawn over one another, or side by side (up to three, each with its name) with Overlay Mode off (MUIA_Pim_Overlay; pim_events_cal).
+- ✅ Email Calendar (Share) `calendar.email` — pimcmd.c ID_CAL_EMAIL: the next 7 or 30 days or the whole calendar (pim_calendar_export with a range) attached as Calendar.ics to a new message (composewin.c compose_open_with); tests/pimuitest.c calendars.
 - ➖ Share Calendar (Share) `calendar.share` — MailCraft has not built it either
 - ➖ Publish Online (Share) `calendar.publish` — MailCraft has not built it either
 - ➖ Calendar Permissions (Share) `calendar.permissions` — MailCraft has not built it either
-- ⬜ Search Calendar (Find) `calendar.search` — core ready: dn_cal_search; needs the interface
+- ✅ Search Calendar (Find) `calendar.search` — pimcmd.c ID_CAL_SEARCH: pim_calendar_search (dn_cal_search), the appointments found listed, the one opened shown and selected; tests/pimuitest.c appointments.
 
-### Appointment (20: ✅ 0 · 🟨 0 · ⬜ 20 · ➖ 0)
+### Appointment (20: ✅ 20 · 🟨 0 · ⬜ 0 · ➖ 0)
 
-- ⬜ Open (Actions) `calendar.select` — core ready: dn_cal_item; needs the interface
-- ⬜ Edit (Actions) `calendar.edit` — core ready: dn_cal_changed; dn_cal_change_occurrence for one occurrence; needs the interface
-- ⬜ Move (Actions) `calendar.move` — core ready: dn_cal_move (with its exceptions); needs the interface
-- ⬜ Delete (Actions) `calendar.delete` — core ready: dn_cal_delete; needs the interface
-- ⬜ Delete Occurrence (Actions) `calendar.delete` — core ready: dn_cal_delete_occurrence; dn_cal_split for "this and following"; needs the interface
-- ⬜ Forward (Actions) `calendar.forward` — core ready: dn_ical_write as an .ics attachment; needs the interface
-- ⬜ Save as iCalendar (Actions) `file.exportCalendar` — core ready: dn_ical_write; needs the interface
-- ⬜ Copy to My Calendar (Actions) `calendar.copy` — core ready: dn_cal_copy; needs the interface
-- ⬜ Find a Time (Show) `calendar.freeBusy` — core ready: dn_cal_freebusy + dn_find_times; needs the interface
-- ⬜ Tracking (Show) `calendar.tracking` — core ready: DnItem.att partstat, kept up by dn_itip_apply (REPLY); needs the interface
-- ⬜ Invite Attendees (Attendees) `calendar.edit` — core ready: dn_item_add_attendee + dn_itip_request_mail; needs the interface
-- ⬜ Cancel Meeting (Attendees) `calendar.delete` — core ready: dn_itip_request_mail(DN_ITIP_CANCEL); needs the interface
-- ⬜ Contact Attendees (Attendees) `calendar.contactAttendees` — core ready: DnItem.att into DnCompose.to; needs the interface
-- ⬜ Show As (Options) `calendar.showAs` — core ready: DnItem.busy (TRANSP, X-MICROSOFT-CDO-BUSYSTATUS); needs the interface
-- ⬜ Reminder (Options) `calendar.reminder` — core ready: dn_item_add_alarm, dn_cal_reminders; needs the interface
-- ⬜ Recurrence (Options) `calendar.edit` — core ready: dn_rrule_parse/dn_rrule_format, dn_item_set_rrule; needs the interface
-- ⬜ Time Zones (Options) `calendar.timeZones` — core ready: dn_zone_at/dn_zone_find, dn_ct_zoned; needs the interface
-- ⬜ Categorize (Tags) `calendar.categorize` — core ready: dn_item_add_cat; needs the interface
-- ⬜ Private (Tags) `calendar.private` — core ready: DnItem.cls; needs the interface
-- ⬜ High Importance (Tags) `calendar.importance` — core ready: dn_item_set_importance; needs the interface
+- ✅ Open (Actions) `calendar.select` — pimcmd.c ID_APPT_OPEN (a double click, Return): the occurrence or the series (asked), in pimwin.c pw_event; pim_event_get. tests/pimuitest.c recurring. Tried in FS-UAE (AROS, Zune).
+- ✅ Edit (Actions) `calendar.edit` — pimcmd.c ID_APPT_EDIT (Edit Series): the whole series; pim_event_save changes it (an occurrence opened alone becomes an exception: dn_cal_change_occurrence). tests/pimuitest.c recurring.
+- ✅ Move (Actions) `calendar.move` — pimcmd.c ID_APPT_MOVE: a new day and time, as long as before (pim_event_move; the occurrence only for one of a series; an update offered to those invited). tests/pimuitest.c appointments.
+- ✅ Delete (Actions) `calendar.delete` — pimcmd.c ID_APPT_DELETE: the appointment or (asked) the series; a meeting I organize offers the cancellation, someone else's the decline. pim_event_remove. tests/pimuitest.c appointments. Tried in FS-UAE (AROS, Zune).
+- ✅ Delete Occurrence (Actions) `calendar.delete` — pimcmd.c ID_APPT_DELOCC: pim_event_remove(occurrence) (an EXDATE, its exception gone too). tests/pimuitest.c recurring. Tried in FS-UAE (AROS, Zune).
+- ✅ Forward (Actions) `calendar.forward` — pimcmd.c ID_APPT_FORWARD: pim_event_mail(PIM_MAIL_FORWARD), the event and its exceptions as an .ics attachment in a new message. tests/pimuitest.c organizing.
+- ✅ Save as iCalendar (Actions) `file.exportCalendar` — pimcmd.c ID_APPT_SAVEICS: pim_event_ics to a file. tests/pimuitest.c appointments.
+- ✅ Copy to My Calendar (Actions) `calendar.copy` — pimcmd.c ID_APPT_COPY: pim_event_copy (a new UID) into a calendar of mine chosen; from a read-only (opened, subscribed) calendar. tests/pimuitest.c calendars.
+- ✅ Find a Time (Show) `calendar.freeBusy` — pimwin.c pw_find_time: pim_find_time over my calendar and the attendees' free/busy known from VFREEBUSY files (kept in freebusy.ics), workdays 8:00-18:00 in half hours, the meeting itself left out. tests/pimuitest.c organizing. Tried in FS-UAE (AROS, Zune).
+- ✅ Tracking (Show) `calendar.tracking` — pimwin.c pw_tracking: the organizer and each attendee with their role and answer (pim_event_attendees; REPLY mail noted by pim_invite_apply when shown). tests/pimuitest.c organizing.
+- ✅ Invite Attendees (Attendees) `calendar.edit` — pimcmd.c ID_APPT_INVITE and the window's Send: pim_event_mail(PIM_MAIL_INVITE) (ORGANIZER me, RSVP, SEQUENCE up for an update) into the Outbox. tests/pimuitest.c organizing. Tried in FS-UAE (AROS, Zune).
+- ✅ Cancel Meeting (Attendees) `calendar.delete` — pimcmd.c ID_APPT_CANCELMEET: pim_event_mail(PIM_MAIL_CANCEL) (STATUS:CANCELLED, SEQUENCE up) to everyone invited, then the meeting deleted. tests/pimuitest.c organizing.
+- ✅ Contact Attendees (Attendees) `calendar.contactAttendees` — pimcmd.c ID_APPT_CONTACT: a new message to the attendees (pim_event_mail(PIM_MAIL_CONTACT)). tests/pimuitest.c organizing.
+- ✅ Show As (Options) `calendar.showAs` — Appointment > Show As (Free, Tentative, Busy, Out of Office, Working Elsewhere) and the window's Show as; tentative ones drawn hatched. tests/pimuitest.c appointments. Tried in FS-UAE (AROS, Zune).
+- ✅ Reminder (Options) `calendar.reminder` — Appointment > Reminder (none, 5 minutes to a day) and the window's (0 minutes to a week); the Reminders window. tests/pimuitest.c reminders.
+- ✅ Recurrence (Options) `calendar.edit` — pimcmd.c ID_APPT_RECUR and the window's Recurrence: pimwin.c pw_recurrence (rules it can't show kept, or replaced when asked); pim_recur_text says it in words. tests/pimuitest.c recurring. Tried in FS-UAE (AROS, Zune).
+- ✅ Time Zones (Options) `calendar.timeZones` — pimwin.c pw_zone: every built-in zone, found as one types; the times kept in that zone (DnCalTime zoned); pim_zone_time/pim_zone_split. tests/pimuitest.c appointments.
+- ✅ Categorize (Tags) `calendar.categorize` — pimcmd.c ID_APPT_CATEGORIZE: pimwin.c pw_categories (the store's colour categories). tests/pimuitest.c appointments.
+- ✅ Private (Tags) `calendar.private` — pimcmd.c ID_APPT_PRIVATE: CLASS:PRIVATE, drawn with a lock mark. tests/pimuitest.c appointments.
+- ✅ High Importance (Tags) `calendar.importance` — pimcmd.c ID_APPT_HIGH: PRIORITY from DN_IMP_HIGH. tests/pimuitest.c appointments.
 
-### Meeting (5: ✅ 0 · 🟨 0 · ⬜ 5 · ➖ 0)
+### Meeting (5: ✅ 5 · 🟨 0 · ⬜ 0 · ➖ 0)
 
-- ⬜ Accept (Respond) `calendar.respond` — core ready: dn_itip_reply_mail(DN_PS_ACCEPTED) + dn_itip_apply; needs the interface
-- ⬜ Tentative (Respond) `calendar.respond` — core ready: dn_itip_reply_mail(DN_PS_TENTATIVE) + dn_itip_apply; needs the interface
-- ⬜ Decline (Respond) `calendar.respond` — core ready: dn_itip_reply_mail(DN_PS_DECLINED) + dn_itip_apply; needs the interface
-- ⬜ Propose New Time (Respond) `calendar.propose` — core ready: dn_itip_reply_mail with new times (METHOD:COUNTER); needs the interface
-- ⬜ Respond with Email (Respond) `calendar.respondEmail` — core ready: a DnCompose to the organizer (DnItem.org_addr); needs the interface
+- ✅ Accept (Respond) `calendar.respond` — pimcmd.c: from the reading pane's invitation bar (readmui.c MUIA_Read_Invite), the Meeting tab, the menus: pim_invite_respond_ex (REPLY through the Outbox, the meeting in the calendar) or for one in the calendar pim_event_respond. tests/pimuitest.c invitations. Tried in FS-UAE (AROS, Zune).
+- ✅ Tentative (Respond) `calendar.respond` — As Accept, PARTSTAT=TENTATIVE (shown hatched). tests/pimuitest.c invitations.
+- ✅ Decline (Respond) `calendar.respond` — As Accept, PARTSTAT=DECLINED; the meeting taken out of the calendar. tests/pimuitest.c invitations.
+- ✅ Propose New Time (Respond) `calendar.propose` — pimcmd.c ID_MEET_PROPOSE: a new day and time and a note; METHOD:COUNTER with a tentative answer. tests/pimuitest.c invitations.
+- ✅ Respond with Email (Respond) `calendar.respondEmail` — pimcmd.c ID_MEET_EMAIL: a message to the organizer (pim_event_mail(PIM_MAIL_ORGANIZER)), or a reply to the invitation. tests/pimuitest.c invitations.
 
-### People (18: ✅ 0 · 🟨 1 · ⬜ 11 · ➖ 6)
+### People (18: ✅ 12 · 🟨 0 · ⬜ 0 · ➖ 6)
 
-- ⬜ New Contact (New) `people.new` — core ready: dn_contact_new + dn_contact_put; needs the interface
-- ⬜ New Contact Group (New) `people.newGroup` — core ready: dn_group_new, dn_group_add_contact/dn_group_add_address (MailCraft has not built it); needs the interface
-- ⬜ Delete (Delete) `people.delete` — core ready: dn_contact_delete; needs the interface
-- ⬜ Email (Communicate) `people.email` — core ready: dn_contact_email into DnCompose.to (lists: dn_group_expand); needs the interface
-- ⬜ Meeting (Communicate) `people.meeting` — core ready: dn_item_add_attendee + dn_itip_request_mail; needs the interface
-- 🟨 People (Current View) `view.people` — amiga/pimmui.c People view (fed by pim_contacts)
+- ✅ New Contact (New) `people.new` — pimcmd.c ID_NEWCONTACT: the contact window (pimwin.c pw_contact: name, company, job title, three addresses, four phones, address, web page, birthday, categories, notes, favourite) and pim_contact_save; tests/pimuitest.c contacts. Tried in FS-UAE (AROS, Zune).
+- ✅ New Contact Group (New) `people.newGroup` — pimcmd.c ID_PPL_NEWGROUP: pw_contact for a group (name, members typed or from the Address Book: contacts kept by UID, others by address), pim_contact_save; tests/pimuitest.c contacts.
+- ✅ Delete (Delete) `people.delete` — pimcmd.c ID_PPL_DELETE (also Del in the view): pim_contact_delete. tests/pimuitest.c contacts.
+- ✅ Email (Communicate) `people.email` — pimcmd.c ID_PPL_EMAIL: a new message to the contact (a group expanded: pim_contact_addresses). tests/pimuitest.c contacts.
+- ✅ Meeting (Communicate) `people.meeting` — pimcmd.c ID_PPL_MEETING: the meeting window with the contact (or group) invited.
+- ✅ People (Current View) `view.people` — amiga/pimmui.c People: favourites first, then by File As, each with its picture letter, address and company; the selected one's card at the right; a double click edits. Tried in FS-UAE (AROS, Zune).
 - ➖ Business Card (Current View) `people.viewCards` — MailCraft has not built it either
 - ➖ List (Current View) `people.viewList` — MailCraft has not built it either
-- ⬜ Edit Contact (Actions) `people.edit` — core ready: dn_contact_changed; needs the interface
-- ⬜ Add to Favorites (Actions) `people.favorite` — core ready: DnContact.favorite, dn_people_favorites; needs the interface
-- ⬜ Forward Contact (Actions) `people.forward` — core ready: dn_vcard_write as a .vcf attachment; needs the interface
+- ✅ Edit Contact (Actions) `people.edit` — pimcmd.c ID_PPL_EDIT (a double click): pw_contact, pim_contact_save. tests/pimuitest.c contacts. Tried in FS-UAE (AROS, Zune).
+- ✅ Add to Favorites (Actions) `people.favorite` — pimcmd.c ID_PPL_FAVORITE: pim_contact_favorite; favourites listed first. tests/pimuitest.c contacts.
+- ✅ Forward Contact (Actions) `people.forward` — pimcmd.c ID_PPL_FORWARD: pim_contact_vcard (vCard 3.0) attached to a new message. tests/pimuitest.c contacts.
 - ➖ Link Contacts (Actions) `people.link` — MailCraft has not built it either
-- ⬜ Merge Duplicates (Actions) `people.merge` — core ready: dn_people_duplicates + dn_contact_merge; needs the interface
+- ✅ Merge Duplicates (Actions) `people.merge` — pimcmd.c merge: each pair (pim_duplicates: an address or name in common) asked about, pim_contact_merge. tests/pimuitest.c contacts. Tried in FS-UAE (AROS, Zune).
 - ➖ Mail Merge (Actions) `people.mailMerge` — MailCraft has not built it either
-- ⬜ Categorize (Tags) `people.categorize` — core ready: dn_contact_add_cat; needs the interface
+- ✅ Categorize (Tags) `people.categorize` — pimcmd.c ID_PPL_CATEGORIZE: pw_categories into the contact's CATEGORIES. tests/pimuitest.c contacts.
 - ➖ Follow Up (Tags) `people.followUp` — MailCraft leaves it out too: contacts are read-only from the server (Contacts.Read), so the flag would stay on this computer
 - ➖ Private (Tags) `people.private` — MailCraft leaves it out too: contacts are read-only from the server (Contacts.Read), so the mark would stay on this computer
-- ⬜ Search People (Find) `people.search` — core ready: dn_people_search; needs the interface
+- ✅ Search People (Find) `people.search` — pimcmd.c ID_PPL_SEARCH/ID_SEARCHPEOPLE: the words asked for filter the People view (MUIA_Pim_Filter, pim_contacts); tests/pimuitest.c contacts.
 
-### Tasks (19: ✅ 0 · 🟨 1 · ⬜ 16 · ➖ 2)
+### Tasks (19: ✅ 17 · 🟨 0 · ⬜ 0 · ➖ 2)
 
-- ⬜ New Task (New) `tasks.new` — core ready: dn_task_new; needs the interface
-- ⬜ Delete (Delete) `tasks.delete` — core ready: dn_cal_delete; needs the interface
-- ⬜ Mark Complete (Manage Task) `tasks.complete` — core ready: dn_task_complete + dn_task_sync_message; needs the interface
-- ⬜ Remove from List (Manage Task) `tasks.delete` — core ready: dn_cal_delete; needs the interface
-- ⬜ Edit Task (Manage Task) `tasks.edit` — core ready: dn_cal_changed; needs the interface
+- ✅ New Task (New) `tasks.new` — pimcmd.c ID_NEWTASK: the task window (pimwin.c pw_task: subject, start and due dates, status, % complete, priority, reminder, recurrence, categories, notes) and pim_task_save; tests/pimuitest.c tasks. Tried in FS-UAE (AROS, Zune).
+- ✅ Delete (Delete) `tasks.delete` — pimcmd.c ID_TASK_DELETE: pim_task_delete (a flagged message's flag cleared). tests/pimuitest.c tasks.
+- ✅ Mark Complete (Manage Task) `tasks.complete` — pimcmd.c ID_TASK_COMPLETE and the box in the view: pim_task_done (a recurring one moves to its next date; the message's flag completed). tests/pimuitest.c tasks. Tried in FS-UAE (AROS, Zune).
+- ✅ Remove from List (Manage Task) `tasks.delete` — pimcmd.c ID_TASK_REMOVE: the task gone, its message's flag cleared.
+- ✅ Edit Task (Manage Task) `tasks.edit` — pimcmd.c ID_TASK_EDIT (a double click): pw_task, pim_task_save. tests/pimuitest.c tasks. Tried in FS-UAE (AROS, Zune).
 - ➖ Assign Task (Manage Task) `tasks.assign` — MailCraft has not built it either
-- ⬜ Send Status Report (Manage Task) `tasks.statusReport` — core ready: dn_task_status_report; needs the interface
-- ⬜ Recurrence (Manage Task) `tasks.recurrence` — core ready: dn_item_set_rrule; dn_task_complete moves a recurring to-do on (MailCraft has not built it); needs the interface
-- ⬜ Today (Follow Up) `tasks.edit` — core ready: dn_task_follow_up(DN_FOLLOW_TODAY); needs the interface
-- ⬜ Tomorrow (Follow Up) `tasks.edit` — core ready: dn_task_follow_up(DN_FOLLOW_TOMORROW); needs the interface
-- ⬜ This Week (Follow Up) `tasks.edit` — core ready: dn_task_follow_up(DN_FOLLOW_THIS_WEEK); needs the interface
-- ⬜ Next Week (Follow Up) `tasks.edit` — core ready: dn_task_follow_up(DN_FOLLOW_NEXT_WEEK); needs the interface
-- ⬜ No Date (Follow Up) `tasks.edit` — core ready: dn_task_follow_up(DN_FOLLOW_NO_DATE); needs the interface
-- ⬜ Custom (Follow Up) `tasks.edit` — core ready: dn_task_follow_up(DN_FOLLOW_CUSTOM); needs the interface
-- 🟨 Filter Tasks (Current View) `view.taskFilter` — amiga/pimmui.c Tasks view and its filter (fed by pim_tasks)
-- ⬜ Categorize (Tags) `tasks.categorize` — core ready: dn_item_add_cat; needs the interface
+- ✅ Send Status Report (Manage Task) `tasks.statusReport` — pimcmd.c ID_TASK_REPORT: pim_task_report (subject, dates, status, % complete, priority, notes in the user's language) in a new message. tests/pimuitest.c tasks.
+- ✅ Recurrence (Manage Task) `tasks.recurrence` — pimcmd.c ID_TASK_RECUR and the task window: pw_recurrence; completing moves it on. tests/pimuitest.c tasks.
+- ✅ Today (Follow Up) `tasks.edit` — pimcmd.c ID_TASK_TODAY: pim_task_follow(DN_FOLLOW_TODAY). tests/pimuitest.c tasks.
+- ✅ Tomorrow (Follow Up) `tasks.edit` — pimcmd.c ID_TASK_TOMORROW: pim_task_follow. tests/pimuitest.c tasks.
+- ✅ This Week (Follow Up) `tasks.edit` — pimcmd.c ID_TASK_THISWEEK: pim_task_follow.
+- ✅ Next Week (Follow Up) `tasks.edit` — pimcmd.c ID_TASK_NEXTWEEK: pim_task_follow.
+- ✅ No Date (Follow Up) `tasks.edit` — pimcmd.c ID_TASK_NODATE: pim_task_follow. tests/pimuitest.c tasks.
+- ✅ Custom (Follow Up) `tasks.edit` — pimcmd.c ID_TASK_CUSTOM: a day asked, pim_task_follow(DN_FOLLOW_CUSTOM). tests/pimuitest.c tasks.
+- ✅ Filter Tasks (Current View) `view.taskFilter` — amiga/pimmui.c Tasks: Active, All, Completed, Due Today, Overdue, in Outlook's groups (Overdue, Today, Tomorrow, This Week ...), due dates, importance, recurring and message marks. Tried in FS-UAE (AROS, Zune).
+- ✅ Categorize (Tags) `tasks.categorize` — pimcmd.c ID_TASK_CATEGORIZE: pw_categories. tests/pimuitest.c tasks.
 - ➖ Private (Tags) `tasks.private` — MailCraft leaves it out too: Microsoft To Do has no private tasks
-- ⬜ High Importance (Tags) `tasks.edit` — core ready: dn_item_set_importance(DN_IMP_HIGH); needs the interface
-- ⬜ Low Importance (Tags) `tasks.edit` — core ready: dn_item_set_importance(DN_IMP_LOW); needs the interface
+- ✅ High Importance (Tags) `tasks.edit` — pimcmd.c ID_TASK_HIGH (a toggle): pim_task_save. tests/pimuitest.c tasks.
+- ✅ Low Importance (Tags) `tasks.edit` — pimcmd.c ID_TASK_LOW (a toggle): pim_task_save.
 
 ### Help (5: ✅ 1 · 🟨 1 · ⬜ 0 · ➖ 3)
 
@@ -526,7 +526,7 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 - ✅ **iCalendar (.ics) in and out** — core/ical.c `dn_ical_read`/`dn_ical_write`: VEVENT, VTODO, VJOURNAL, VFREEBUSY, VALARM, VTIMEZONE (read into zones, written for the zones used), attendees and organizer, categories, classes, Outlook's busy status; unknown properties and components kept and written back; folded at 75 octets; hostile input bounded and fuzzed (tests/fuzzpim.c). tests/test_ical.c; tests/check_pim.py checks both ways against Python's icalendar.
 - ✅ **Recurrence** — core/recur.c: every RRULE part (BYDAY with ordinals, BYMONTHDAY, BYYEARDAY, BYWEEKNO, BYSETPOS, COUNT/UNTIL, WKST, SECONDLY to YEARLY), RDATE, EXDATE, RECURRENCE-ID exceptions (moved, cancelled), all-day and floating times; 77 rules checked against python-dateutil (tests/recur_cases.h, tools/mkrecur.py), series in zones across their changes in tests/check_pim.py. tests/test_recur.c, tests/test_calendar.c `cal_instances`.
 - ✅ **Time zones** — core/tzdata.c (tools/mktz.py from zoneinfo: every IANA zone and link with its current rules, and Windows' zone names as Outlook writes them), skipped and repeated hours as RFC 5545 has them; zones a file defines interned (`dn_zone_intern`). tests `recur_zones` (zoneinfo's offsets), `ical_zones`. Only the rules in force now: a time years before a zone last changed its rules may be an hour out unless its file brings a VTIMEZONE.
-- 🟨 **Calendar views** — core/calendar.c: `dn_cal_instances` (several calendars overlaid), `dn_view_days`/`dn_view_step` (day, work week, week, month; Back, Forward), `dn_layout_days` (overlapping events side by side, the all-day band, events past midnight) and `dn_layout_month` (bars across days and weeks, lanes, "n more"); reminders (`dn_cal_reminders`, dismiss, snooze); this occurrence or the series (`dn_cal_change_occurrence`, `dn_cal_delete_occurrence`, `dn_cal_split`). tests/test_calendar.c. Missing: the drawing (phase 3).
+- ✅ **Calendar views** — core/calendar.c: `dn_cal_instances` (several calendars overlaid), `dn_view_days`/`dn_view_step` (day, work week, week, month; Back, Forward), `dn_layout_days` (overlapping events side by side, the all-day band, events past midnight) and `dn_layout_month` (bars across days and weeks, lanes, "n more"); reminders (`dn_cal_reminders`, dismiss, snooze); this occurrence or the series (`dn_cal_change_occurrence`, `dn_cal_delete_occurrence`, `dn_cal_split`). tests/test_calendar.c. Drawn by amiga/pimmui.c with amiga/calview.c (round 3; tests/pimuitest.c).
 - ✅ **Calendars in the store** — one .ics file per calendar, task list, notes and journal with `[calendar N]` sections (CLAUDE.md says why); import (by UID and SEQUENCE), export of a date range, a file opened as a read-only calendar, move and copy. tests `cal_store`, `cal_occurrences_and_files`.
 - ✅ **Free/busy and Find a Time** — `dn_cal_freebusy` (merged, out of office over busy over tentative, declined meetings left out), VFREEBUSY both ways, `dn_find_times` for several people on workdays. tests `cal_freebusy_reminders_search`.
 - ✅ **Meeting invitations and replies** — core/itip.c: the calendar a message carries (text/calendar or an .ics attachment), Accept, Tentative, Decline and Propose New Time (COUNTER) as a reply built through compose (DnCompose.calendar, a text/calendar alternative), invitations and cancellations as the organizer, REQUEST/REPLY/CANCEL applied to the calendar. tests/test_itip.c.
