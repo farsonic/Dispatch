@@ -470,7 +470,7 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 - ⬜ **TNEF (winmail.dat)** — Outlook's rich attachments; MailCraft reads them inside .pst only.
 - ⬜ **S/MIME and OpenPGP signatures checked** — MailCraft checks both (crates/smime, crates/openpgp); Dispatch only marks signed mail (MF_SIGNED).
 - ➖ **Opening encrypted mail, signing and encrypting** — MailCraft hasn't built it either (#30).
-- ✅ **Fuzzed** — tests/fuzz.c runs every reader above on mutated messages under ASan/UBSan with a 2-second work bound per input (30,000 inputs in phase 1: nothing found).
+- ✅ **Fuzzed** — tests/fuzz.c runs every reader above on mutated messages under ASan/UBSan with a 2-second work bound per input (13,000 inputs in phase 1, seeds 1 and 101: nothing found).
 
 ### 2.2 The mailbox on disk
 
@@ -534,7 +534,7 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 ### 2.7 The interface
 
 - ⬜ **Outlook's layout** — the rail (Mail, Calendar, People, Tasks), folder pane with favourites, message list (one line or two, grouped), reading pane (right, bottom, off), ribbon (one row or three) with menus alongside it, all within 640x480. amiga/main.c is a stub window with the rail's buttons and menus.
-- 🟨 **Interface languages** — English, German, French, Spanish and Italian through lang/strings.txt (14 strings so far); MailCraft has eleven.
+- 🟨 **Interface languages** — English, German, French, Spanish and Italian through lang/strings.txt (16 strings so far); MailCraft has eleven.
 - ⬜ **Themes, density, dark mode** — on the Amiga, MUI's own settings and the screen's palette.
 - ⬜ **Undo and redo for everything** — MailCraft's engine.
 - ⬜ **A message in a window of its own, several composers at once** — MUI windows.

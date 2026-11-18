@@ -44,7 +44,7 @@ and 32-bit):
   STARTTLS, implemented on the host with POSIX sockets and OpenSSL (for the tests) and, next, on the
   Amiga with bsdsocket.library and AmiSSL; plus a scripted fake server for protocol tests.
 
-The tests: 701 checks of the core (also built 32-bit, as the Amiga is), 27 of the network layer
+The tests: 703 checks of the core (also built 32-bit, as the Amiga is), 27 of the network layer
 against a local TLS server, and a fuzzer over every reader of mail.
 
 **Next:** IMAP, SMTP and POP3 over that layer; the calendar (iCalendar), contacts (vCard) and tasks;

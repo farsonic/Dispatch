@@ -28,11 +28,11 @@ test; CI runs them and they must stay green):
 
     sh tools/test.sh            # TMP=<dir> to build somewhere other than /tmp; FUZZ=<n> fuzzes n inputs
 
-It builds the core tests with ASan/UBSan and runs them (expected: `698 tests, 0 failed` or more), the
+It builds the core tests with ASan/UBSan and runs them (expected: `703 tests, 0 failed` or more), the
 same built `-m32` (the Amiga has 32-bit `long` and pointers; skipped where the compiler can't),
 `nettest` (`27 tests, 0 failed`), 1000 fuzzed inputs, then `mklang.py --check` and `langcheck.py`
 (0 missing). `coretest <group>` runs one group (`util`, `charset`, `header`, `mime`, `html`, `store`,
-`mbox`, `compose`, `find`, `net`). On the shared build machine run heavy suites under
+`mbox`, `compose`, `find`, `net`, `oom`). On the shared build machine run heavy suites under
 `flock /tmp/claude-0/easel-test.lock` and build in `/tmp/claude-0/dispatch`.
 
 Amiga binary: `./build.sh` (`./build.sh fast` skips the tests): vbcc compiles `amiga/*.c` and `core/*.c`
@@ -171,8 +171,8 @@ compose window. Every string through `tr()`.
 
 ## Where work stands
 
-**Phase 1 (2026-11-18), the foundation, is done**: the mail core above with native tests (698 core
-checks, 27 network checks, 1000 fuzzed inputs per test run; 30,000 fuzzed while building it, nothing
+**Phase 1 (2026-11-18), the foundation, is done**: the mail core above with native tests (703 core
+checks, 27 network checks, 1000 fuzzed inputs per test run; 13,000 fuzzed while building it, nothing
 found), the stub front end that links with vbcc and opens the store, five interface languages, the gap
 document (`docs/mailcraft-gap.md`: 333 commands, all ⬜ or ➖ until the interface exists; 76 features
 beyond the ribbon, 31 ✅). Nothing has been tried on an Amiga or in an emulator yet: the first check
