@@ -38,6 +38,8 @@
 #include "../core/pop3.h"
 #include "../core/http.h"
 #include "../core/autoconf.h"
+#include "../core/xml.h"
+#include "../core/dav.h"
 
 static const char *const seeds[] = {
   "From: =?UTF-8?Q?Ada_Lovel=C3=A1ce?= <ada@example.org>\r\nTo: \"Smith, John\" <john@example.com>, bob@example.net (Bob),\r\n"
@@ -78,6 +80,14 @@ static const char *const seeds[] = {
   "<clientConfig><emailProvider><displayName>X &amp; &#xe9;</displayName><incomingServer type=\"imap\"><hostname>imap.%EMAILDOMAIN%</hostname>"
   "<port>993</port><socketType>SSL</socketType><username>%EMAILLOCALPART%</username></incomingServer><outgoingServer type=\"smtp\">"
   "<hostname><![CDATA[smtp.example.org]]></hostname><port>587</port><socketType>STARTTLS</socketType></outgoingServer></emailProvider></clientConfig>"
+  "<d:multistatus xmlns:d=\"DAV:\" xmlns:c=\"urn:ietf:params:xml:ns:caldav\"><d:response><d:href>/c/h/</d:href><d:propstat><d:prop>"
+  "<d:resourcetype><d:collection/><c:calendar/></d:resourcetype><d:current-user-principal><d:href>/p/</d:href></d:current-user-principal>"
+  "<c:calendar-home-set><d:href>/c/</d:href></c:calendar-home-set><d:sync-token>t</d:sync-token><d:getetag>\"e\"</d:getetag>"
+  "<c:calendar-data><![CDATA[BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:u\r\nDTSTART:20261201T100000Z\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n]]></c:calendar-data>"
+  "</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response><d:response><d:href>/c/h/x.ics</d:href><d:status>HTTP/1.1 404 x</d:status></d:response>"
+  "<d:sync-token>t2</d:sync-token></d:multistatus>",
+  "HTTP/1.1 207 Multi-Status\r\nContent-Type: application/xml\r\nTransfer-Encoding: chunked\r\nETag: \"x\"\r\n\r\n10\r\n<d:multistatus x\r\n"
+  "11\r\nmlns:d=\"DAV:\"/>\r\n\r\n0\r\n\r\nHTTP/1.1 401 No\r\nWWW-Authenticate: Basic realm=x\r\nContent-Length: 0\r\n\r\n",
 };
 static const char *const tokens[] = {
   "\r\n", "\n", "--", "--outer", "--alt--", "=?", "?=", "=?utf-8?b?", "=?utf-8?q?", "boundary=", "charset=", "name*0*=",
@@ -228,6 +238,49 @@ static void sessions(const char *d, size_t n)
   }
 }
 
+/* CalDAV/CardDAV: a whole sync against hostile answers, once as the bytes of a connection
+   (the HTTP reader), once as the body of every answer (the engine) */
+static const char *dav_body; static size_t dav_n; static int dav_calls;
+static int dav_fake(void *ctx, const DnDavReq *rq, DnDavResp *rs)
+{
+  rs->status = (dav_calls++ % 5) == 4 ? 301 : 207;
+  if (rs->status == 301) strcpy(rs->location, "/elsewhere/");
+  rs->basic = 1;
+  return dn_buf_add(&rs->body, dav_body, dav_n);
+}
+static void dav_session(const char *d, size_t n)
+{
+  DnAccount *a;
+  DnCalSet cals;
+  DnPeople ppl;
+  DnAuth au;
+  int pass, i, r;
+  if (!fz_store) return;
+  while (fz_store->nacc) dn_account_remove(fz_store, fz_store->acc[0]->id);
+  memset(&au, 0, sizeof au);
+  au.pass = "pw";
+  if (!(a = dn_account_add(fz_store, DN_ACC_IMAP, "D", "d@example.com"))) return;
+  dn_kv_set(&a->kv, "dav.url", "dav.example.com");
+  dn_kv_set(&a->kv, "dav.shared", "/c/s/\n../x/");
+  if (dn_cals_open(fz_store, &cals)) return;
+  if (dn_people_open(fz_store, &ppl)) { dn_cals_close(&cals); return; }
+  for (pass = 0; pass < 2; pass++) {
+    DnDav *dv;
+    DnDavOpts o;
+    memset(&o, 0, sizeof o);
+    if (pass) { o.fake = dav_fake; dav_body = d; dav_n = n; dav_calls = 0; }
+    blob_d = d; blob_n = n;
+    if (dn_dav_new(fz_store, a->id, &cals, &ppl, &blob_net, &au, &o, &dv)) continue;
+    for (i = 0; i < 20000 && (r = dn_dav_step(dv, 0)) == DN_EAGAIN; i++) ;
+    dn_dav_free(dv);
+  }
+  dn_dav_forget(fz_store, a->id);
+  while (cals.ncal) dn_cal_remove(&cals, cals.cal[0]->id);
+  while (ppl.nbook) dn_book_remove(&ppl, ppl.book[0]->id);
+  dn_cals_close(&cals);
+  dn_people_close(&ppl);
+}
+
 /* what servers say, parsed on its own */
 static void server_text(const char *d, size_t n)
 {
@@ -361,6 +414,16 @@ static void exercise(const char *d, size_t n)
   dn_free(nt);
   server_text(d, n);
   sessions(d, n);
+  dav_session(d, n);
+  {
+    DnDavProps *pp;
+    int np;
+    DnUrl u, v;
+    if (dn_dav_multistatus(d, n, &pp, &np, NULL, 0) == DN_OK) dn_dav_props_free(pp, np);
+    char *z = dn_strndup(d, n);
+    if (z && dn_url_parse(z, &u) == DN_OK) dn_url_resolve(&u, z, &v);
+    dn_free(z);
+  }
 }
 
 static void keep(const char *name, const char *d, size_t n, int say)

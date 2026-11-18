@@ -8,6 +8,8 @@
 #   3b. the protocols end to end (phase 2a): tests/e2e.c (IMAP, SMTP, POP3 and account setup on
 #      host/net_posix.c) against the Python servers of tests/servers/ (asyncio + ssl, strict about
 #      the protocols), with a key, certificate and password made at test time;
+#   3c. CalDAV/CardDAV end to end (round 4): tests/dave2e.c against tests/servers/davserver.py
+#      (run_dav.py), with a certificate and password made at test time;
 #   4. a short fuzz of the header, MIME, HTML, charset, mbox and search parsers (1000 inputs,
 #      a few seconds; FUZZ=<inputs> for more), and of the iCalendar, vCard and iTIP readers
 #      (tests/fuzzpim.c);
@@ -18,6 +20,9 @@
 #   6. the interface strings: every one translated, amiga/lang_table.h made from lang/strings.txt.
 # TMP=<dir> to build somewhere other than /tmp.
 set -e
+# the results go through tail below: pipefail (bash) so a failing test still fails the run
+if [ -z "$BASH_VERSION" ] && command -v bash >/dev/null 2>&1; then exec bash "$0" "$@"; fi
+if [ -n "$BASH_VERSION" ]; then set -o pipefail; fi
 cd "$(dirname "$0")/.."
 T=${TMP:-/tmp}
 mkdir -p "$T"
@@ -43,7 +48,11 @@ fi
 if [ -f tests/e2e.c ] && [ -f /usr/include/openssl/ssl.h ] && command -v openssl >/dev/null 2>&1 && python3 -c "import ssl, asyncio" 2>/dev/null; then
   cc $FLAGS $CORE host/net_posix.c tests/e2e.c -o "$T/dispatch_e2e" -lssl -lcrypto
   python3 tests/servers/run_e2e.py "$T/dispatch_e2e" "$T" > "$T/dispatch_e2e.log" 2>&1 || { cat "$T/dispatch_e2e.log"; exit 1; }
-  grep "^e2e" "$T/dispatch_e2e.log" | tail -3
+  { grep "^e2e" "$T/dispatch_e2e.log" || true; } | tail -3
+  # (round 4) CalDAV and CardDAV end to end: tests/dave2e.c against tests/servers/davserver.py
+  cc $FLAGS $CORE host/net_posix.c tests/dave2e.c -o "$T/dispatch_dave2e" -lssl -lcrypto
+  python3 tests/servers/run_dav.py "$T/dispatch_dave2e" "$T" > "$T/dispatch_dave2e.log" 2>&1 || { cat "$T/dispatch_dave2e.log"; exit 1; }
+  { grep "^dav" "$T/dispatch_dave2e.log" || true; } | tail -2
 else
   echo "e2e: skipped (no OpenSSL headers, openssl command or Python ssl)"
 fi

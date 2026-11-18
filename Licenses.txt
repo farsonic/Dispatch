@@ -27,6 +27,11 @@ docs/mailcraft-gap.md) and ports, rewritten in C, the logic of:
     task.rs and note.rs, crates/engine's calendar, tasks and notes commands): what an event, a
     contact, a to-do, a note and a journal entry hold, a to-do standing for a flagged message,
     reading a zone a file defines from its latest observances, keeping what isn't modelled.
+  - (round 4) CalDAV and CardDAV (crates/dav: xml.rs, href.rs, discovery.rs) in core/xml.c and
+    core/dav.c: the XML reader's budgets and refusals (no DTD, no entities of its own, undefined
+    prefixes and extra roots failing the whole answer), failed propstats saying nothing, addresses
+    resolved and held to their origin, where the password may go (only in answer to a host's own
+    401 offering Basic, only to the owner's hosts, never to Microsoft's or Google's).
 No MailCraft source code is copied verbatim. Its licence (MIT) asks that its notice be kept with
 copies or substantial portions; for the parts above:
 
