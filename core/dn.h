@@ -16,6 +16,7 @@ typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;   /* int is 32 bits with vbcc (m68k) and on the hosts tests run on */
 typedef signed int     s32;
+typedef signed short   s16;
 
 /* a point in time: seconds since 1970-01-01 00:00 UTC, unsigned (good to 2106); 0 = not known */
 typedef u32 DnTime;

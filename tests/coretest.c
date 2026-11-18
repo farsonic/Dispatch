@@ -13,6 +13,7 @@
 #include "../core/header.h"
 #include "../core/flowed.h"
 #include "../core/mime.h"
+#include "../core/html.h"
 
 int t_run, t_fail;
 const char *t_name = "";
@@ -31,6 +32,20 @@ const char *t_path(const char *name)
   static char p[600];
   snprintf(p, sizeof p, "%s/%s", t_tmpdir(), name);
   return p;
+}
+void t_show(const char *label, const char *s)
+{
+  printf("   %s \"", label);
+  if (!s) { printf("(null)\"\n"); return; }
+  for (; *s; s++) {
+    unsigned char c = (unsigned char)*s;
+    if (c == '\n') printf("\\n");
+    else if (c == '\t') printf("\\t");
+    else if (c == '\r') printf("\\r");
+    else if (c < 32 || c >= 127) printf("\\%03o", c);
+    else putchar(c);
+  }
+  printf("\"\n");
 }
 char *t_slurp(const char *path, size_t *n)
 {
@@ -53,6 +68,7 @@ char *t_slurp(const char *path, size_t *n)
 #include "test_charset.c"
 #include "test_header.c"
 #include "test_mime.c"
+#include "test_html.c"
 
 int main(int argc, char **argv)
 {
@@ -65,6 +81,7 @@ int main(int argc, char **argv)
   GROUP("charset", charset_tests);
   GROUP("header", header_tests);
   GROUP("mime", mime_tests);
+  GROUP("html", html_tests);
 #undef GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);
   return t_fail ? 1 : 0;

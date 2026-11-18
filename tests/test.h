@@ -9,8 +9,10 @@ extern int t_run, t_fail;
 extern const char *t_name;
 
 #define CHECK(cond) do { t_run++; if (!(cond)) { t_fail++; printf("FAIL %s (%s:%d): %s\n", t_name, __FILE__, __LINE__, #cond); } } while (0)
+void t_show(const char *label, const char *s);   /* s with control characters escaped */
 #define CHECK_STR(got, want) do { const char *g_ = (got), *w_ = (want); t_run++; \
-    if (!g_ || strcmp(g_, w_)) { t_fail++; printf("FAIL %s (%s:%d): %s\n   got  \"%s\"\n   want \"%s\"\n", t_name, __FILE__, __LINE__, #got, g_ ? g_ : "(null)", w_); } } while (0)
+    if (!g_ || strcmp(g_, w_)) { t_fail++; printf("FAIL %s (%s:%d): %s\n", t_name, __FILE__, __LINE__, #got); \
+      t_show("got ", g_); t_show("want", w_); } } while (0)
 #define CHECK_INT(got, want) do { long g_ = (long)(got), w_ = (long)(want); t_run++; \
     if (g_ != w_) { t_fail++; printf("FAIL %s (%s:%d): %s = %ld, want %ld\n", t_name, __FILE__, __LINE__, #got, g_, w_); } } while (0)
 #define TEST(name) static void name(void)
