@@ -50,6 +50,23 @@ TEST(itip_flow)
   dn_buf_init(&out);
   CHECK_INT(dn_compose_build(&c, 0, &out), DN_OK);
   CHECK(strstr(out.p, "Content-Type: text/calendar; charset=UTF-8; method=REPLY") != NULL);
+  /* sent the way any message is: through the Outbox */
+  {
+    DnAccount *acc = dn_account_add(s, DN_ACC_LOCAL, "Bob", "bob@example.com");
+    u32 oid;
+    DnFolder *ob = acc ? dn_folder_of_kind(s, acc->id, FK_OUTBOX) : NULL;
+    DnBuf raw;
+    DnInvite q;
+    const char *ada1 = "ada@example.org";
+    CHECK(ob != NULL);
+    CHECK_INT(dn_itip_send(s, acc->id, &c, &oid), DN_OK);
+    dn_buf_init(&raw);
+    CHECK_INT(dn_msg_read(s, ob, oid, &raw), DN_OK);
+    CHECK_INT(dn_invite_read(raw.p, raw.n, &ada1, 1, &q), DN_OK);
+    CHECK(q.method == DN_ITIP_REPLY && q.ev && q.ev->natt == 1);
+    dn_invite_free(&q);
+    dn_buf_free(&raw);
+  }
   {
     DnInvite rep;
     const char *ada[1];

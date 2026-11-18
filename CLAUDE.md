@@ -13,11 +13,11 @@ included). This file is for anyone, person or agent, picking the work up. Read i
 
 | Path | What |
 |---|---|
-| `core/` | Portable C99, no AmigaOS calls; built and tested natively. `dn.h` (types, errors, buffers, allocation with a failure hook, UTF-8, hashing), `charset.c` (+ `cstables.c` made by `tools/mkcharsets.py`), `transfer.c` (base64, QP, Q, uuencode), `datetime.c`, `header.c` (fields, encoded words, addresses, ids, RFC 2231 parameters), `flowed.c`, `mime.c`, `html.c` (hostile HTML to blocks and runs), `summary.c` (a message's list entry), `model.h`/`model.c` (accounts, folders, messages, settings), `store.c` (the store on disk), `mbox.c` (.mbox/.eml), `compose.c` (messages out, replies, forwards), `search.c`, `thread.c` (conversations, sorting, groups), `rules.c`, `net.h`/`net.c` (the connection interface and its helpers), `net_mem.c` (a scripted fake server). |
+| `core/` | Portable C99, no AmigaOS calls; built and tested natively. `dn.h` (types, errors, buffers, allocation with a failure hook, UTF-8, hashing), `charset.c` (+ `cstables.c` made by `tools/mkcharsets.py`), `transfer.c` (base64, QP, Q, uuencode), `datetime.c`, `header.c` (fields, encoded words, addresses, ids, RFC 2231 parameters), `flowed.c`, `mime.c`, `html.c` (hostile HTML to blocks and runs), `summary.c` (a message's list entry), `model.h`/`model.c` (accounts, folders, messages, settings), `store.c` (the store on disk), `mbox.c` (.mbox/.eml), `compose.c` (messages out, replies, forwards), `search.c`, `thread.c` (conversations, sorting, groups), `rules.c`, `net.h`/`net.c` (the connection interface and its helpers), `net_mem.c` (a scripted fake server); phase 2a: `pt.h` (protothreads: how the protocols are written), `imapresp.c` (IMAP responses read and parsed), `imap.c` (the IMAP client and folder sync, the journal), `smtp.c` (SMTP and the Outbox), `pop3.c`, `auth.c` (server settings, SASL, MD5/APOP), `http.c` (one HTTPS GET), `autoconf.c` (account setup). |
 | `host/` | Native-only code: `net_posix.c` (core/net.h on POSIX sockets and OpenSSL) for the tests and host tools. Never built for the Amiga. |
-| `amiga/` | The MUI front end: `main.c` (for now a stub window with the rail and menus that opens the store in PROGDIR:Mail), `lang.c`/`lang.h`/`lang_table.h` (interface strings, the table generated), `net_amiga.c` (core/net.h on bsdsocket.library and AmiSSL: a stub until phase 2). |
+| `amiga/` | The MUI front end: `main.c` (for now a stub window with the rail and menus that opens the store in PROGDIR:Mail), `lang.c`/`lang.h`/`lang_table.h` (interface strings, the table generated), `net_amiga.c` (core/net.h on bsdsocket.library) with `tls_amissl.c` (TLS through AmiSSL 5; a stub without the SDK). |
 | `lang/` | `strings.txt`: every interface string with German, French, Spanish and Italian (Outlook's terms in each); `ignore.txt`: literals that aren't words. `tools/mklang.py` makes `amiga/lang_table.h`, `tools/langcheck.py` checks the source (both run by `tools/test.sh`). |
-| `tests/` | `coretest.c` (includes every `test_*.c`: util, charset, header, mime, html, store, mbox, compose, find, net), `nettest.c` (host/net_posix.c against a local TLS server), `fuzz.c` (the parsers' fuzzer), `cs_samples.h` (character set samples made with Python's codecs). |
+| `tests/` | `coretest.c` (includes every `test_*.c`: util, charset, header, mime, html, store, mbox, compose, find, net, imap, send (SMTP, POP3), setup (autoconfig, HTTP, SASL)), `nettest.c` (host/net_posix.c against a local TLS server), `e2e.c` with `servers/` (`mailserver.py`: strict IMAP, SMTP and POP3 servers in Python; `run_e2e.py` runs e2e.c against them and checks what they were told), `fuzz.c` (the parsers' fuzzer, and whole protocol sessions against hostile servers), `cs_samples.h` (character set samples made with Python's codecs). |
 | `tools/` | `test.sh` (native tests, what CI runs), `mklang.py`, `langcheck.py`, `mkcharsets.py`, `gapcount.py`, `vbcc-aos68k-fpu` (the vbcc config for the 68040+FPU build). |
 | `docs/` | `mailcraft-gap.md`: every MailCraft ribbon/menu command (its catalogue at `9a7786e`) and major feature with Dispatch's status and evidence. |
 
@@ -28,14 +28,16 @@ test; CI runs them and they must stay green):
 
     sh tools/test.sh            # TMP=<dir> to build somewhere other than /tmp; FUZZ=<n> fuzzes n inputs
 
-It builds the core tests with ASan/UBSan and runs them (expected: `703 tests, 0 failed` or more), the
+It builds the core tests with ASan/UBSan and runs them (expected: `1583 tests, 0 failed` or more), the
 same built `-m32` (the Amiga has 32-bit `long` and pointers; skipped where the compiler can't),
-`nettest` (`27 tests, 0 failed`), 1000 fuzzed inputs, then `mklang.py --check` and `langcheck.py`
+`nettest` (`27 tests, 0 failed`), the end-to-end test (`e2e servers: 42 checks, 0 failed`, after two runs of
+`e2e: 51 checks, 0 failed`; needs Python's ssl), 1000 fuzzed inputs, then `mklang.py --check` and `langcheck.py`
 (0 missing). `coretest <group>` runs one group (`util`, `charset`, `header`, `mime`, `html`, `store`,
-`mbox`, `compose`, `find`, `net`, `oom`, and for calendar and contacts `recur`, `ical`, `calendar`,
-`itip`, `contacts`, `tasks`, `pimoom`). `tests/fuzzpim.c` fuzzes the iCalendar/vCard/iTIP readers;
+`mbox`, `compose`, `find`, `net`, `imap`, `send`, `setup`, `oom`, and for calendar and contacts `recur`, `ical`,
+`calendar`, `itip`, `contacts`, `tasks`, `pimoom`). `tests/fuzzpim.c` fuzzes the iCalendar/vCard/iTIP readers;
 `tests/check_pim.py` (through `tests/pimtool.c`) checks against Python's zoneinfo, dateutil,
-icalendar and vobject, skipping what isn't installed (`PIM_PYTHON=<python>` for a venv that has them). On the shared build machine run heavy suites under
+icalendar and vobject, skipping what isn't installed (`PIM_PYTHON=<python>` for a venv that has
+them). On the shared build machine run heavy suites under
 `flock /tmp/claude-0/easel-test.lock` and build in `/tmp/claude-0/dispatch`.
 
 Amiga binary: `./build.sh` (`./build.sh fast` skips the tests): vbcc compiles `amiga/*.c` and `core/*.c`
@@ -48,8 +50,20 @@ into `Dispatch` (330 KB with the character set tables). It needs, at these defau
 - **NDK 3.2** C headers in `/opt/amiga/ndk/Include_H` (Aminet `dev/misc/NDK3.2.lha`).
 - **MUI 3.8 developer headers** in `/opt/amiga/mui/include` (Aminet `dev/mui/mui38dev.lha`, its
   `C/Include`; not in this repository because it may only be redistributed whole).
-- **AmiSSL SDK** (phase 2, for TLS on the Amiga): a copy is in
-  `/home/user/farsonic/voyage/third_party/amissl-sdk`; build `amiga/net_amiga.c` with `-DDN_AMISSL`.
+- **AmiSSL SDK** (AmiSSL 5, for TLS on the Amiga; not in this repository): `AMISSL_SDK` points at its
+  `Developer` drawer (default `/home/user/farsonic/voyage/third_party/amissl-sdk/AmiSSL/Developer`);
+  build.sh compiles `amiga/tls_amissl.c` against it with `-DDN_AMISSL -O3` and without `-fpu` (its
+  inline calls pass doubles in d0/d1). Without it Dispatch builds but reaches no server. The NDK's
+  `SANA+RoadshowTCP-IP/netinclude` (`NETINC`) gives the socket headers.
+
+The core tests also build with vbcc for the 68040 (`-DT_AMIGA`: files in T:, no shell) and run under
+vamos (amitools): `vc +tools/vbcc-aos68k-fpu -c99 -O2 -cpu=68040 -fpu=68040 -dontwarn=175 -DT_AMIGA
+-I. -I$NDK core/*.c tests/coretest.c -o coretest -lm040`, then `vamos -C 68040 -m 8000 -s 256 -V
+work:<dir> -a T:work:t --cwd work: coretest setup` (make `t/dispatch_test/<store>` drawers first).
+The `setup` group passes there; the groups that use the store (store, imap, send) crash vamos with a
+bad current-directory lock after some file calls (also at `-O0`, also phase 1's `store`): vamos or a
+real fault, to be found out on an emulator. vbcc says "this code is weird" (warning 175) about the
+protothreads' case labels inside loops; it is legal C, but check the protocols on a real 68040.
 
 Release packages are `.lha`, not committed (attach them to GitHub releases). Before one ships, search
 it for certificate or key material (`BEGIN CERTIFICATE`, `PRIVATE KEY`, `*.crt`, `*.pem`, `*.key`) and
@@ -123,8 +137,13 @@ are, so later versions' settings survive older ones. Keys in use or reserved:
 | `sync.days` `sync.minutes` | account | how far back mail is kept whole; how often to check |
 | `signature.new` `signature.reply` | account | ids of `[signature N]` sections |
 | `server.name` `imap.uidvalidity` `imap.uidnext` `imap.modseq` | folder | the folder's name on the server (modified UTF-7: `dn_mutf7_*`) and its sync state |
+| `imap.lastuid` `imap.pending` | folder | the highest UID taken or passed over; the journal of changes made here not yet on the server (`F uid set clear`, `D uid`, `M uid folder newid`, `C ...`, `A id`) |
+| `imap.whole` `imap.subscribed` `imap.delim` `imap.pending` | account | messages up to this size come whole (65536); only subscribed folders; the server's hierarchy delimiter; folder renames/deletions to send (`R id oldname`, `X name`) |
+| `pop3.auth` `pop3.days` `pop3.whole` | account | `apop`/`user`/`plain`; with leave, delete from the server after N days; bigger messages come as headers only |
+| `auth.oauth` | account | the provider wants OAuth 2.0 (XOAUTH2: the token is the caller's) |
 
-Passwords are never written to store.txt. Messages whose body is still on the server carry
+Passwords are never written to store.txt; the protocols take them per session in a `DnAuth` and wipe
+their own copies. POP3 keeps the UIDLs it has fetched, with when they first came, in `pop<account>.uidl`. Messages whose body is still on the server carry
 `MF_PARTIAL`; `dn_msg_replace` puts the whole message in when it comes down.
 
 ## Interfaces for the next phases
@@ -138,12 +157,23 @@ long, for a network process). Errors are `DN_E...` with `c->err` in English. Imp
 `host/net_posix.c` (`dn_posix_net()`, OpenSSL, `DnNetOpts.ca_file` for test certificates),
 `core/net_mem.c` (`dn_memnet_new(script)`: `S:` server lines, `C:` expected client lines (`C: *` any),
 `T:` TLS starts, `X:` close; `dn_memnet_done` says what differed) and `amiga/net_amiga.c`
-(`dn_amiga_net()`, a stub returning `DN_ENONET`). Write the Amiga one from Seafarer's
-`/home/user/farsonic/voyage/core/sys/amiga/net_amiga.c` (bsdsocket.library per process, FIONBIO,
-WaitSelect with SIGBREAKF_CTRL_C for `wait`) and `tls_amissl.c` (AmiSSL v5: OpenAmiSSLTags with
-AmiSSL_SocketBase/AmiSSL_ErrNoPtr, TLS 1.2+, SSL_set1_host, AmiSSL:Certs; `DN_ENOTLS` without AmiSSL).
-IMAP, SMTP and POP3 go in `core/imap.c`, `core/smtp.c`, `core/pop3.c` as state machines over a
-`DnConn`, tested with scripts in `tests/test_imap.c` etc. and against a real server where one can be run.
+(`dn_amiga_net()` opens bsdsocket.library for the calling process; `dn_amiga_net_exit()` at the end
+closes it and AmiSSL; without AmiSSL secure connections fail with `DN_ENOTLS` and a sentence saying so).
+
+**The protocols (phase 2a).** Each is a session object stepped like a connection: `dn_imap_new` +
+`dn_imap_queue(im, DN_IMAP_SYNC | _FOLDERS | _SYNC_FOLDER | _FETCH | _IDLE | _LOGOUT, folder, msg)`
+(and `dn_imap_queue_part`/`_structure` with an output buffer) then `dn_imap_step(im, 0)` until it
+says `DN_OK` (queue empty; the connection stays open) or an error (`dn_imap_error`, English);
+`dn_smtp_new` + `dn_smtp_queue_outbox` + `dn_smtp_step`; `dn_pop3_new` + `dn_pop3_step`. Progress:
+`dn_imap_progress`, `dn_pop3_progress`; new mail: `dn_imap_new_mail`, `dn_pop3_new_mail`. The
+interface changes IMAP messages only through `dn_imap_set_flags`, `dn_imap_delete`, `dn_imap_move`,
+`dn_imap_copy`, `dn_imap_append_later`, `dn_imap_folder_rename`/`_delete` (they change the store now
+and journal the change for the next sync; plain `dn_msg_*` calls would be undone by the server).
+Mail out: `dn_outbox_add(store, account, compose, &id)`. Account setup: `dn_autoconf_builtin(address)`,
+`dn_autoconf_xml(document)`, `dn_autoconf_lookup` (network, only when asked), `dn_account_setup`.
+Credentials: a `DnAuth` (user, password or OAuth token) kept alive by the caller for the session.
+The code is protothreads (`core/pt.h`): a routine's place is a line number in its struct, so no
+local variable lives across a wait.
 
 **Mail in.** A message arrives as bytes: `dn_msg_add(store, folder, raw, n, flags, received, &id)`
 (summarized, indexed), or `dn_msg_add_ex` with a template `DnMsg` carrying the server's UID, a
@@ -168,7 +198,7 @@ vCard, `DnItem` for VEVENT/VTODO/VJOURNAL/VFREEBUSY, VTIMEZONE), `core/calendar.
 `DnCal` collections: calendars, task lists, notes, journal; `dn_cal_instances`, `dn_view_days`,
 `dn_layout_days`/`dn_layout_month`, `dn_cal_freebusy`/`dn_find_times`, `dn_cal_reminders`,
 `dn_cal_search`, occurrences, import/export), `core/itip.c` (invitations in mail: `dn_invite_read`,
-`dn_itip_reply_mail`, `dn_itip_request_mail`, `dn_itip_apply`; the reply is a `DnCompose` with
+`dn_itip_reply_mail`, `dn_itip_request_mail`, `dn_itip_apply`, `dn_itip_send` into the Outbox; the reply is a `DnCompose` with
 `calendar`/`calendar_method` set, which `dn_compose_build` writes as a text/calendar alternative),
 `core/vcard.c`, `core/contacts.c` (`DnPeople`: address books, lists, `dn_people_complete` and
 `dn_people_resolve` for compose, `dn_people_note_compose` after sending), `core/tasks.c` (to-dos,
@@ -199,10 +229,22 @@ document (`docs/mailcraft-gap.md`: 333 commands, all ⬜ or ➖ until the interf
 beyond the ribbon, 31 ✅). Nothing has been tried on an Amiga or in an emulator yet: the first check
 there is the store's speed with 10,000 messages on a 68040 and vbcc's `-O2` on the parsers.
 
-Next, in parallel: **phase 2a** protocols (net_amiga.c with AmiSSL, IMAP, SMTP, POP3, account setup);
+**Phase 2a (2026-11-18), the protocols, is built** (branch `proto`): IMAP4rev1 with the sync and the
+journal, SMTP with the Outbox, POP3, account setup, the Amiga network layer with AmiSSL, tested by
+scripts, by the end-to-end test against Python servers and by the fuzzer (20,000 inputs while
+building it, whole sessions included). Not yet: DNS SRV/MX lookups in account setup, getting an OAuth
+token, rules on IMAP folders, anything tried on an Amiga.
+
+Next, in parallel:
 **phase 2b** calendar, contacts and tasks (iCalendar, vCard, recurrence); **phase 3** the MUI interface.
 Known gaps in the core (in the gap document): `<style>` sheets in HTML mail, GB18030 four-byte forms and
 JIS X 0212, HTML replies, TNEF, signature checking, a word index for fast body search, junk filtering.
+
+**Phase 2b (2026-11-18), calendar, contacts and tasks, is built in the core** (see "Calendar,
+contacts, tasks" above; 663 checks, the PIM fuzzer, check_pim.py's 95 checks against Python's
+libraries). Left: CalDAV/CardDAV, and drawing it all (phase 3: the core gives the layouts). On the
+Amiga, check the speed of a calendar of a few thousand events (instances for a month view, the
+month layout) and of address completion over a large people.txt.
 
 ## Issues
 

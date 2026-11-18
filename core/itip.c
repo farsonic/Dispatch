@@ -3,6 +3,7 @@
 #include <string.h>
 #include "itip.h"
 #include "mime.h"
+#include "smtp.h"
 
 static const char *const method_names[] = { "", "PUBLISH", "REQUEST", "REPLY", "ADD", "CANCEL", "REFRESH", "COUNTER", "DECLINECOUNTER" };
 int dn_itip_method(const char *name)
@@ -246,4 +247,10 @@ int dn_itip_apply(DnCalSet *set, DnCal *cal, DnInvite *inv, const char *const *m
   default:
     return DN_OK;
   }
+}
+
+int dn_itip_send(DnStore *st, u32 account, DnCompose *c, u32 *id)
+{
+  if (!c->calendar || !c->to.n) return DN_EINVAL;
+  return dn_outbox_add(st, account, c, id);
 }

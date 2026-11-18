@@ -23,5 +23,6 @@ const char *t_tmpdir(void);
 const char *t_path(const char *name);   /* static buffer: copy before the next call */
 /* a file's bytes (NUL-terminated, *n its length), NULL if it can't be read; free with dn_free */
 char *t_slurp(const char *path, size_t *n);
+int t_mkdir(const char *dir);
 
 #endif

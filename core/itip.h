@@ -40,6 +40,10 @@ int  dn_itip_reply(const DnItem *ev, const char *me_addr, const char *me_name, i
 int  dn_itip_reply_mail(DnCompose *c, const DnItem *ev, int partstat, const char *comment,
                         const DnCalTime *new_start, const DnCalTime *new_end, const char *prefix, DnTime now, int tzoff);
 
+/* a reply, invitation or cancellation made above, into the account's Outbox (smtp.h dn_outbox_add),
+   where dn_smtp_queue_outbox sends it like any other message; *id its id there */
+int  dn_itip_send(DnStore *st, u32 account, DnCompose *c, u32 *id);
+
 /* the organizer's side: ev (with ORGANIZER = me and its ATTENDEEs) as an invitation (REQUEST) or a
    cancellation (CANCEL, which makes STATUS:CANCELLED and SEQUENCE one more) to all attendees */
 int  dn_itip_request_mail(DnCompose *c, DnItem *ev, int method, const char *prefix, const char *text, DnTime now, int tzoff);

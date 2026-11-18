@@ -23,6 +23,11 @@
 #include "../core/thread.h"
 #include "../core/rules.h"
 #include "../core/net.h"
+#include "../core/imap.h"
+#include "../core/smtp.h"
+#include "../core/pop3.h"
+#include "../core/autoconf.h"
+#include "../core/http.h"
 /* calendar, contacts, tasks (phase 2b) */
 #include "../core/recur.h"
 #include "../core/ical.h"
@@ -32,6 +37,14 @@
 #include "../core/tasks.h"
 
 int t_run, t_fail;
+/* built for the Amiga (vbcc; run under vamos or on a real machine) with -DT_AMIGA: files go in T:
+   and no shell is asked to make drawers (they must be there: tools/vamostest.sh makes them) */
+#ifdef T_AMIGA
+#define T_TMP_DEFAULT "T:"
+#define T_NOSHELL
+#else
+#define T_TMP_DEFAULT "/tmp"
+#endif
 const char *t_name = "";
 
 const char *t_tmpdir(void)
@@ -39,7 +52,8 @@ const char *t_tmpdir(void)
   static char dir[512];
   if (!dir[0]) {
     const char *t = getenv("TMP");
-    snprintf(dir, sizeof dir, "%s/dispatch_test", t && *t ? t : "/tmp");
+    if (!t || !*t) t = T_TMP_DEFAULT;
+    snprintf(dir, sizeof dir, "%s%sdispatch_test", t, t[strlen(t) - 1] == ':' ? "" : "/");
   }
   return dir;
 }
@@ -62,6 +76,17 @@ void t_show(const char *label, const char *s)
     else putchar(c);
   }
   printf("\"\n");
+}
+/* a drawer made (with the shell; built with T_NOSHELL it must be there already, as under vamos) */
+int t_mkdir(const char *dir)
+{
+  char cmd[700];
+#ifdef T_NOSHELL
+  return 0;
+#else
+  snprintf(cmd, sizeof cmd, "mkdir -p '%s'", dir);
+  return system(cmd);
+#endif
 }
 char *t_slurp(const char *path, size_t *n)
 {
@@ -90,6 +115,9 @@ char *t_slurp(const char *path, size_t *n)
 #include "test_compose.c"
 #include "test_find.c"
 #include "test_net.c"
+#include "test_imap.c"
+#include "test_send.c"
+#include "test_setup.c"
 #include "test_oom.c"
 /* calendar, contacts, tasks (phase 2b) */
 #include "test_recur.c"
@@ -102,10 +130,8 @@ char *t_slurp(const char *path, size_t *n)
 
 int main(int argc, char **argv)
 {
-  char cmd[700];
   const char *only = argc > 1 ? argv[1] : NULL;
-  snprintf(cmd, sizeof cmd, "mkdir -p '%s'", t_tmpdir());
-  if (system(cmd) != 0) printf("could not make %s\n", t_tmpdir());
+  if (t_mkdir(t_tmpdir()) != 0) printf("could not make %s\n", t_tmpdir());
 #define GROUP(name, fn) if (!only || !strcmp(only, name)) fn()
   GROUP("util", util_tests);
   GROUP("charset", charset_tests);
@@ -117,6 +143,9 @@ int main(int argc, char **argv)
   GROUP("compose", compose_tests);
   GROUP("find", find_tests);
   GROUP("net", net_tests);
+  GROUP("imap", imap_tests);
+  GROUP("send", send_tests);
+  GROUP("setup", setup_tests);
   GROUP("oom", oom_tests);
   GROUP("recur", recur_tests);
   GROUP("ical", ical_tests);

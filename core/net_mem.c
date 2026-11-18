@@ -113,6 +113,7 @@ static int m_open(DnNet *net, const char *host, u16 port, const DnNetOpts *o, Dn
   if (o && o->tls == DN_TLS_IMPLICIT) mc->c.tls = 1;
   m->conn = &mc->c;
   m->opened++;
+  m->closed = 0;              /* a new connection after the server closed the last (the script goes on) */
   *out = &mc->c;
   return DN_OK;
 }
