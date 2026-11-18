@@ -86,8 +86,10 @@ static void draw_row(PData *d, Object *obj, struct RastPort *rp, int r)
 }
 static void draw_all(PData *d, Object *obj)
 {
-  struct RastPort *rp = cs_buf_begin(&d->buf, obj);
-  LONG n = vis(obj) + 1, r;
+  struct RastPort *rp;
+  LONG n, r;
+  rp = cs_buf_begin(&d->buf, obj);
+  n = vis(obj) + 1;
   clamp(d, obj);
   for (r = 0; r < n; r++) draw_row(d, obj, rp, (int)(d->top + r));
   cs_buf_show(&d->buf, obj, _mleft(obj), _mtop(obj), _mright(obj), _mbottom(obj));
@@ -129,7 +131,6 @@ CS_DISPATCHER(pdispatch)
     if (((struct opGet *)msg)->opg_AttrID == MUIA_FPane_Folder) { *((struct opGet *)msg)->opg_Storage = ((PData *)INST_DATA(cl, obj))->sel; return TRUE; }
     break;
   case MUIM_AskMinMax:
-    CS_LOG("minmax: %s", "folders");
     DoSuperMethodA(cl, obj, msg);
     CS_MINMAX(msg, 90, 140, MUI_MAXMAX, 40, 200, MUI_MAXMAX);
     return 0;
@@ -145,7 +146,6 @@ CS_DISPATCHER(pdispatch)
   case MUIM_Show: ((PData *)INST_DATA(cl, obj))->shown = 1; break;
   case MUIM_Hide: d = INST_DATA(cl, obj); d->shown = 0; cs_buf_free(&d->buf); break;
   case MUIM_Draw:
-    CS_LOG("draw: %s", "folders");
     DoSuperMethodA(cl, obj, msg);
     if (((struct MUIP_Draw *)msg)->flags & (MADF_DRAWOBJECT | MADF_DRAWUPDATE)) draw_all(INST_DATA(cl, obj), obj);
     return 0;

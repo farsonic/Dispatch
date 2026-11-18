@@ -50,6 +50,9 @@
 #include "../core/header.h"
 #include "../core/calendar.h"
 
+/* vbcc: the stack the program asks for (its default of 4 KB is far too little for MUI and the core) */
+size_t __stack = 65536;
+
 const char verstag[] = "$VER: Dispatch 0.1 (18.11.2026) mail, calendar, contacts and tasks (MUI)";
 
 Ui ui;
@@ -1057,8 +1060,10 @@ static Object *make_window(void)
   return CsWindowObject,
     MUIA_Window_Title, (ULONG)"Dispatch",
     MUIA_Window_ID, MAKE_ID('D', 'S', 'P', 'M'),
-    MUIA_Window_Width, MUIV_Window_Width_Visible(90),
-    MUIA_Window_Height, MUIV_Window_Height_Visible(90),
+    MUIA_Window_LeftEdge, MUIV_Window_LeftEdge_Centered,
+    MUIA_Window_TopEdge, MUIV_Window_TopEdge_Delta(0),
+    MUIA_Window_Width, MUIV_Window_Width_Visible(100),
+    MUIA_Window_Height, MUIV_Window_Height_Visible(100),
     MUIA_Window_DefaultObject, (ULONG)mlist,
     WindowContents, (ULONG)(VGroup, MUIA_Group_Spacing, 0, InnerSpacing(0, 0), Child, mainpages, End),
   End;

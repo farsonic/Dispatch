@@ -383,7 +383,6 @@ CS_DISPATCHER(ldispatch)
     if (((struct opGet *)msg)->opg_AttrID == MUIA_MList_Changed || ((struct opGet *)msg)->opg_AttrID == MUIA_MList_Open) { *((struct opGet *)msg)->opg_Storage = TRUE; return TRUE; }
     break;
   case MUIM_AskMinMax:
-    CS_LOG("minmax: %s", "list");
     DoSuperMethodA(cl, obj, msg);
     CS_MINMAX(msg, 120, 260, MUI_MAXMAX, 60, 200, MUI_MAXMAX);
     return 0;
@@ -404,7 +403,6 @@ CS_DISPATCHER(ldispatch)
   case MUIM_Show: ((LData *)INST_DATA(cl, obj))->shown = 1; break;
   case MUIM_Hide: d = INST_DATA(cl, obj); d->shown = 0; cs_buf_free(&d->buf); break;
   case MUIM_Draw:
-    CS_LOG("draw: %s", "list");
     DoSuperMethodA(cl, obj, msg);
     if (((struct MUIP_Draw *)msg)->flags & (MADF_DRAWOBJECT | MADF_DRAWUPDATE)) draw_all(INST_DATA(cl, obj), obj);
     return 0;

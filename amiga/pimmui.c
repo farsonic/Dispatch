@@ -186,13 +186,11 @@ CS_DISPATCHER(vdispatch)
     break;
   }
   case MUIM_AskMinMax:
-    CS_LOG("minmax: %s", "pim");
     DoSuperMethodA(cl, obj, msg);
     CS_MINMAX(msg, 200, 400, MUI_MAXMAX, 120, 300, MUI_MAXMAX);
     return 0;
   CS_CLASS_COMMON(VData);
   case MUIM_Draw:
-    CS_LOG("draw: %s", "pim");
     DoSuperMethodA(cl, obj, msg);
     d = INST_DATA(cl, obj);
     if (!(((struct MUIP_Draw *)msg)->flags & (MADF_DRAWOBJECT | MADF_DRAWUPDATE))) return 0;

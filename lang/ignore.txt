@@ -139,10 +139,3 @@ start: opening
 start: open
 start: layout
 start: folder %lu shown, %d rows
-draw: %s
-minmax: %s
-list
-folders
-rail
-reading
-pim

@@ -77,8 +77,7 @@ CS_DISPATCHER(rdispatch)
   case OM_GET:
     if (((struct opGet *)msg)->opg_AttrID == MUIA_Rail_Active) { *((struct opGet *)msg)->opg_Storage = (ULONG)((RData *)INST_DATA(cl, obj))->active; return TRUE; }
     break;
-  case MUIM_AskMinMax:
-    CS_LOG("minmax: %s", "rail"); {
+  case MUIM_AskMinMax: {
     LONG w;
     d = INST_DATA(cl, obj);
     /* the names under the icons where the screen has room for them */
@@ -90,7 +89,6 @@ CS_DISPATCHER(rdispatch)
   }
   CS_CLASS_COMMON(RData);
   case MUIM_Draw:
-    CS_LOG("draw: %s", "rail");
     DoSuperMethodA(cl, obj, msg);
     if (((struct MUIP_Draw *)msg)->flags & (MADF_DRAWOBJECT | MADF_DRAWUPDATE)) draw_all(INST_DATA(cl, obj), obj);
     return 0;
