@@ -9,9 +9,9 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 ## Summary
 
 - **Ribbon and menu commands:** 333 in MailCraft's catalogue, 253 of them applicable to Dispatch. Dispatch has **250** (✅), **3** partly (🟨) and lacks **0** (⬜); 80 are ➖. So it covers 99% of the applicable commands fully and 100% at least in part.
-- **Beyond the ribbon (section 2):** 81 features: ✅ 66, 🟨 8, ⬜ 1, ➖ 6.
+- **Beyond the ribbon (section 2):** 81 features: ✅ 67, 🟨 8, ⬜ 0, ➖ 6.
 - **Strongest:** reading hostile mail safely (headers, MIME, character sets, HTML), the store, composing, search, conversations, rules.
-- **Next** (after round 4: CalDAV/CardDAV, Sieve, pictures drawn, HTML replies, TNEF, S/MIME, Notes, DispatchConvert): OpenPGP checking and trusted authorities for S/MIME, a word index; and the checks only real AmigaOS 3.x with MUI 3.8 and AmiSSL 5 can make (servers over TLS from an Amiga).
+- **Next** (after round 4: CalDAV/CardDAV, Sieve, pictures drawn, HTML replies, TNEF, S/MIME, Notes, DispatchConvert): OpenPGP checking and trusted authorities for S/MIME; and the checks only real AmigaOS 3.x with MUI 3.8 and AmiSSL 5 can make (servers over TLS from an Amiga).
 
 | Tab | Commands | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|---|
@@ -40,7 +40,7 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 | Area | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|
 | 2.1 Reading mail: formats and parsing | 14 | 3 | 0 | 1 |
-| 2.2 The mailbox on disk | 7 | 0 | 1 | 3 |
+| 2.2 The mailbox on disk | 8 | 0 | 0 | 3 |
 | 2.3 Writing mail | 8 | 0 | 0 | 0 |
 | 2.4 Finding and arranging | 7 | 0 | 0 | 0 |
 | 2.5 Accounts and servers | 7 | 3 | 0 | 1 |
@@ -48,7 +48,7 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 | 2.7 The interface | 4 | 2 | 0 | 0 |
 | 2.8 Security and privacy | 6 | 0 | 0 | 0 |
 | 2.9 Agents, control channel, command line | 1 | 0 | 0 | 1 |
-| **All features** | **66** | **8** | **1** | **6** |
+| **All features** | **67** | **8** | **0** | **6** |
 
 ## 1. Ribbon and menu commands, tab by tab
 
@@ -482,7 +482,7 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 - ✅ **A folder tree of mbox files at once** — amiga/mailcmd.c mc_import (File > Import a Folder of Mailboxes): every mailbox of a drawer as a folder, and (round 4) its drawers as folders with theirs inside (Thunderbird's Name.sbd drawers too), 8 levels; DispatchConvert IMPORT from the Shell (amiga/convert.c, checked by tools/test.sh). MailCraft `file.importFolderTree`.
 - ➖ **.pst import** — MailCraft crates/pst (mail, contacts, calendar, tasks, notes, journal); left out here (see File > Import a .pst File): export to .mbox/.eml from Outlook instead.
 - ➖ **.msg, .ost, .olm, .oft** — MailCraft hasn't them either (its gap #12).
-- ⬜ **A word index for searching bodies fast** — MailCraft keeps `<file>.words`; Dispatch reads bodies when a search asks for them (`dn_query_wants_body`).
+- ✅ **A word index for searching bodies fast** — core/words.c (round 4): per folder w<id>.wix, the hashes of the first 3 and 4 letters of every word of a message's sender, recipients, subject, text and attachment names; a search that looks into bodies reads only the messages the index lets through for the terms that must be there (amiga/main.c keep_query, wix_skip), and brings the index up to date as it goes (newer messages are always read). tests/test_words.c. MailCraft keeps `<file>.words`.
 - ✅ **Headers only, body on the server** — core/imap.c (imap.whole: bigger messages come as headers and their structure, MF_PARTIAL, the body when opened: DN_IMAP_FETCH, `dn_msg_replace`), core/pop3.c (pop3.whole: TOP); tests/e2e.c (three big messages headers only, then one brought down whole), tests/test_send.c.
 - ➖ **The .mailcraft file** — MailCraft's own mailbox format; Dispatch's store is its own (above).
 

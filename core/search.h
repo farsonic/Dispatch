@@ -39,5 +39,11 @@ void dn_query_free(DnQuery *q);
 int  dn_query_match(DnQuery *q, const DnMsg *m, const DnMatchEnv *env);
 int  dn_query_wants_body(const DnQuery *q);          /* a term looks in bodies or attachment names */
 int  dn_query_terms(const DnQuery *q);               /* how many terms were read */
+/* (round 4, core/words.c) text folded and cut into words as the search sees them, one space between */
+void dn_query_words(const char *s, size_t n, DnBuf *out);
+/* the word index's keys a query needs: one for each term that must be there (not negated, words,
+   a first word of 3 letters or more): the hash of its first 3 or 4 letters. How many (at most max) */
+int  dn_query_index_keys(const DnQuery *q, u32 *keys, int max);
+u32  dn_word_key(const char *word, size_t n);       /* a prefix's key (n is 3 or 4) */
 
 #endif

@@ -39,6 +39,7 @@
 #include "../core/transfer.h"
 #include "../core/tnef.h"
 #include "../core/smime.h"
+#include "../core/words.h"
 #include "../core/pki.h"
 #include "picdt.h"
 #define MAILTO_FILE "T:Dispatch.mailto"
@@ -173,38 +174,38 @@ static void make_me(void)
       cs_strlcpy(me_addrs + strlen(me_addrs), ui.store->acc[i]->address, sizeof me_addrs - strlen(me_addrs));
     }
 }
+/* (round 4) the word index's answer for the folder being searched (core/words.c): messages it says
+   can't match aren't read; made (and the index brought up to date) once per query and folder */
+static struct { const DnQuery *q; u32 folder; u8 *mask; u32 upto; int none; } wix;
+static int wix_skip(const DnMsg *m, u32 folder)
+{
+  DnFolder *f;
+  if (wix.q != ui.q || wix.folder != folder) {
+    dn_free(wix.mask);
+    memset(&wix, 0, sizeof wix);
+    wix.q = ui.q; wix.folder = folder;
+    if ((f = dn_folder_get(ui.store, folder)) && !dn_wix_update(ui.store, f, NULL)) {
+      if (dn_wix_filter(ui.store, f, ui.q, &wix.mask, &wix.upto)) wix.none = 1;
+    } else wix.none = 1;
+  }
+  return !wix.none && wix.mask && m->id <= wix.upto && !wix.mask[m->id];
+}
 /* the search box's predicate: the query on the summary, or on the body when it asks for one */
 static int keep_query(void *ctx, const DnMsg *m, u32 folder)
 {
   DnMatchEnv env;
-  DnBuf raw, text;
+  DnBuf text, names;
+  DnFolder *f;
   int r;
   memset(&env, 0, sizeof env);
   env.store = ui.store; env.now = dp_now(); env.tzoff = tzoff_; env.week_start = week_start_;
   if (!ui.q) return 1;
   if (!dn_query_wants_body(ui.q)) return dn_query_match(ui.q, m, &env);
-  dn_buf_init(&raw); dn_buf_init(&text);
-  {
-    DnFolder *f = dn_folder_get(ui.store, folder);
-    DnMime mm;
-    if (f && !dn_msg_read(ui.store, f, m->id, &raw) && !dn_mime_parse(raw.p, raw.n, &mm)) {
-      int idx[32], inl[32], n, i;
-      DnBuf names;
-      if (mm.text >= 0) dn_part_text(&mm, mm.text, &text);
-      else if (mm.html >= 0) { DnBuf h; char *t; dn_buf_init(&h); dn_part_text(&mm, mm.html, &h); t = dn_html_to_text(h.p ? h.p : "", h.n); if (t) { dn_buf_adds(&text, t); dn_free(t); } dn_buf_free(&h); }
-      dn_buf_init(&names);
-      n = dn_mime_attachments(&mm, idx, inl, 32);
-      for (i = 0; i < n; i++) { char *fn = dn_part_filename(&mm, idx[i]); if (fn) { dn_buf_adds(&names, fn); dn_buf_addc(&names, '\n'); dn_free(fn); } }
-      env.body = dn_buf_str(&text); env.attnames = dn_buf_str(&names);
-      r = dn_query_match(ui.q, m, &env);
-      dn_buf_free(&names);
-      dn_mime_free(&mm);
-      dn_buf_free(&raw); dn_buf_free(&text);
-      return r;
-    }
-  }
+  if (wix_skip(m, folder)) return 0;
+  dn_buf_init(&text); dn_buf_init(&names);
+  if ((f = dn_folder_get(ui.store, folder)) && !dn_msg_text(ui.store, f, m->id, &text, &names)) { env.body = dn_buf_str(&text); env.attnames = dn_buf_str(&names); }
   r = dn_query_match(ui.q, m, &env);
-  dn_buf_free(&raw); dn_buf_free(&text);
+  dn_buf_free(&text); dn_buf_free(&names);
   return r;
 }
 static int is_under(u32 f, u32 top)
@@ -275,7 +276,7 @@ void dp_select_folder(u32 id)
 {
   DnFolder *f = dn_folder_get(ui.store, id);
   if (!f) return;
-  if (ui.searching) { ui.searching = 0; if (ui.q) { dn_query_free(ui.q); ui.q = NULL; } if (searchbox) set(searchbox, MUIA_String_Contents, (ULONG)""); }
+  if (ui.searching) { ui.searching = 0; if (ui.q) { dn_query_free(ui.q); ui.q = NULL; } wix.q = NULL; if (searchbox) set(searchbox, MUIA_String_Contents, (ULONG)""); }
   ui.folder = id;
   dp_clear_message();
   ml_select_none(&ui.lv);
@@ -631,7 +632,7 @@ static void search_run(const char *q)
   dn_latin1_to_utf8(q, strlen(q), &b);
   cs_strlcpy(u, dn_buf_str(&b), sizeof u);
   dn_buf_free(&b);
-  if (ui.q) { dn_query_free(ui.q); ui.q = NULL; }
+  if (ui.q) { dn_query_free(ui.q); ui.q = NULL; } wix.q = NULL;
   if (dn_query_parse(u, &ui.q)) { dp_status("Not enough memory for the search."); return; }
   ui.searching = 1;
   cs_strlcpy(ui.query, q, sizeof ui.query);

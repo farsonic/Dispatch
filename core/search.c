@@ -266,6 +266,27 @@ void dn_query_free(DnQuery *q)
 }
 
 int dn_query_terms(const DnQuery *q) { return q ? q->n : 0; }
+void dn_query_words(const char *s, size_t n, DnBuf *out) { words(s, n, out); }
+u32 dn_word_key(const char *w, size_t n)
+{
+  u32 h = 2166136261u;
+  size_t i;
+  for (i = 0; i < n; i++) { h ^= (u8)w[i]; h *= 16777619u; }
+  return h ^ (u32)n;
+}
+int dn_query_index_keys(const DnQuery *q, u32 *keys, int max)
+{
+  int i, k = 0;
+  for (i = 0; q && i < q->n && k < max; i++) {
+    const Term *t = &q->t[i];
+    size_t w = 0;
+    if (t->kind != Q_WORDS || t->neg || !t->text) continue;
+    while (t->text[w] && t->text[w] != ' ') w++;
+    if (w < 3) continue;
+    keys[k++] = dn_word_key(t->text, w >= 4 ? 4 : 3);
+  }
+  return k;
+}
 int dn_query_wants_body(const DnQuery *q)
 {
   int i;
