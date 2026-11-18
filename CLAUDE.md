@@ -15,7 +15,7 @@ included). This file is for anyone, person or agent, picking the work up. Read i
 |---|---|
 | `core/` | Portable C99, no AmigaOS calls; built and tested natively. `dn.h` (types, errors, buffers, allocation with a failure hook, UTF-8, hashing), `charset.c` (+ `cstables.c` made by `tools/mkcharsets.py`), `transfer.c` (base64, QP, Q, uuencode), `datetime.c`, `header.c` (fields, encoded words, addresses, ids, RFC 2231 parameters), `flowed.c`, `mime.c`, `html.c` (hostile HTML to blocks and runs), `summary.c` (a message's list entry), `model.h`/`model.c` (accounts, folders, messages, settings), `store.c` (the store on disk), `mbox.c` (.mbox/.eml), `compose.c` (messages out, replies, forwards), `search.c`, `thread.c` (conversations, sorting, groups), `rules.c`, `net.h`/`net.c` (the connection interface and its helpers), `net_mem.c` (a scripted fake server); phase 2a: `pt.h` (protothreads: how the protocols are written), `imapresp.c` (IMAP responses read and parsed), `imap.c` (the IMAP client and folder sync, the journal), `smtp.c` (SMTP and the Outbox), `pop3.c`, `auth.c` (server settings, SASL, MD5/APOP), `http.c` (one HTTPS GET), `autoconf.c` (account setup). |
 | `host/` | Native-only code: `net_posix.c` (core/net.h on POSIX sockets and OpenSSL) for the tests and host tools. Never built for the Amiga. |
-| `amiga/` | The MUI front end: `main.c` (for now a stub window with the rail and menus that opens the store in PROGDIR:Mail), `lang.c`/`lang.h`/`lang_table.h` (interface strings, the table generated), `net_amiga.c` (core/net.h on bsdsocket.library) with `tls_amissl.c` (TLS through AmiSSL 5; a stub without the SDK). |
+| `amiga/` | The MUI front end (phase 3). Cornerstone's kit copied in as `cs_*` (theme, ribbon with a simplified one-row layout added in `cs_ribbon.c`, pop-ups, scroll bar, status bar, File page column, Tell Me, dialogs, jobs, menus, context menus, start-up); Dispatch's portable parts, tested natively by `tests/uitest.c`: `dcmd.c` (every command, the menus, the ribbons, lists, context menus), `mlist.c` (the message list's rows, groups, conversations, selection, columns, dates), `fpane.c` (folder pane rows), `rlayout.c` (a DnDoc laid out for the reading pane), `undo.c`, `etext.c` (the composer's text); the MUI classes `railmui.c`, `fpanemui.c`, `mlistmui.c` (virtual list), `readmui.c`, `pimmui.c`, `editmui.c`; `main.c` (window, commands, states), `mailcmd.c` (what is done to messages and folders, through the IMAP journal), `composewin.c`, `dialogs.c`, `backstage.c`; `proto_ui.c` (Send/Receive stepped from the loop; passwords in memory only), `pim_core.c` (pim.h on the calendar, contacts and tasks core); `lang.c`/`lang_table.h`; `net_amiga.c`, `tls_amissl.c`. |
 | `lang/` | `strings.txt`: every interface string with German, French, Spanish and Italian (Outlook's terms in each); `ignore.txt`: literals that aren't words. `tools/mklang.py` makes `amiga/lang_table.h`, `tools/langcheck.py` checks the source (both run by `tools/test.sh`). |
 | `tests/` | `coretest.c` (includes every `test_*.c`: util, charset, header, mime, html, store, mbox, compose, find, net, imap, send (SMTP, POP3), setup (autoconfig, HTTP, SASL)), `nettest.c` (host/net_posix.c against a local TLS server), `e2e.c` with `servers/` (`mailserver.py`: strict IMAP, SMTP and POP3 servers in Python; `run_e2e.py` runs e2e.c against them and checks what they were told), `fuzz.c` (the parsers' fuzzer, and whole protocol sessions against hostile servers), `cs_samples.h` (character set samples made with Python's codecs). |
 | `tools/` | `test.sh` (native tests, what CI runs), `mklang.py`, `langcheck.py`, `mkcharsets.py`, `gapcount.py`, `vbcc-aos68k-fpu` (the vbcc config for the 68040+FPU build). |
@@ -232,10 +232,19 @@ be copied, mailed and mended by hand. Times are `DnWall` (day + seconds, no zone
 (date, floating, UTC or zoned); instances are `DnTime`. A series always includes its DTSTART (RFC
 5545), where dateutil leaves out a start its rule doesn't give. Not built: CalDAV/CardDAV.
 
-**The interface (phase 3).** `amiga/`: rail, folder pane (NListtree or MUI List), message list (virtual:
-draw only what shows), reading pane drawing a `DnDoc` (blocks and runs; Latin-1 through
-`dn_utf8_to_latin1`), ribbon (Quill's and Ledger's `ribbon.c` show how the suite does it) and menus,
-compose window. Every string through `tr()`.
+**The interface (phase 3, built).** Commands are numbers in `amiga/dcmd.h` (blocks by tab; `CMD=n` at
+start runs one, for tests in an emulator) with one table for labels, icons, help and flags; the
+menus, ribbons, lists and context menus only name them, and `main.c`'s `state()` answers enabled
+and ticked for all of them. Classes report through `MUIM_Application_ReturnID` with hidden ids
+(`ID_LISTCHG` ...); values that come with them are read back (OM_GET, or `MUIM_WriteLong` before
+the ReturnID). Changes to messages go through `mailcmd.c`'s `mc_flags`/`mc_move_op`/`mc_copy_op`/
+`mc_del` (the IMAP journal for a server's folders) and `undo.c` (given the same functions with
+`un_set_ops`). Calendar, contacts and tasks only through `amiga/pim.h` (`pim_core.c`; the natively
+tested stand-in is `tests/pim_stub.c`); the protocols only through `amiga/proto_ui.h` (`proto_ui.c`;
+`tests/proto_stub.c`). Every string through `tr()`; `tests/uitest.c` checks every ribbon tab fits a
+640-pixel window in all five languages with the real QuillSans 11 (`tests/fonts/`). Zune lacks
+Balance in some builds (a gap instead), Radio (cs_radio's cycle) and Scrollgroup (not used).
+`size_t __stack = 65536;` in main.c: vbcc's 4 KB default overruns in MUI's setup.
 
 ## Where work stands
 
@@ -262,6 +271,15 @@ contacts, tasks" above; 663 checks, the PIM fuzzer, check_pim.py's 95 checks aga
 libraries). Left: CalDAV/CardDAV, and drawing it all (phase 3: the core gives the layouts). On the
 Amiga, check the speed of a calendar of a few thousand events (instances for a month view, the
 month layout) and of address completion over a large people.txt.
+
+**Phase 3 (2026-11-18), the interface, is built** (branch `ui`): every part of MailCraft's window
+(see README "The interface"), 131 ribbon and menu commands done and 25 partly in the gap document,
+996 interface strings in five languages, 826 native checks of its portable parts. Tried in FS-UAE
+(AROS ROM, Zune, 68040) with a generated mailbox of 279 messages: it opens, lists, shows mail; the
+screenshots are the first record. Not yet: real AmigaOS with MUI, a server reached from the
+emulator, the composer's rich text (HTML), pictures in HTML mail drawn, dragging messages to
+folders, a progress panel for Send/Receive, timed draft saving, editing appointments, contacts and
+tasks in place (they are listed and added).
 
 ## Issues
 

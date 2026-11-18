@@ -12,8 +12,9 @@ German, French, Spanish and Italian.
 
 ## Where it stands
 
-**Phase 1, the foundation, is built:** the mail core, with native tests. There is no usable
-program on the Amiga yet; the Amiga binary is a stub that opens its window and the mail store.
+**Phase 1, the foundation, is built:** the mail core, with native tests. **Phase 3, the interface,
+is built** (see "The interface" below) and runs in FS-UAE with AROS and Zune; it has not been tried
+on real AmigaOS with MUI yet.
 
 What the core does today (all in `core/`, portable C99, tested natively with ASan and UBSan, 64-
 and 32-bit):
@@ -68,11 +69,34 @@ and 32-bit):
   who you mail most; to-dos with Outlook's Follow Up dates, recurrence and the link to the flagged
   message they came from.
 
+- **The interface (phase 3):** the MUI window laid out as MailCraft's: the ribbon (File, Home, Send /
+  Receive, Folder, View, Help, and a Search tab while searching; Calendar, People and Tasks have
+  their own Home tab), classic in three rows or simplified in one, its groups folding from the
+  right into buttons when the window is narrow (every tab fits 640 pixels in all five languages),
+  KeyTips (Alt or F10), Tell Me, Quick Access; the rail; the folder pane with Favorites and nested
+  folders and their unread counts; the message list, drawn row by row as it scrolls (tens of
+  thousands of messages), grouped by date (or sender, size ...), sorted by any column, as
+  conversations, Compact, Single (columns) or Preview (1-3 lines), with All/Unread tabs and quick
+  filters; the reading pane at the right, at the bottom or off, drawing HTML and plain text itself
+  (quoted text with bars, lists, headings, links that say where they go, pictures as framed boxes:
+  pictures on the web are never fetched), with attachment chips (Open through MultiView and
+  datatypes, Save As, Save All); the composer (To, Cc, Bcc completed as you type, Check Names,
+  attachments, signatures, importance, read receipts, plain text sent format=flowed, drafts); the
+  search box with MailCraft's language over a folder, its subfolders, the account or everything;
+  Rules and Alerts, Account Settings (or just the address for a known provider), Options,
+  Categories, Signatures, Junk E-mail Options, Folder Properties, View Source; the File page; Undo
+  and Redo of what is done to messages; menus with every command alongside the ribbon, right-click
+  menus; Send/Receive stepped from the window's loop (passwords asked once a session and kept in
+  memory only); the Calendar (month, week, work week, day), People and Tasks views on the phase 2b
+  core, and meeting invitations answered from the reading pane.
 
 The tests: 920 checks of the core (also built 32-bit, as the Amiga is), 27 of the network layer
 against a local TLS server, an end-to-end test of IMAP, SMTP, POP3 and account setup against
 strict test servers written in Python (two runs of 51 checks here, 42 on the servers' side), and a
-fuzzer over every reader of mail and of what servers say.
+fuzzer over every reader of mail and of what servers say; and 826 checks of the interface's
+portable parts (tests/uitest.c: the ribbon's fit at 640 pixels in every language, measured with the
+real screen font, the message list with 20,000 messages, the folder pane, the reading pane's
+layout, Undo).
 
 **Next:** the calendar (iCalendar), contacts (vCard) and tasks; and the MUI interface. `docs/mailcraft-gap.md` lists every MailCraft ribbon command and feature
 and what Dispatch has of it.

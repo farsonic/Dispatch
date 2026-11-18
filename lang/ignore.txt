@@ -24,3 +24,118 @@ it
 # ---- library names and formats
 %s: %s
 %s
+# ---- (the interface, phase 3) not words: header field names, MUI input event names, keys of store.txt and
+#      Dispatch.prefs, default file names, the icon language's letters, the kit's log lines
+In-Reply-To
+References
+X-Dispatch-Send-After
+esc
+down
+up
+f9
+RAM:
+signature
+text
+language
+attachment
+message
+iargoydwlts
+ci B abc cg L 5 12 8 15 L 8 15 14 8
+aaaaaaaceeeeiiiidnooooo×ouuuuytsaaaaaaaceeeeiiiidnooooo÷ouuuuyty
+ (AmigaOS)
+classes: one couldn't be made
+more than 31 menus at "%s"%s
+menu %lu "%s" has more than 63 items
+a submenu of menu %lu "%s" has more than 31 items
+command %lu is in the menus but in no table%s
+command %lu "%s" is in the menus twice
+shortcut of command %lu is also "%s"'s
+dialog: its window couldn't open (too big for the screen?)
+dialog: no Radio class (Zune?): a cycle gadget instead
+progress window: %s
+menus: %s
+menus: the layout has problems (above); made all the same
+tell me: %lu
+font: %s
+can't open
+can't read
+not a font file:
+no sizes in
+not a font:
+font: loaded %s (%u high)
+status: %s
+command %lu (%ld)
+dark
+large
+tips
+view
+preview
+readpane
+convs
+groups
+sort
+descending
+density
+zoom
+simplified
+minimised
+statusbar
+folderpane
+markread
+offline
+scope
+recent%d
+folder
+starttls
+tls
+pop3
+imap
+name
+\tjsr\t-30(a6)
+Run >NIL: SYS:Utilities/MultiView "%s"
+Run >NIL: SYS:Utilities/MultiView PROGDIR:README.md
+from:
+subject:
+GPL-2.0-only
+%u KB
+%u.%u MB
+%s - Dispatch
+%s (Amiga-%s)
+%s  (Amiga-%s)
+ (Amiga-%s)
+%s%s
+%s <%s>
+%s: %s
+%s%s%s
+%s%s, 
+%04d-%02d-%02d %02d:%02d
+%d:%d
+%02d/%02d/%04d
+Dispatch 
+>EXPORT
+>IMPORT
+>QUIT
+>BACK
+>UNDO
+>REDO
+>GOTO
+>BULLETS
+>INDENT
+>OUTDENT
+>WRAP
+>PANE
+Local
+window: rail %p fpane %p list %p read %p status %p ribbon %p pim %p %p %p scroll %p
+window: groups %p %p %p %p %p %p
+window: pages %p %p %p
+window: no Balance class: the panes keep their sizes
+store open: %s, %d folders (%d arguments)
+classes: kit %d rail %p fpane %p list %p read %p pim %p edit %p
+app %p win %p strip %p
+start: notifies
+start: list
+start: folders
+start: opening
+start: open
+start: layout
+start: folder %lu shown, %d rows
