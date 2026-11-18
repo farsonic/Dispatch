@@ -145,6 +145,35 @@ Export > Import Calendar or Contacts and go out through Save Calendar and Export
 behind the windows is tested natively (tests/pimuitest.c, 349 checks); the flows were tried in
 FS-UAE (AROS, Zune) in English and German.
 
+**Round 4 (branch `r4`, 2026-11-18): calendar servers, Sieve, pictures, the Shell, a package.**
+
+- **CalDAV and CardDAV.** An account can have a calendar server (Account Settings: its name or https://
+  address, and a user name if it isn't the mail one). Send/Receive then keeps its calendars, task lists
+  and address books in step both ways: found from the address (RFC 6764's /.well-known, the principal,
+  its homes), what changed here sent first (with the etag it had, so a change made on the server
+  meanwhile wins and comes back), then only what changed there (sync tokens, else the etags; nothing
+  at all when the server's ctag says nothing changed). Calendars the server shares with you come along;
+  Open Shared Calendar adds one by its address. Read-only calendars stay read-only. The password goes
+  only over TLS, only when the server asks for it, only to the account's own hosts (`core/dav.c`).
+- **Automatic Replies on the server.** Where the IMAP server has ManageSieve (RFC 5804), the Automatic
+  Replies dialog can put them there as a Sieve vacation script, so they go while Dispatch isn't running.
+  A script of your own that is already active there is left alone (Dispatch says so).
+- **Pictures drawn**: in the reading pane, a message's own pictures (cid: and data:, never the web's);
+  in the composer, the pictures you put in. Through datatypes, so whatever your system reads.
+- **HTML replies carry the original's HTML** below what you write (while you leave the quoted part as it
+  is), with its pictures. A draft opened again keeps its fonts and sizes.
+- Task reminders show in the task list; a message being written is saved to Drafts by itself every
+  three minutes (`compose.autosave`); rules run on IMAP mail too (their moves reach the server);
+  **mailto:** links: set OpenURL's mailer to `Dispatch "%u"`, and a running Dispatch opens the message;
+  the invitation bar's buttons go on two rows in a narrow reading pane; a folder tree of mailboxes
+  (Thunderbird's .sbd drawers too) comes in at once.
+- **DispatchConvert**, the Shell command: `LIST`, `IMPORT`, `EXPORT`, `EXPORTALL` mailboxes of a store,
+  `ICS` and `VCF` its calendars and contacts (see the top of `amiga/convert.c`).
+- Tests: `coretest dav` and `sieve` (a fake DAV server in memory, scripted ManageSieve servers, out of
+  memory everywhere), `tests/dave2e.c` against `tests/servers/davserver.py` (a strict CalDAV/CardDAV
+  server over TLS: discovery, tokens, conflicts, read-only calendars, reconnects), DispatchConvert in
+  `tools/test.sh`, the fuzzer on DAV answers and ManageSieve sessions.
+
 **Next:** `docs/mailcraft-gap.md` lists every MailCraft ribbon command and feature
 and what Dispatch has of it.
 
@@ -155,9 +184,29 @@ end-to-end tests):
 
     sh tools/test.sh
 
-The Amiga program: `./build.sh` (vbcc 0.9h with the m68k-amigaos target, the NDK 3.2 headers and
-the MUI 3.8 developer headers, and for TLS the AmiSSL 5 SDK; see CLAUDE.md for where they go). To
-reach mail servers the Amiga needs a TCP/IP stack and AmiSSL 5 installed.
+The Amiga programs: `./build.sh` (`./build.sh fast` skips the tests) makes `Dispatch` and
+`DispatchConvert` with vbcc 0.9h (the m68k-amigaos target), the NDK 3.2 headers, the MUI 3.8 developer
+headers, and for TLS the AmiSSL 5 SDK; see CLAUDE.md for where they go.
+
+A release: `tools/package.sh <version> <workdir>` (after `./build.sh`) makes `Dispatch-<version>.lha`:
+the Dispatch drawer with Dispatch, DispatchConvert, README.md, Licenses.txt, LICENSE, Install-Dispatch,
+the Fonts and TrueType drawers (shared with Quill: taken from a Quill checkout, `QUILL=<dir>`, or from an
+earlier package's drawer, `FONTS=<dir>`) and Source/, each with Dispatch's own icon
+(`tools/mkicons.py`, drawn by the script). It refuses to finish, and moves the archive aside, if any
+certificate or key material went in. Packages are not committed; they go with GitHub releases.
+
+## Installing
+
+Unpack `Dispatch-<version>.lha` anywhere (RAM: will do) and double-click **Install-Dispatch**
+(Installer 43 or AROS's). It asks where Dispatch should go and makes a Dispatch drawer there; installing
+over an older one keeps your mail, calendars and contacts (the Mail drawer) and settings. It checks for
+a 68040 or better, MUI 3.8 or later and AmiSSL 5 (`LIBS:amisslmaster.library`), and can put
+DispatchConvert into C:. Removing asks whether to keep the Mail drawer.
+
+To reach mail, calendar and contacts servers the Amiga needs a TCP/IP stack (Roadshow, AmiTCP, Miami)
+and **AmiSSL 5** (Aminet util/libs/AmiSSL-v5-OS3.lha, or github.com/jens-maus/amissl): Dispatch only
+connects with TLS. Everything else works without them. Without the installer: copy the Dispatch drawer
+where you like; Dispatch makes its Mail drawer at the first start.
 
 ## Licence
 

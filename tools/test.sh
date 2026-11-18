@@ -77,5 +77,13 @@ echo "uitest:"; TMP="$T" "$T/dispatch_uitest" | tail -1
 # (round 3) the Calendar, People and Tasks windows' logic: amiga/pim_core.c on the real core, and the calendar view's geometry
 cc $FLAGS $CORE amiga/pim_core.c amiga/calview.c amiga/lang.c amiga/cs_lang.c tests/pimuitest.c -o "$T/dispatch_pimuitest"
 TMP="$T" "$T/dispatch_pimuitest" | tail -1
+# (round 4) DispatchConvert, the Shell command, natively: an mbox in, the folder out again, the list
+cc $FLAGS $CORE amiga/convert.c -o "$T/dispatch_convert"
+mkdir -p "$T/dispatch_conv/store"
+( cd "$T/dispatch_conv" && rm -f store/store.* store/f*.mbx store/f*.idx out.mbox
+  printf 'From a@example.org Tue Nov 17 10:00:00 2026\nFrom: A <a@example.org>\nSubject: One\n\nHi\n\nFrom a@example.org Tue Nov 17 11:00:00 2026\nFrom: A <a@example.org>\nSubject: Two\n\n>From here\n' > in.mbox
+  "$T/dispatch_convert" IMPORT in.mbox store Projects/2026 > log.txt && "$T/dispatch_convert" EXPORT store Projects/2026 out.mbox >> log.txt &&
+  "$T/dispatch_convert" LIST store >> log.txt && grep -q "Subject: Two" out.mbox && grep -q '^>From here' out.mbox && grep -q "Projects/2026 *2" log.txt ) \
+  && echo "convert: an mbox in and out again, ok" || { echo "convert: FAILED"; cat "$T/dispatch_conv/log.txt"; exit 1; }
 python3 tools/mklang.py --check
 python3 tools/langcheck.py | tail -1

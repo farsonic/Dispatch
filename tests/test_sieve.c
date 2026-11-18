@@ -100,8 +100,48 @@ TEST(sieve_sessions)
   dn_store_close(s);
 }
 
+/* (round 4) rules on an IMAP folder: what they move reaches the server through the journal */
+TEST(rules_on_imap)
+{
+  DnStore *s = NULL;
+  DnAccount *a;
+  DnFolder *in, *arch;
+  DnRules rs;
+  DnRule *ru;
+  DnRuleResult rr;
+  DnMsg t;
+  u32 id;
+  const char *raw = "From: Bob <bob@example.org>\r\nTo: ada@example.com\r\nSubject: Invoice 7\r\n\r\nPay.\r\n";
+  const char *pend;
+  CHECK_INT(dn_store_open(pim_fresh("rules_imap"), &s), DN_OK);
+  if (!s) return;
+  a = dn_account_add(s, DN_ACC_IMAP, "Work", "ada@example.com");
+  dn_kv_set(&a->kv, "imap.host", "imap.example.com");
+  in = dn_folder_of_kind(s, a->id, FK_INBOX);
+  arch = dn_folder_add(s, a->id, 0, "Bills", FK_CUSTOM);
+  CHECK(in && arch);
+  if (!in || !arch) { dn_store_close(s); return; }
+  dn_kv_set(&in->kv, "server.name", "INBOX");
+  dn_kv_set(&arch->kv, "server.name", "Bills");
+  memset(&t, 0, sizeof t);
+  t.uid = 42;
+  CHECK_INT(dn_msg_add_ex(s, in, raw, strlen(raw), &t, &id), DN_OK);
+  memset(&rs, 0, sizeof rs);
+  ru = dn_rule_add(&rs, "Bills");
+  dn_rule_cond(ru, DN_RC_SUBJECT, "invoice", 0);
+  dn_rule_act(ru, DN_RA_MOVE, arch->id, NULL, 0);
+  dn_rule_act(ru, DN_RA_READ, 0, NULL, 0);
+  CHECK_INT(dn_rules_apply(s, &rs, in, id, NULL, &rr), DN_OK);
+  CHECK(rr.folder == arch->id && rr.matched == 1);
+  pend = dn_kv_get(&in->kv, "imap.pending");
+  CHECK(pend && strstr(pend, "M 42 "));
+  dn_rules_free(&rs);
+  dn_store_close(s);
+}
+
 static void sieve_tests(void)
 {
+  RUN(rules_on_imap);
   RUN(sieve_script);
   RUN(sieve_sessions);
 }

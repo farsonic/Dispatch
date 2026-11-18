@@ -15,6 +15,7 @@
 #include "../core/junk.h"
 #include "../core/autoreply.h"
 #include "../core/dav.h"
+#include "../core/rules.h"
 #include "../core/sieve.h"
 #include "../core/datetime.h"
 #include "cs_util.h"
@@ -225,6 +226,19 @@ static void finish(DnStore *s, Job *j, int r)
     DnAccount *a = dn_account_get(s, j->acc);
     if (in && in->loaded && in->nextid && in->nextid - 1 > j->inbox_before) {
       dn_junk_sort(s, in, j->inbox_before, &moved);
+      if (j->kind == J_IMAP) {
+        /* (round 4) the rules on the IMAP Inbox's new mail (POP3 runs them as each message comes);
+           what they move goes to the server at the next sync (the journal) */
+        DnRules rs;
+        memset(&rs, 0, sizeof rs);
+        if (!dn_rules_load(s, &rs) && rs.n) {
+          u32 ids[512];
+          int n = 0, q;
+          for (q = 0; q < in->nmsg && n < 512; q++) if (in->msg[q].id > j->inbox_before && !(in->msg[q].flags & MF_GONE)) ids[n++] = in->msg[q].id;
+          for (q = 0; q < n; q++) { DnRuleResult rr; dn_rules_apply(s, &rs, in, ids[q], NULL, &rr); }
+        }
+        dn_rules_free(&rs);
+      }
       dn_autoreply_run(s, in, j->inbox_before, clock_fn ? clock_fn() : 0, tz_fn ? tz_fn() : 0, &queued);
     }
     acc_res.junked += moved;

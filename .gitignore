@@ -1,5 +1,7 @@
 *.lha
 /Dispatch
+/DispatchConvert
 *.o
 __pycache__/
 tools/__pycache__/
+*.lha.REFUSED

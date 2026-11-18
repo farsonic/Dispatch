@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include "rules.h"
 #include "charset.h"
+#include "imap.h"
 
 static const char *const cond_names[DN_RC_COUNT] = { "from", "to", "subject", "body", "attachment", "importance" };
 static const char *const act_names[DN_RA_COUNT] = { "move", "copy", "categorize", "flag", "read", "importance", "delete" };
@@ -238,11 +239,11 @@ int dn_rules_apply(DnStore *s, const DnRules *rs, DnFolder *f, u32 id, const cha
       case DN_RA_MOVE:
         if ((to = dn_folder_get(s, a->folder)) && to != cur) {
           u32 nid;
-          if ((r = dn_msg_move(s, cur, res->id, to, &nid)) == DN_OK) { cur = to; res->folder = to->id; res->id = nid; }
+          if ((r = dn_imap_move(s, cur, res->id, to, &nid)) == DN_OK) { cur = to; res->folder = to->id; res->id = nid; }
         }
         break;
       case DN_RA_COPY:
-        if ((to = dn_folder_get(s, a->folder)) && to != cur) r = dn_msg_copy(s, cur, res->id, to, NULL);
+        if ((to = dn_folder_get(s, a->folder)) && to != cur) r = dn_imap_copy(s, cur, res->id, to, NULL);
         break;
       case DN_RA_CATEGORIZE: {
         int c = dn_cat_find(s, a->text);
@@ -250,15 +251,15 @@ int dn_rules_apply(DnStore *s, const DnRules *rs, DnFolder *f, u32 id, const cha
         if (c >= 0) r = dn_msg_set_cats(s, cur, res->id, m->cats | (1u << c));
         break;
       }
-      case DN_RA_FLAG: r = dn_msg_set_flags(s, cur, res->id, MF_FLAGGED, MF_COMPLETE); break;
-      case DN_RA_READ: r = dn_msg_set_flags(s, cur, res->id, MF_READ, 0); break;
+      case DN_RA_FLAG: r = dn_imap_set_flags(s, cur, res->id, MF_FLAGGED, MF_COMPLETE); break;
+      case DN_RA_READ: r = dn_imap_set_flags(s, cur, res->id, MF_READ, 0); break;
       case DN_RA_IMPORTANCE: r = dn_msg_set_importance(s, cur, res->id, a->imp); break;
       case DN_RA_DELETE:
         to = dn_folder_of_kind(s, cur->account, FK_DELETED);
         if (to && to != cur) {
           u32 nid;
-          if ((r = dn_msg_move(s, cur, res->id, to, &nid)) == DN_OK) { cur = to; res->folder = to->id; res->id = nid; res->deleted = 1; }
-        } else if (!to) { r = dn_msg_delete(s, cur, res->id); res->deleted = 1; return r; }
+          if ((r = dn_imap_move(s, cur, res->id, to, &nid)) == DN_OK) { cur = to; res->folder = to->id; res->id = nid; res->deleted = 1; }
+        } else if (!to) { r = dn_imap_folder_synced(s, cur) ? dn_imap_delete(s, cur, res->id) : dn_msg_delete(s, cur, res->id); res->deleted = 1; return r; }
         break;
       }
     }

@@ -44,7 +44,9 @@ int  dn_rules_want_body(const DnRules *rs);
 /* what applying rules did to one message */
 typedef struct DnRuleResult { u32 folder, id; int matched; int deleted; } DnRuleResult;
 /* run the rules on message id of folder f, in order, until one says stop. "Delete" moves it to
-   the account's Deleted Items (as Outlook's rules do). res tells where the message is now */
+   the account's Deleted Items (as Outlook's rules do). res tells where the message is now. (round
+   4) Moves, copies, flags and deletions go through the IMAP journal (dn_imap_move ...), so on a
+   server's folder they reach the server at the next sync */
 int  dn_rules_apply(DnStore *s, const DnRules *rs, DnFolder *f, u32 id, const char *body, DnRuleResult *res);
 
 /* "When from contains "boss" and it has an attachment: move it to a folder, flag it" (English) */

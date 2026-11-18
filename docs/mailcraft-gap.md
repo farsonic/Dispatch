@@ -8,21 +8,21 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 
 ## Summary
 
-- **Ribbon and menu commands:** 333 in MailCraft's catalogue, 253 of them applicable to Dispatch. Dispatch has **245** (✅), **7** partly (🟨) and lacks **1** (⬜); 80 are ➖. So it covers 97% of the applicable commands fully and 100% at least in part.
-- **Beyond the ribbon (section 2):** 81 features: ✅ 53, 🟨 13, ⬜ 9, ➖ 6.
+- **Ribbon and menu commands:** 333 in MailCraft's catalogue, 253 of them applicable to Dispatch. Dispatch has **249** (✅), **3** partly (🟨) and lacks **1** (⬜); 80 are ➖. So it covers 98% of the applicable commands fully and 100% at least in part.
+- **Beyond the ribbon (section 2):** 81 features: ✅ 65, 🟨 7, ⬜ 3, ➖ 6.
 - **Strongest:** reading hostile mail safely (headers, MIME, character sets, HTML), the store, composing, search, conversations, rules.
-- **Next:** phase 2, the protocols (IMAP, SMTP, POP3 on bsdsocket.library and AmiSSL) and calendar/contacts/tasks (iCalendar, vCard); phase 3, the MUI interface, which turns the ⬜ commands below into ✅.
+- **Next** (after round 4: CalDAV/CardDAV, Sieve, pictures drawn, HTML replies, DispatchConvert): the Notes module, TNEF, S/MIME and OpenPGP checking, a word index; and the checks only real AmigaOS 3.x with MUI 3.8 and AmiSSL 5 can make (servers over TLS from an Amiga).
 
 | Tab | Commands | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|---|
-| File | 24 | 19 | 1 | 0 | 4 |
+| File | 24 | 20 | 0 | 0 | 4 |
 | Quick Access | 3 | 3 | 0 | 0 | 0 |
 | Search | 13 | 12 | 0 | 0 | 1 |
 | Home | 64 | 55 | 0 | 0 | 9 |
 | Send / Receive | 7 | 4 | 0 | 0 | 3 |
 | Folder | 16 | 11 | 0 | 0 | 5 |
 | View | 20 | 13 | 0 | 0 | 7 |
-| Navigation | 5 | 1 | 3 | 1 | 0 |
+| Navigation | 5 | 4 | 0 | 1 | 0 |
 | Message | 32 | 30 | 1 | 0 | 1 |
 | Insert | 23 | 7 | 0 | 0 | 16 |
 | Options | 12 | 5 | 0 | 0 | 7 |
@@ -35,26 +35,26 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 | People | 18 | 12 | 0 | 0 | 6 |
 | Tasks | 19 | 17 | 0 | 0 | 2 |
 | Help | 5 | 1 | 1 | 0 | 3 |
-| **All** | **333** | **245** | **7** | **1** | **80** |
+| **All** | **333** | **249** | **3** | **1** | **80** |
 
 | Area | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|
 | 2.1 Reading mail: formats and parsing | 13 | 2 | 2 | 1 |
-| 2.2 The mailbox on disk | 5 | 1 | 2 | 3 |
-| 2.3 Writing mail | 4 | 3 | 1 | 0 |
-| 2.4 Finding and arranging | 6 | 1 | 0 | 0 |
-| 2.5 Accounts and servers | 5 | 4 | 1 | 1 |
-| 2.6 Calendar, People and Tasks | 11 | 0 | 1 | 0 |
-| 2.7 The interface | 3 | 2 | 1 | 0 |
+| 2.2 The mailbox on disk | 7 | 0 | 1 | 3 |
+| 2.3 Writing mail | 8 | 0 | 0 | 0 |
+| 2.4 Finding and arranging | 7 | 0 | 0 | 0 |
+| 2.5 Accounts and servers | 7 | 3 | 0 | 1 |
+| 2.6 Calendar, People and Tasks | 12 | 0 | 0 | 0 |
+| 2.7 The interface | 4 | 2 | 0 | 0 |
 | 2.8 Security and privacy | 6 | 0 | 0 | 0 |
-| 2.9 Agents, control channel, command line | 0 | 0 | 1 | 1 |
-| **All features** | **53** | **13** | **9** | **6** |
+| 2.9 Agents, control channel, command line | 1 | 0 | 0 | 1 |
+| **All features** | **65** | **7** | **3** | **6** |
 
 ## 1. Ribbon and menu commands, tab by tab
 
 In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the command (its group) and MailCraft's command id, then Dispatch's evidence, what the core already has for it, or why it is left out.
 
-### File (24: ✅ 19 · 🟨 1 · ⬜ 0 · ➖ 4)
+### File (24: ✅ 20 · 🟨 0 · ⬜ 0 · ➖ 4)
 
 - ✅ Info (Backstage) `file.info` — amiga/backstage.c: the File page's Info (accounts, servers, the mailbox drawer and its counts)
 - ✅ Add Account (Backstage) `account.add` — amiga/dialogs.c dlg_account: from the address alone for known providers (dn_autoconf_builtin, dn_account_setup), else the servers typed; Test Account Settings (proto_ui.c ui_test_account)
@@ -74,11 +74,11 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ➖ Print (Backstage) `file.print` — printing to printers is left out on purpose, as in Quill, Ledger, Easel and Folio
 - ✅ Options (Backstage) `file.options` — amiga/dialogs.c dlg_options: language, dark theme, text size, bubbles, simplified ribbon, list view, preview lines, reading pane, conversations, groups, spacing, mark as read, format=flowed, checking every N minutes
 - ✅ Signatures (Backstage) `signature.set` — amiga/dialogs.c dlg_signatures: [signature N] sections, one for new mail and one for replies per account; the composer puts it in
-- ✅ Automatic Replies (Backstage) `account.automaticReplies` — amiga/dialogs.c dlg_auto_replies, core/autoreply.c: kept on this computer and sent during Send/Receive (proto_ui.c after each IMAP/POP3 download), once per sender while on, only inside the times given, by RFC 3834's rules (no lists, robots, automatic mail, blocked senders, mail not to you; Auto-Submitted: auto-replied); the dialog says it works only while Dispatch runs. MailCraft has them only on a Microsoft server (Graph); Sieve vacation not built. tests/test_mail2.c autoreply_rules
+- ✅ Automatic Replies (Backstage) `account.automaticReplies` — amiga/dialogs.c dlg_auto_replies, core/autoreply.c: kept on this computer and sent during Send/Receive (proto_ui.c after each IMAP/POP3 download), once per sender while on, only inside the times given, by RFC 3834's rules (no lists, robots, automatic mail, blocked senders, mail not to you; Auto-Submitted: auto-replied). (Round 4) Also on the server when asked: core/sieve.c puts a vacation script (RFC 5228/5230, the times with RFC 5260's date) up with ManageSieve (RFC 5804, STARTTLS always; a script of the user's own that is active is left alone), proto_ui.c ui_sieve_apply; then they go while Dispatch isn't running. MailCraft has them only on a Microsoft server (Graph). tests/test_mail2.c autoreply_rules, tests/test_sieve.c sieve_script, sieve_sessions
 - ➖ Mailbox Cleanup (Backstage) `file.cleanup` — MailCraft has not built it either
 - ✅ Rules and Alerts (Backstage) `rules.list` — amiga/dialogs.c dlg_rules: the list in order, new, change, delete, on/off, up/down, Run Rules Now; the rule editor has every condition and action of core/rules.c
 - ➖ Open Data File (Backstage) `file.openDataFile` — MailCraft has not built it either
-- 🟨 Open Shared Calendar (Backstage) `calendar.openShared` — pimcmd.c import_file: an .ics file opened as a read-only calendar of its own (pim_calendar_open) or imported; a server's shared calendar needs CalDAV (2.6).
+- ✅ Open Shared Calendar (Backstage) `calendar.openShared` — amiga/pimcmd.c open_shared: with a calendar server (CalDAV) on an account, a calendar someone shares there by its address (kept in dav.shared, synced at every Send/Receive, read-only when the server says so: core/dav.c), else an .ics file opened as a read-only calendar of its own (pim_calendar_open); calendars shared with you that the server lists in your home come by themselves. tests/test_dav.c, tests/dave2e.c (Bob's "Team" calendar opened through dav.shared, read-only, nothing sent to it)
 - ✅ Account (Backstage) `file.account` — amiga/backstage.c: the Account page (version, languages, licence)
 
 ### Quick Access (3: ✅ 3 · 🟨 0 · ⬜ 0 · ➖ 0)
@@ -222,12 +222,12 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ➖ Focus Reading (Window) `view.immersiveReader` — MailCraft has not built it either
 - ✅ Zoom (Window) `view.zoom` — amiga/readmui.c MUIA_Read_Zoom: smaller, normal, larger
 
-### Navigation (5: ✅ 1 · 🟨 3 · ⬜ 1 · ➖ 0)
+### Navigation (5: ✅ 4 · 🟨 0 · ⬜ 1 · ➖ 0)
 
 - ✅ Mail (Modules) `view.mail` — amiga/railmui.c, main.c show_module (Amiga-1)
-- 🟨 Calendar (Modules) `view.calendar` — amiga/railmui.c and pimmui.c: the module's view (a month grid, the contacts, the tasks) fed through amiga/pim.h; with pim_stub.c until the pim core is merged there is nothing in them
-- 🟨 People (Modules) `view.people` — amiga/railmui.c and pimmui.c: the module's view (a month grid, the contacts, the tasks) fed through amiga/pim.h; with pim_stub.c until the pim core is merged there is nothing in them
-- 🟨 Tasks (Modules) `view.tasks` — amiga/railmui.c and pimmui.c: the module's view (a month grid, the contacts, the tasks) fed through amiga/pim.h; with pim_stub.c until the pim core is merged there is nothing in them
+- ✅ Calendar (Modules) `view.calendar` — amiga/railmui.c and pimmui.c: the module's view, the calendar (Day, Work Week, Week, Month), fed by amiga/pim_core.c on the calendar, contacts and tasks core (round 3); tests/pimuitest.c
+- ✅ People (Modules) `view.people` — amiga/railmui.c and pimmui.c: the module's view, the contacts and their card, fed by amiga/pim_core.c on the calendar, contacts and tasks core (round 3); tests/pimuitest.c
+- ✅ Tasks (Modules) `view.tasks` — amiga/railmui.c and pimmui.c: the module's view, the tasks in Outlook's groups, fed by amiga/pim_core.c on the calendar, contacts and tasks core (round 3); tests/pimuitest.c
 - ⬜ Notes (Modules) `view.notes` — core ready: dn_note_new, dn_notes_list (MailCraft keeps notes from .pst only); needs the interface
 
 ### Message (32: ✅ 30 · 🟨 1 · ⬜ 0 · ➖ 1)
@@ -355,7 +355,7 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ✅ Add Calendar (Manage Calendars) `calendar.addCalendar` — pimcmd.c ID_CAL_ADD (and Show Calendar's Add): pim_calendar_add with a colour of its own; tests/pimuitest.c calendars.
 - ✅ Delete Calendar (Manage Calendars) `calendar.removeCalendar` — pimcmd.c ID_CAL_REMOVE: pim_calendar_remove (the last calendar of events stays); tests/pimuitest.c calendars.
 - ✅ Open Calendar (Manage Calendars) `calendar.openShared` — pimcmd.c import_file: an .ics opened as a read-only calendar (pim_calendar_open) or imported into mine (pim_calendar_import, by UID and SEQUENCE); tests/pimuitest.c calendars.
-- 🟨 Internet Calendars (Manage Calendars) `calendar.subscribe` — pimcmd.c subscribe: an https:// (or webcal://) address (pim_url_split refuses others), fetched with core/http.c over the Amiga network layer after asking, kept read-only with its address (Refresh Calendar fetches it again: pim_calendar_refresh); tests/pimuitest.c calendars. Not yet fetched from a real server on an Amiga.
+- 🟨 Internet Calendars (Manage Calendars) `calendar.subscribe` — pimcmd.c subscribe: an https:// (or webcal://) address (pim_url_split refuses others), fetched with core/http.c over the Amiga network layer after asking, kept read-only with its address (Refresh Calendar fetches it again: pim_calendar_refresh); tests/pimuitest.c calendars. (Round 4) A server's calendars come through CalDAV instead (core/dav.c, 2.6). Not yet fetched over TLS on an Amiga: AmiSSL doesn't load under the AROS ROM the emulator runs (see README); needs real AmigaOS 3.x with AmiSSL 5.
 - ✅ Show Calendar (Manage Calendars) `calendar.showCalendar` — pimwin.c pw_calendars: each calendar shown or hidden (pim_calendar_show), added, deleted; tests/pimuitest.c calendars.
 - ➖ Calendar Groups (Manage Calendars) `calendar.groups` — MailCraft has not built it either
 - ✅ Overlay Mode (Manage Calendars) `view.overlay` — pimmui.c: the visible calendars drawn over one another, or side by side (up to three, each with its name) with Overlay Mode off (MUIA_Pim_Overlay; pim_events_cal).
@@ -479,22 +479,22 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 - ✅ **Compacting** — `dn_folder_compact` (current marks written into the data file's record headers, so a rebuild keeps them).
 - ✅ **.eml in and out** — core/mbox.c `dn_eml_import`, `dn_eml_export`. tests/test_mbox.c.
 - ✅ **.mbox in and out** — `dn_mbox_import` (a line at a time: any size; mboxo and mboxrd; CRLF or LF; From-line times), `dn_mbox_export` (mboxrd). tests/test_mbox.c.
-- ⬜ **A folder tree of mbox files at once** — MailCraft `file.importFolderTree`.
+- ✅ **A folder tree of mbox files at once** — amiga/mailcmd.c mc_import (File > Import a Folder of Mailboxes): every mailbox of a drawer as a folder, and (round 4) its drawers as folders with theirs inside (Thunderbird's Name.sbd drawers too), 8 levels; DispatchConvert IMPORT from the Shell (amiga/convert.c, checked by tools/test.sh). MailCraft `file.importFolderTree`.
 - ➖ **.pst import** — MailCraft crates/pst (mail, contacts, calendar, tasks, notes, journal); left out here (see File > Import a .pst File): export to .mbox/.eml from Outlook instead.
 - ➖ **.msg, .ost, .olm, .oft** — MailCraft hasn't them either (its gap #12).
 - ⬜ **A word index for searching bodies fast** — MailCraft keeps `<file>.words`; Dispatch reads bodies when a search asks for them (`dn_query_wants_body`).
-- 🟨 **Headers only, body on the server** — MF_PARTIAL and `dn_msg_replace` are there for it; the protocols that use them are phase 2.
+- ✅ **Headers only, body on the server** — core/imap.c (imap.whole: bigger messages come as headers and their structure, MF_PARTIAL, the body when opened: DN_IMAP_FETCH, `dn_msg_replace`), core/pop3.c (pop3.whole: TOP); tests/e2e.c (three big messages headers only, then one brought down whole), tests/test_send.c.
 - ➖ **The .mailcraft file** — MailCraft's own mailbox format; Dispatch's store is its own (above).
 
 ### 2.3 Writing mail
 
 - ✅ **RFC 5322/MIME messages** — core/compose.c `dn_compose_build`: CRLF, folding at 78, encoded words (Q or B, never splitting a character), quoted or encoded names, US-ASCII or UTF-8 text with format=flowed and quoted-printable when needed, HTML with its text alternative, cid pictures in multipart/related, base64 attachments with RFC 2231 names, Message-IDs, importance, read receipts, Bcc kept for drafts only. tests/test_compose.c `compose_build`, `compose_html_and_ascii`, `header_writing`.
 - ✅ **Reply, Reply All, Forward, Forward as Attachment** — `dn_compose_respond`: Reply-To honoured, one's own addresses and repeats left out, one's own sent mail answered to its recipients, "RE: "/"FW: " once (dn_subject_base strips Re, Fw, Fwd, AW, WG, SV, VS, TR, RIF, Antw ...), References bounded, the original quoted with "> " or under Outlook's From/Sent/To/Cc/Subject block, a forward's attachments carried. tests `compose_reply`.
-- 🟨 **Replies in HTML** — an HTML message is answered in HTML (round 3, amiga/composewin.c), but the original below is its text under Outlook's header, not its HTML; MailCraft carries the original HTML below.
-- 🟨 **Drafts saved as you write** — amiga/composewin.c save_draft: Save Draft, on closing (asks) and on quitting (every open message kept in Drafts); no timed saving yet.
+- ✅ **Replies in HTML** — amiga/composewin.c (round 4): an HTML message is answered in HTML, and below what is written the original's own HTML goes out (core/html.c dn_html_body_inner: inside its <body>, scripts, styles and frames left out) under Outlook's header, with the pictures it shows (cid:) attached again, while the quoted part isn't changed (amiga/rich.c rich_html_reply); tests/test_html.c html_body_inner, tests/test_rich.c. MailCraft carries the original HTML below too.
+- ✅ **Drafts saved as you write** — amiga/composewin.c save_draft: Save Draft, on closing (asks), on quitting (every open message kept in Drafts), and (round 4) by itself when a message has been changed and not kept for compose.autosave minutes (3, as Outlook's default; compose_autosave from the main loop).
 - ✅ **Signatures** — amiga/dialogs.c dlg_signatures ([signature N] sections, the account's signature.new/signature.reply), put in by the composer.
-- 🟨 **Recipients suggested as you type, Check Names** — amiga/composewin.c typed/check_names through pim.h pim_complete (the people of the folders opened, the most frequent first; tests/uitest.c completion); contacts join when the pim core is wired in.
-- ⬜ **mailto: links** — the Amiga has openurl.library; Dispatch would register as its mailer.
+- ✅ **Recipients suggested as you type, Check Names** — amiga/composewin.c typed/check_names through pim.h pim_complete: the contacts and contact lists (dn_people_complete, the most mailed first), then the senders of the folders opened; Check Names through dn_people_resolve. tests/uitest.c completion, tests/test_contacts.c.
+- ✅ **mailto: links** — core/compose.c dn_mailto_parse (RFC 6068: to, cc, bcc, subject, body; other fields left out), amiga/main.c: a mailto: address as a start argument opens a new message (OpenURL's mailer set to Dispatch "%u"), also in a Dispatch already running (SingleTask: it hears of the second start, ID_DOUBLESTART, and takes the address from T:); links in mail open a composer as before. tests/test_compose.c mailto.
 - ✅ **Delay Delivery** — amiga/composewin.c asks the time and writes it in the message (X-Dispatch-Send-After); core/smtp.c holds it in the Outbox until then and strips the field; main.c sends it when due. tests/test_mail2.c `delay_delivery`.
 
 ### 2.4 Finding and arranging
@@ -503,7 +503,7 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 - ✅ **Conversations** — core/thread.c `dn_thread`: Message-ID, In-Reply-To and References, replies without references by subject, depth for indenting, conversations newest first with their unread, flagged and attachment counts. tests `conversations`.
 - ✅ **Sorting and grouping** — `dn_sort` (date, sent, from, to, subject without RE:, size, importance, flag, category, attachment, read; pinned first) and `dn_group_of` (Today, Yesterday, the days of this week, Last Week, Two Weeks Ago, Three Weeks Ago, Last Month, Older; sender, subject, importance, flag, size, attachments, read, category). tests `sorting_and_groups`.
 - ✅ **Rules** — core/rules.c: MailCraft's conditions and actions, all conditions must match, stop processing, per account, kept in store.txt, a rule with something this version doesn't know switched off. tests `rules`.
-- 🟨 **Rules run on new mail** — POP3 runs them on each message that comes down (core/pop3.c `store_msg`; tests/test_send.c). Missing: on IMAP folders (a rule's move there should go through the journal, `dn_imap_move`).
+- ✅ **Rules run on new mail** — POP3 runs them on each message that comes down (core/pop3.c `store_msg`; tests/test_send.c); (round 4) IMAP's Inbox's new mail after each sync (amiga/proto_ui.c), and what rules do to a server's folder goes through the journal (core/rules.c: dn_imap_move, dn_imap_copy, dn_imap_set_flags), so it reaches the server at the next sync. tests/test_sieve.c rules_on_imap.
 - ✅ **Junk filtering, blocked and safe senders** — core/junk.c (ported from MailCraft's crates/model/src/junk.rs): blocked senders' mail moved to Junk Email as it arrives (IMAP and POP3, proto_ui.c), and the Inbox sorted again on request. Like MailCraft, no content filter (no Bayes). tests/test_mail2.c.
 - ✅ **Search in every mailbox, recent searches** — amiga/main.c sources() (Current Folder, Subfolders, Current Mailbox, All Mailboxes), bodies read when the query asks; the last ten searches kept.
 
@@ -516,10 +516,10 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 - ✅ **SMTP submission** — core/smtp.c: EHLO, STARTTLS (required when asked) or TLS, AUTH PLAIN/LOGIN/XOAUTH2, SIZE, 8BITMIME, SMTPUTF8, DSN, PIPELINING, dot-stuffing; the Outbox (Bcc taken out, sent ones to Sent Items and up to the IMAP Sent folder, refused ones kept with the reason). tests/test_send.c, tests/e2e.c.
 - ✅ **POP3** — core/pop3.c: STLS, USER/PASS, APOP, AUTH PLAIN/XOAUTH2, CAPA, UIDL (what came remembered in pop<N>.uidl), TOP for big messages and RETR when asked, leave on server, delete there after N days, rules on new mail (MailCraft hasn't it yet: #437). tests/test_send.c, tests/e2e.c.
 - 🟨 **Account setup from the address** — core/autoconf.c: a built-in table (Gmail, Outlook.com, Yahoo, iCloud, GMX, Fastmail, AOL, mail.com, Zoho), Thunderbird's clientConfig/ISPDB documents (bounded XML, no plain-text servers), and when the user asks an HTTPS lookup of autoconfig.<domain> and .well-known (core/http.c). tests/test_setup.c, tests/e2e.c. Missing: MailCraft's DNS SRV (RFC 6186) and MX lookups.
-- 🟨 **Send/Receive by itself, Work Offline, how far back mail is kept** — IDLE keeps a folder in step (DN_IMAP_IDLE, renewed every 25 minutes, NOOP without IDLE), changes made offline wait in the journal, sync.days keeps older mail on the server only. Missing: the timer for sync.minutes and the Work Offline switch (the interface's).
+- ✅ **Send/Receive by itself, Work Offline, how far back mail is kept** — IDLE keeps a folder in step (DN_IMAP_IDLE, renewed every 25 minutes, NOOP without IDLE), changes made offline wait in the journal, sync.days keeps older mail on the server only; amiga/main.c sync_timer checks every sync.minutes (File > Options) and sends delayed mail when its time comes, Work Offline (Send / Receive) stops both.
 - 🟨 **OAuth 2.0 (Microsoft, Google)** — XOAUTH2 in IMAP, SMTP and POP3 with a token the caller gives (DnAuth.token; tests/test_imap.c `imap_resync`). Missing: getting the token (a browser sign-in; on the Amiga perhaps through IBrowse/AWeb and a pasted code). Undecided.
 - ➖ **Microsoft Graph, Exchange Web Services, JMAP** — MailCraft's Microsoft- and browser-specific paths; Dispatch speaks the open protocols.
-- ⬜ **Passwords kept safely** — never in store.txt (CLAUDE.md); the protocols take them per session (DnAuth) and wipe their copies after use. The Amiga has no keychain, so they are asked for once a session unless the user lets Dispatch keep them in a file of its own (the interface's choice).
+- ✅ **Passwords kept safely** — never in store.txt or any file (CLAUDE.md); the protocols take them per session (DnAuth) and wipe their copies after use; amiga/proto_ui.c asks once a session and keeps them in memory only, wiped at the end (ui_proto_exit) or when a server refuses one. MailCraft keeps them in the system's keychain; the Amiga has none, so a file of its own would be the only alternative, and Dispatch doesn't write one.
 
 ### 2.6 Calendar, People and Tasks
 
@@ -534,16 +534,16 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 - ✅ **Contacts and contact groups** — core/contacts.c: address books as .vcf files with `[addressbook N]` sections, several addresses, phones and postal addresses, favourites, categories, lists (nested, loops stopped), search, Merge Duplicates, Add Sender to Contacts. tests `people_store`.
 - ✅ **Tasks** — core/tasks.c: to-dos with start and due dates, importance, percentage, completion, recurrence (a done copy and the series moved on), Outlook's Follow Up dates, groups and filters, status reports; linked to the flagged message they came from by Message-ID (`dn_task_from_message`, `dn_task_sync_message`). tests/test_tasks.c.
 - ✅ **Notes and journal** — `dn_note_new` (text, colour), `dn_journal_new` (activity, start, length) as VJOURNAL; MailCraft has them from .pst files. tests `tasks_messages_notes_journal`.
-- ⬜ **CalDAV and CardDAV** — not built yet (MailCraft has them in part, crates/dav): an HTTP client over core/net.h with PROPFIND/REPORT, ETags and a test server; until then calendars and contacts travel as .ics and .vcf files.
+- ✅ **CalDAV and CardDAV** — core/dav.c (round 4): RFC 6764 discovery (.well-known, current-user-principal, calendar-home-set / addressbook-home-set), the home's collections (names, colours, ctag, sync-token, components: a VTODO-only calendar is a task list, privileges: read-only ones stay so), changes here sent first (PUT with If-Match or If-None-Match: *, DELETE with If-Match; 412: the server's copy wins), then what changed there (sync-collection, RFC 6578, or a Depth 1 etag listing; nothing asked when the ctag and token are as before), calendar-multiget / addressbook-multiget; Basic only over TLS, only after a 401, only to the account's own hosts, never to Google's or Microsoft's; core/xml.c reads the answers (bounded, no DTD). In Send/Receive (proto_ui.c) and Account Settings (the calendar server and its user name). tests/test_dav.c (a fake server in memory, out of memory everywhere), tests/dave2e.c against tests/servers/davserver.py (strict: discovery, tokens, conflicts, read-only calendars, reconnects), the fuzzer. MailCraft has DAV documents and discovery only (crates/dav), no sync. Not yet tried against a real server from an Amiga (AmiSSL under AROS: see README).
 
 ### 2.7 The interface
 
 - ✅ **Outlook's layout** — amiga/main.c: the ribbon per module (classic three rows or simplified one, groups collapsing from the right to fit 640 pixels: tests/uitest.c ribbon_fit in all five languages), the rail (railmui.c), the folder pane with Favorites and nested folders (fpane.c, fpanemui.c), the message list grouped by date with sorting, conversations and three arrangements (mlist.c, mlistmui.c: a virtual list, 20,000 messages in tests/uitest.c), the reading pane right, bottom or off (rlayout.c, readmui.c), the File page (backstage.c), the status bar, menus alongside the ribbon and right-click menus (dcmd.c).
-- 🟨 **Interface languages** — English, German, French, Spanish and Italian through lang/strings.txt (16 strings so far); MailCraft has eleven.
+- 🟨 **Interface languages** — English, German, French, Spanish and Italian through lang/strings.txt (1,426 strings), in Outlook's words in each; MailCraft has eleven.
 - ✅ **Themes, density, dark mode** — Cornerstone's light and dark themes (View > Dark Theme), Use Tighter Spacing, larger interface text, the reading pane's zoom (amiga/cs_theme.c, main.c).
 - 🟨 **Undo and redo for everything** — amiga/undo.c: marks, categories, follow-up dates and moves (32 steps; tests/uitest.c undo_redo), the composer's text; deleting for good and folder changes ask instead.
 - ✅ **A message in a window of its own, several composers at once** — amiga/dialogs.c dlg_message_window (Open, a double click), composewin.c (up to eight composers, each its window).
-- ⬜ **Pictures in HTML mail drawn** — cid: and data: pictures (PNG, JPEG, GIF) through datatypes; remote ones only when asked.
+- ✅ **Pictures in HTML mail drawn** — amiga/picdt.c (round 4): a picture's bytes through datatypes (whatever the system reads: PNG, JPEG, GIF, ILBM ...) into a bitmap for the screen, made smaller to fit; the reading pane draws a message's cid: and data: pictures (amiga/readmui.c, amiga/rlayout.c imgsize; main.c read_img), never the web's (still counted and not fetched), and the composer draws the pictures put in (amiga/editmui.c). tests/uitest.c reading_layout (the picture's size laid out); drawing needs the Amiga.
 
 ### 2.8 Security and privacy
 
@@ -557,4 +557,4 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 ### 2.9 Agents, control channel, command line
 
 - ➖ **MCP server, JSON control channel, agents** — left out on purpose (as ARexx and scripting are in Ledger, Easel and Folio).
-- ⬜ **A command line tool** — import, export and convert mailboxes from the Shell (like EaselConvert); the core has all it needs.
+- ✅ **A command line tool** — DispatchConvert (amiga/convert.c, round 4; portable, the core only): LIST a store's folders, IMPORT an .mbox or .eml into a folder, EXPORT a folder as .mbox, EXPORTALL, ICS and VCF (the calendars and address books out); built by build.sh, checked natively by tools/test.sh.

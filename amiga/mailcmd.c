@@ -393,6 +393,53 @@ static int import_one(DnFolder *f, const char *path)
   if (sniff_file(path)) { if (dn_mbox_import(ui.store, f, path, &count)) return -1; return count; }
   return dn_eml_import(ui.store, f, path, &id) ? -1 : 1;
 }
+/* a folder named after a file or drawer (Latin-1 name, an extension or ".sbd" cut off), found or made under parent */
+static DnFolder *folder_for(DnFolder *parent, const char *l1name, int drawer)
+{
+  char name[108], *dot;
+  DnFolder *g;
+  DnBuf u;
+  cs_strlcpy(name, l1name, sizeof name);
+  if ((dot = strrchr(name, '.')) && dot != name && (!drawer || !dn_casecmp(dot, ".sbd"))) *dot = 0;
+  dn_buf_init(&u);
+  dn_latin1_to_utf8(name, strlen(name), &u);
+  g = dn_folder_find(ui.store, parent->account, parent->id, dn_buf_str(&u));
+  if (!g) g = dn_folder_add(ui.store, parent->account, parent->id, dn_buf_str(&u), FK_CUSTOM);
+  dn_buf_free(&u);
+  return g;
+}
+/* the mailboxes of drawer dir into folders under parent; 1 if the user stopped it */
+static int import_drawer(DnFolder *parent, const char *dir, int depth, int *files, int *msgs)
+{
+  BPTR lock;
+  struct FileInfoBlock *fib;
+  int stop = 0;
+  if (depth > 8 || !(fib = (struct FileInfoBlock *)AllocDosObject(DOS_FIB, NULL))) return 0;
+  if (!(lock = Lock((STRPTR)dir, ACCESS_READ))) { FreeDosObject(DOS_FIB, fib); return 0; }
+  if (Examine(lock, fib))
+    while (!stop && ExNext(lock, fib)) {
+      char full[300];
+      DnFolder *g;
+      int n;
+      if (strstr(fib->fib_FileName, ".info")) continue;
+      cs_strlcpy(full, dir, sizeof full);
+      AddPart((STRPTR)full, (STRPTR)fib->fib_FileName, sizeof full);
+      if (fib->fib_DirEntryType > 0) {
+        /* a drawer: a folder, and what it holds inside it */
+        if (!(g = folder_for(parent, fib->fib_FileName, 1))) continue;
+        g->fflags |= DN_FF_EXPANDED;
+        stop = import_drawer(g, full, depth + 1, files, msgs);
+        continue;
+      }
+      if (!sniff_file(full) || !(g = folder_for(parent, fib->fib_FileName, 0))) continue;
+      n = import_one(g, full);
+      if (n > 0) { *msgs += n; (*files)++; }
+      if (cs_progress(*files, *files + 1)) stop = 1;
+    }
+  UnLock(lock);
+  FreeDosObject(DOS_FIB, fib);
+  return stop;
+}
 void mc_import(int tree)
 {
   static char path[256] = "RAM:";
@@ -407,38 +454,13 @@ void mc_import(int tree)
     if (n < 0) dp_status("The file could not be imported.");
     else dp_status("%d messages imported.", n);
   } else {
-    /* every file of a drawer, each into a folder named after it */
-    BPTR lock;
-    struct FileInfoBlock *fib = (struct FileInfoBlock *)AllocDosObject(DOS_FIB, NULL);
+    /* every mailbox of a drawer, each into a folder named after it, and (round 4) its drawers as
+       folders with theirs inside (Thunderbird's "Name.sbd" drawers too), 8 levels at most */
     int files = 0, msgs = 0;
-    if (!fib) return;
-    if (!pick_drawer("Import a Folder of Mailboxes", path, sizeof path) || !(lock = Lock((STRPTR)path, ACCESS_READ))) { FreeDosObject(DOS_FIB, fib); return; }
+    if (!pick_drawer("Import a Folder of Mailboxes", path, sizeof path)) return;
     cs_job_begin("Import");
-    if (Examine(lock, fib))
-      while (ExNext(lock, fib)) {
-        char full[300], name[108], *dot;
-        DnFolder *g;
-        DnBuf u;
-        int n;
-        if (fib->fib_DirEntryType > 0 || strstr(fib->fib_FileName, ".info")) continue;
-        cs_strlcpy(full, path, sizeof full);
-        AddPart((STRPTR)full, (STRPTR)fib->fib_FileName, sizeof full);
-        if (!sniff_file(full)) continue;
-        cs_strlcpy(name, fib->fib_FileName, sizeof name);
-        if ((dot = strrchr(name, '.')) && dot != name) *dot = 0;
-        dn_buf_init(&u);
-        dn_latin1_to_utf8(name, strlen(name), &u);
-        g = dn_folder_find(ui.store, f->account, f->id, dn_buf_str(&u));
-        if (!g) g = dn_folder_add(ui.store, f->account, f->id, dn_buf_str(&u), FK_CUSTOM);
-        dn_buf_free(&u);
-        if (!g) continue;
-        n = import_one(g, full);
-        if (n > 0) { msgs += n; files++; }
-        if (cs_progress(files, files + 1)) break;
-      }
+    import_drawer(f, path, 0, &files, &msgs);
     cs_job_end();
-    UnLock(lock);
-    FreeDosObject(DOS_FIB, fib);
     f->fflags |= DN_FF_EXPANDED;
     dp_status("%d mailboxes imported: %d messages.", files, msgs);
   }

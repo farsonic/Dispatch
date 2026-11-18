@@ -1,0 +1,261 @@
+; $VER: Install-Dispatch 0.4 (18.11.2026)
+;
+; Installer script for Dispatch, the mail, calendar, contacts and tasks program (Commodore's
+; Installer 43 or later, or AROS's). Started from its icon (default tool Installer). It installs
+; or updates Dispatch in a drawer of your choosing, or removes it.
+;
+; Installs:  <where you choose>/Dispatch: the program, DispatchConvert (the Shell command),
+;            README.md, Licenses.txt, LICENSE, the Fonts and TrueType drawers and the source code
+;            (optional), all with their icons; the Dispatch drawer gets Dispatch's own icon.
+;            DispatchConvert can also go into C: (optional).
+; Keeps:     your mail, calendars and contacts (the Mail drawer) and your settings
+;            (Dispatch.prefs) when updating. Removing asks whether to keep the Mail drawer.
+; Needs:     a 68040 or better, MUI 3.8 or later (muimaster.library 19), a TCP/IP stack and
+;            AmiSSL 5 (amisslmaster.library 5) to reach mail servers (everything else works
+;            without them).
+;
+; The script runs in the drawer it was unpacked into (Dispatch/), so its sources are relative to
+; that. Texts carry their own line breaks (AROS's Installer doesn't wrap them), and function names
+; are in lower case (AROS's Installer doesn't know "IN", only "in"). After Folio's Install-Folio.
+; SPDX-License-Identifier: GPL-2.0-only
+
+(set @app-name "Dispatch")
+(set #version "0.4")
+
+; ------------------------------------------------------------------ install or remove
+
+(set #mode
+  (askchoice
+    (prompt "Do you want to install Dispatch,\nor remove an installed copy?")
+    (help "Install or update: copies Dispatch into a drawer of\n"
+          "your choosing. Installing over an older Dispatch\n"
+          "updates it and keeps your mail, calendars and\n"
+          "contacts (the Mail drawer) and your settings.\n\n"
+          "Remove: deletes an installed Dispatch drawer. You\n"
+          "are asked whether to keep the Mail drawer.")
+    (choices "Install or update" "Remove")
+    (default 0)))
+
+(if (= #mode 1)
+(
+  ; ---------------------------------------------------------------- remove
+  (set #old
+    (askdir
+      (prompt "Which Dispatch drawer should be removed?")
+      (help "Choose the Dispatch drawer itself: the one holding\n"
+            "the Dispatch program and its Fonts drawer.")
+      (default (if (exists "Work:Dispatch" (noreq)) "Work:Dispatch" "SYS:"))))
+  ; only a drawer that really is Dispatch's
+  (if (not (and (exists (tackon #old "Dispatch")) (exists (tackon #old "Fonts/QuillSans.font"))))
+    (abort (cat "\"" #old "\"\n"
+                "doesn't look like a Dispatch drawer (there is no\n"
+                "Dispatch program with a Fonts drawer in it),\n"
+                "so nothing was removed.")))
+  (set #keepmail
+    (if (exists (tackon #old "Mail") (noreq))
+      (askbool
+        (prompt (cat "Keep your mail, calendars and contacts?\n\n"
+                     "They are in\n\n" (tackon #old "Mail") "\n\n"
+                     "Keep: only the program and its files go.\n"
+                     "Delete: the Mail drawer goes too, for good."))
+        (help "Your messages, calendars, address books and\n"
+              "tasks are kept in the Mail drawer. Keep it if you\n"
+              "may install Dispatch again, or copy it somewhere\n"
+              "safe first.")
+        (choices "Keep" "Delete")
+        (default 1))
+      0))
+  (if #keepmail
+  (
+    (foreach #old "#?"
+      (if (not (or (= @each-name "Mail") (= @each-name "Mail.info")))
+        (run (cat "C:Delete >NIL: \"" (tackon #old @each-name) "\" ALL QUIET FORCE"))))
+    (exit (cat "Dispatch has been removed; your mail is still in\n\n" (tackon #old "Mail")) (quiet))
+  )
+  (
+    (if (askbool
+          (prompt (cat "Delete the whole drawer\n\n" #old "\n\n"
+                       "with everything in it, your mail, calendars,\n"
+                       "contacts and settings included?"))
+          (help "This can't be undone.")
+          (default 0))
+    (
+      (set #parentinfo (cat #old ".info"))
+      (run (cat "C:Delete >NIL: \"" #old "\" ALL QUIET FORCE"))
+      (if (exists #parentinfo (noreq)) (delete #parentinfo))
+      (exit "Dispatch has been removed." (quiet))
+    )
+    (exit "Nothing was removed." (quiet)))
+  ))
+))
+
+; ------------------------------------------------------------------ checks
+
+(set #cpu (database "cpu"))
+(if (or (= #cpu "68000") (= #cpu "68010") (= #cpu "68020") (= #cpu "68030"))
+  (if (not (askbool
+             (prompt (cat "This Amiga has a " #cpu " processor.\n"
+                          "Dispatch is built for a 68040 or better\n"
+                          "and will not run on it.\n\n"
+                          "Install anyway (for another Amiga, say)?"))
+             (help "Dispatch uses the 68040's instructions and its\n"
+                   "floating-point unit. An accelerator card with a\n"
+                   "68040 or 68060 is needed.")
+             (default 0)))
+    (abort "Dispatch was not installed.")))
+
+(set #mui 0)
+(if (exists "LIBS:muimaster.library" (noreq))
+  (set #mui (/ (getversion "LIBS:muimaster.library") 65536)))
+(if (< #mui 19)
+  (if (not (askbool
+             (prompt (if (= #mui 0)
+                       (cat "MUI isn't installed (there is no\n"
+                            "LIBS:muimaster.library).\n\n"
+                            "Dispatch needs MUI 3.8 or later. Install\n"
+                            "Dispatch anyway and add MUI afterwards?")
+                       (cat "The MUI installed (muimaster.library " #mui ")\n"
+                            "is older than Dispatch needs (version 19,\n"
+                            "MUI 3.8).\n\n"
+                            "Install Dispatch anyway and update MUI\n"
+                            "afterwards?")))
+             (help "MUI is the user interface system Dispatch is built\n"
+                   "with. It is on Aminet (dev/gui/mui38usr.lha) and\n"
+                   "at muidev.de (MUI 5). AROS and MorphOS have it\n"
+                   "built in.")
+             (default 1)))
+    (abort "Dispatch was not installed.")))
+
+; AmiSSL 5: Dispatch reaches mail, calendar and contacts servers only over TLS
+(set #ssl 0)
+(if (exists "LIBS:amisslmaster.library" (noreq))
+  (set #ssl (/ (getversion "LIBS:amisslmaster.library") 65536)))
+(if (< #ssl 5)
+  (if (not (askbool
+             (prompt (if (= #ssl 0)
+                       (cat "AmiSSL isn't installed (there is no\n"
+                            "LIBS:amisslmaster.library).\n\n"
+                            "Without AmiSSL 5 Dispatch can't reach any mail,\n"
+                            "calendar or contacts server: it always uses\n"
+                            "TLS. Everything else works.\n\n"
+                            "Install Dispatch anyway and add AmiSSL\n"
+                            "afterwards?")
+                       (cat "The AmiSSL installed (amisslmaster.library " #ssl ")\n"
+                            "is older than Dispatch needs (AmiSSL 5).\n\n"
+                            "Install Dispatch anyway and update AmiSSL\n"
+                            "afterwards?")))
+             (help "AmiSSL gives programs TLS (secure connections).\n"
+                   "AmiSSL 5 for AmigaOS 3 is on Aminet\n"
+                   "(util/libs/AmiSSL-v5-OS3.lha) and at\n"
+                   "github.com/jens-maus/amissl. A TCP/IP stack\n"
+                   "(Roadshow, AmiTCP, Miami) is needed too.")
+             (default 1)))
+    (abort "Dispatch was not installed.")))
+
+; ------------------------------------------------------------------ where
+
+(set #where
+  (askdir
+    (prompt "Where should Dispatch go? A drawer called\n"
+            "\"Dispatch\" is made there (or updated, if it is\n"
+            "there already).")
+    (help "Choose the drawer or disk to put Dispatch in, for\n"
+          "example Work:. Dispatch goes into a drawer of its\n"
+          "own inside the one you choose. If an older Dispatch\n"
+          "is there, it is updated; your Mail drawer and\n"
+          "settings are kept.")
+    (default (if (exists "Work:" (noreq)) "Work:" "SYS:"))
+    (disk)))
+(set #dest (tackon #where "Dispatch"))
+(set @default-dest #dest)
+
+(set #update (exists (tackon #dest "Dispatch") (noreq)))
+
+; the parts
+(set #parts
+  (askoptions
+    (prompt "Which parts should be installed?")
+    (help "Dispatch itself (the program, DispatchConvert and\n"
+          "the fonts) is always installed.\n\n"
+          "DispatchConvert in C:: the Shell command for\n"
+          "mailboxes, calendars and contacts, in C: as well,\n"
+          "so it runs from any Shell.\n\n"
+          "Source code: Dispatch's C source, for programmers\n"
+          "(about 3 MB).")
+    (choices "DispatchConvert in C:" "Source code")
+    (default 0)))
+
+; ------------------------------------------------------------------ copy
+
+; the same drawer it was unpacked in: nothing to copy
+(set #here (expandpath ""))
+(set #same (if (exists #dest (noreq)) (= (expandpath #dest) #here) 0))
+
+(if (not #same)
+(
+  (if (not (exists #dest (noreq)))
+    (makedir #dest
+      (prompt "Making the Dispatch drawer")
+      (help @makedir-help)))
+  ; the drawer's own icon (next to the unpacked drawer), else a plain one
+  (if (exists "/Dispatch.info" (noreq))
+    (copyfiles (source "/Dispatch.info") (dest #where) (nogauge))
+    (if (not (exists (cat #dest ".info") (noreq)))
+      (run (cat "C:Copy >NIL: \"ENVARC:Sys/def_drawer.info\" \"" #dest ".info\""))))
+
+  (complete 5)
+  (copyfiles
+    (prompt "Copying Dispatch")
+    (help @copyfiles-help)
+    (source "Dispatch")
+    (dest #dest)
+    (infos))
+  (copyfiles (source "DispatchConvert") (dest #dest) (infos) (nogauge))
+  (copyfiles (source "README.md") (dest #dest) (infos) (nogauge))
+  (copyfiles (source "Licenses.txt") (dest #dest) (nogauge))
+  (copyfiles (source "LICENSE") (dest #dest) (nogauge))
+  (complete 15)
+  (copyfiles
+    (prompt "Copying Dispatch's screen fonts")
+    (help @copyfiles-help)
+    (source "Fonts")
+    (dest (tackon #dest "Fonts"))
+    (all))
+  (if (exists "Fonts.info" (noreq)) (copyfiles (source "Fonts.info") (dest #dest) (nogauge)))
+  (complete 55)
+  (copyfiles
+    (prompt "Copying the TrueType fonts")
+    (help @copyfiles-help)
+    (source "TrueType")
+    (dest (tackon #dest "TrueType"))
+    (all))
+  (if (exists "TrueType.info" (noreq)) (copyfiles (source "TrueType.info") (dest #dest) (nogauge)))
+  (complete 85)
+  (if (in #parts 1)
+  (
+    (copyfiles
+      (prompt "Copying the source code")
+      (help @copyfiles-help)
+      (source "Source")
+      (dest (tackon #dest "Source"))
+      (all))
+    (if (exists "Source.info" (noreq)) (copyfiles (source "Source.info") (dest #dest) (nogauge)))
+  ))
+))
+(if (in #parts 0)
+  (copyfiles
+    (prompt "Copying DispatchConvert into C:")
+    (help @copyfiles-help)
+    (source (tackon #dest "DispatchConvert"))
+    (dest "C:")
+    (nogauge)))
+(complete 100)
+
+(exit
+  (cat "Dispatch " #version " is "
+       (if #same "ready in" (if #update "updated in" "installed in"))
+       "\n\n" #dest "\n\n"
+       "Double-click the Dispatch icon to start it; File >\n"
+       "Add Account sets up your mail (and its calendar\n"
+       "server). README.md tells you what it can do.\n"
+       (if (< #ssl 5) "\nInstall AmiSSL 5 to reach mail servers.\n" "")))

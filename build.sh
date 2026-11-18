@@ -15,7 +15,7 @@ OBJ=${TMP:-/tmp}/dispatch-amiga
 cd "$(dirname "$0")"
 [ "$1" = fast ] || sh tools/test.sh
 CORE=$(ls core/*.c)
-AMIGA=$(ls amiga/*.c | grep -v tls_amissl.c)
+AMIGA=$(ls amiga/*.c | grep -v tls_amissl.c | grep -v convert.c)
 mkdir -p "$OBJ"
 # AmiSSL's inline calls pass doubles in d0/d1, so no -fpu for it (it has no floating point); -O3
 # lets vbcc drop OpenSSL's unused static inline functions (the SDK's README, "VBCC issues")
@@ -26,4 +26,6 @@ else
   vc +tools/vbcc-aos68k-fpu -c99 -O2 -cpu=68040 -I"$NDK" -c amiga/tls_amissl.c -o "$OBJ/tls_amissl.o"
 fi
 vc +tools/vbcc-aos68k-fpu -c99 -O2 -cpu=68040 -fpu=68040 -I. -I"$MUI" -I"$NDK" -I"$NETINC" $AMIGA $CORE "$OBJ/tls_amissl.o" -o Dispatch -lamiga -lm040
-ls -l Dispatch
+# (round 4) DispatchConvert, the Shell command: the core only
+vc +tools/vbcc-aos68k-fpu -c99 -O2 -cpu=68040 -fpu=68040 -I. -I"$NDK" $CORE amiga/convert.c -o DispatchConvert -lm040
+ls -l Dispatch DispatchConvert
