@@ -395,8 +395,8 @@ class TLSServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
     allow_reuse_address = True
 
 
-def serve(dav, cert, key, port=0):
-    httpd = TLSServer(("localhost", port), Handler)
+def serve(dav, cert, key, port=0, host="localhost"):
+    httpd = TLSServer((host, port), Handler)
     httpd.dav = dav
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2

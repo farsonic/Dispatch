@@ -354,6 +354,7 @@ static char *safe_name(const char *s, int strip_path)
   return dn_buf_take(&b);
 }
 
+char *dn_part_filename_of(const char *name) { return name ? safe_name(name, 1) : NULL; }
 char *dn_part_filename(const DnMime *m, int i)
 {
   char *s = NULL;

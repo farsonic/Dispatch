@@ -37,6 +37,7 @@
 #include "proto_ui.h"
 #include "pimcmd.h"
 #include "../core/transfer.h"
+#include "../core/tnef.h"
 #include "picdt.h"
 #define MAILTO_FILE "T:Dispatch.mailto"
 static void mailto_pick(void);
@@ -320,6 +321,25 @@ int dp_selection(DnMsg **out, u32 *folders, int max)
 
 /* ---------------------------------------------------------------- the reading pane */
 static void addr_line(const char *src, char *out, int cap) { dp_l1(src ? src : "", out, cap); }
+/* (round 4) an attachment's bytes: a part of the message, or a file inside its winmail.dat */
+int dp_att_bytes(int code, DnBuf *out)
+{
+  dn_buf_clear(out);
+  if (!ui.mime_ok) return DN_ENOTFOUND;
+  if (DP_ATT_IS_TNEF(code)) {
+    DnBuf t;
+    DnTnefFile *tf;
+    int nt, r = DN_ENOTFOUND;
+    dn_buf_init(&t);
+    if (!dn_part_bytes(&ui.mime, DP_ATT_PART(code), &t) && !dn_tnef_files(t.p ? t.p : "", t.n, &tf, &nt)) {
+      if (DP_ATT_FILE(code) < nt) { r = dn_buf_add(out, t.p + tf[DP_ATT_FILE(code)].off, tf[DP_ATT_FILE(code)].n); }
+      dn_tnef_free(tf, nt);
+    }
+    dn_buf_free(&t);
+    return r;
+  }
+  return dn_part_bytes(&ui.mime, code, out);
+}
 /* (round 4) a picture of the message shown: a cid: part of its own or a data: address (base64);
    pictures on the web are never fetched */
 static int read_img(int image, DnBuf *out)
@@ -366,6 +386,25 @@ void dp_show_message(void)
       DnBuf b;
       dn_buf_init(&b);
       dn_part_bytes(&ui.mime, ui.att[i], &b);
+      if (dn_tnef_sniff(b.p ? b.p : "", b.n)) {
+        /* (round 4) Outlook's winmail.dat: the files inside it instead (DP_ATT_TNEF codes) */
+        DnTnefFile *tf;
+        int nt, k, part = ui.att[i];
+        if (!dn_tnef_files(b.p, b.n, &tf, &nt) && nt) {
+          for (k = 0; k < nt && ui.natt < 16; k++) {
+            char *safe = dn_part_filename_of(tf[k].name);
+            dp_l1(safe ? safe : "attachment", rm->att[ui.natt].name, sizeof rm->att[0].name);
+            ml_format_size((u32)tf[k].n, rm->att[ui.natt].size);
+            rm->att[ui.natt].part = DP_ATT_TNEF(part, k);
+            ui.att[ui.natt++] = DP_ATT_TNEF(part, k);
+            dn_free(safe);
+          }
+          dn_tnef_free(tf, nt);
+          dn_buf_free(&b);
+          dn_free(fn);
+          continue;
+        }
+      }
       dp_l1(fn ? fn : "attachment", rm->att[ui.natt].name, sizeof rm->att[0].name);
       ml_format_size((u32)b.n, rm->att[ui.natt].size);
       rm->att[ui.natt].part = ui.att[i];

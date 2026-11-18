@@ -9,9 +9,9 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 ## Summary
 
 - **Ribbon and menu commands:** 333 in MailCraft's catalogue, 253 of them applicable to Dispatch. Dispatch has **249** (✅), **3** partly (🟨) and lacks **1** (⬜); 80 are ➖. So it covers 98% of the applicable commands fully and 100% at least in part.
-- **Beyond the ribbon (section 2):** 81 features: ✅ 65, 🟨 7, ⬜ 3, ➖ 6.
+- **Beyond the ribbon (section 2):** 81 features: ✅ 66, 🟨 7, ⬜ 2, ➖ 6.
 - **Strongest:** reading hostile mail safely (headers, MIME, character sets, HTML), the store, composing, search, conversations, rules.
-- **Next** (after round 4: CalDAV/CardDAV, Sieve, pictures drawn, HTML replies, DispatchConvert): the Notes module, TNEF, S/MIME and OpenPGP checking, a word index; and the checks only real AmigaOS 3.x with MUI 3.8 and AmiSSL 5 can make (servers over TLS from an Amiga).
+- **Next** (after round 4: CalDAV/CardDAV, Sieve, pictures drawn, HTML replies, DispatchConvert): the Notes module, S/MIME and OpenPGP checking, a word index; and the checks only real AmigaOS 3.x with MUI 3.8 and AmiSSL 5 can make (servers over TLS from an Amiga).
 
 | Tab | Commands | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|---|
@@ -39,7 +39,7 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 
 | Area | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|
-| 2.1 Reading mail: formats and parsing | 13 | 2 | 2 | 1 |
+| 2.1 Reading mail: formats and parsing | 14 | 2 | 1 | 1 |
 | 2.2 The mailbox on disk | 7 | 0 | 1 | 3 |
 | 2.3 Writing mail | 8 | 0 | 0 | 0 |
 | 2.4 Finding and arranging | 7 | 0 | 0 | 0 |
@@ -48,7 +48,7 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 | 2.7 The interface | 4 | 2 | 0 | 0 |
 | 2.8 Security and privacy | 6 | 0 | 0 | 0 |
 | 2.9 Agents, control channel, command line | 1 | 0 | 0 | 1 |
-| **All features** | **65** | **7** | **3** | **6** |
+| **All features** | **66** | **7** | **2** | **6** |
 
 ## 1. Ribbon and menu commands, tab by tab
 
@@ -467,7 +467,7 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 - ✅ **Plain text bodies** — `dn_text_doc` (quote depth from ">", web and mail addresses as links) and format=flowed reading (core/flowed.c `dn_flowed_decode`, delsp). tests `text_docs`, `flowed`.
 - ✅ **Attachments** — `dn_mime_attachments`: nested messages as one, cid pictures marked inline, signatures and the other alternatives left out; `dn_part_filename` gives names safe on Amiga file systems (no ':' devices, paths or wildcards). tests `mime_tree`, `mime_signed_and_names`.
 - ✅ **A message's list entry** — core/summary.c `dn_summarize`: sender, recipients, subject, date, Message-ID/In-Reply-To/References hashes, importance (Importance, X-Priority, Priority, X-MSMail-Priority), read-receipt requests, attachment/HTML/signed/encrypted marks, a 120-byte preview. tests/test_store.c `summaries`.
-- ⬜ **TNEF (winmail.dat)** — Outlook's rich attachments; MailCraft reads them inside .pst only.
+- ✅ **TNEF (winmail.dat)** — core/tnef.c (round 4): the files inside Outlook's winmail.dat (attAttachTitle, or the long name among the attachment's MAPI properties, and attAttachData; checksums checked, bounded, fuzzed), listed in the reading pane in its place, opened and saved like any attachment (amiga/main.c dp_att_bytes); names made safe (dn_part_filename_of). tests/test_tnef.c. MailCraft reads TNEF inside .pst only.
 - ⬜ **S/MIME and OpenPGP signatures checked** — MailCraft checks both (crates/smime, crates/openpgp); Dispatch only marks signed mail (MF_SIGNED).
 - ➖ **Opening encrypted mail, signing and encrypting** — MailCraft hasn't built it either (#30).
 - ✅ **Fuzzed** — tests/fuzz.c runs every reader above on mutated messages under ASan/UBSan with a 2-second work bound per input (13,000 inputs in phase 1, seeds 1 and 101: nothing found).

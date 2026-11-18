@@ -487,7 +487,7 @@ void mc_remove_attachment(int which)
   u32 nid = 0, flags;
   DnTime received;
   int r;
-  if (!ui.mime_ok || !m || which < 0 || which >= ui.natt) return;
+  if (!ui.mime_ok || !m || which < 0 || which >= ui.natt || DP_ATT_IS_TNEF(ui.att[which])) return;
   if (m->flags & MF_PARTIAL) { dp_status("The message is still on the server: open it whole first."); return; }
   if (cs_ask("_Remove|_Cancel", tr("Remove %s from the message? It can't be brought back."), ui.rm.att[which].name) != 1) return;
   dn_buf_init(&out);
@@ -551,7 +551,7 @@ static int write_part(int part, const char *path)
   BPTR fh;
   LONG w = -1;
   dn_buf_init(&b);
-  if (dn_part_bytes(&ui.mime, part, &b) || b.oom) { dn_buf_free(&b); return 0; }
+  if (dp_att_bytes(part, &b) || b.oom) { dn_buf_free(&b); return 0; }
   if ((fh = Open((STRPTR)path, MODE_NEWFILE))) { w = Write(fh, b.p ? b.p : "", (LONG)b.n); Close(fh); }
   dn_buf_free(&b);
   return w >= 0;
@@ -566,7 +566,7 @@ static int runnable(int part, const char *name)
   int i;
   for (i = 0; dot && bad[i]; i++) if (!Stricmp((STRPTR)dot, (STRPTR)bad[i])) return 1;
   dn_buf_init(&b);
-  if (!dn_part_bytes(&ui.mime, part, &b) && b.n >= 4 && dn_get32((const u8 *)b.p) == 0x3F3) r = 1;
+  if (!dp_att_bytes(part, &b) && b.n >= 4 && dn_get32((const u8 *)b.p) == 0x3F3) r = 1;
   dn_buf_free(&b);
   return r;
 }

@@ -58,6 +58,12 @@ enum { LV_COMPACT, LV_SINGLE, LV_PREVIEW };
 
 /* ---- the reading pane (readmui.c) */
 typedef struct ReadAtt { char name[64]; char size[16]; int part; } ReadAtt;
+/* (round 4) an attachment that is a file inside a winmail.dat (core/tnef.c): its part and its index */
+#define DP_ATT_TNEF(part, k)  (0x40000000 | ((part) << 8) | (k))
+#define DP_ATT_IS_TNEF(c)     (((c) & 0x40000000) != 0)
+#define DP_ATT_PART(c)        (((c) & 0x3FFFFFFF) >> 8)
+#define DP_ATT_FILE(c)        ((c) & 0xFF)
+int dp_att_bytes(int code, DnBuf *out);        /* main.c: an attachment's bytes, either kind */
 typedef struct ReadMsg {
   char subject[200], from[200], to[400], cc[400], date[48];
   const char *info;                         /* a line under the header (flag due, replied ...), NULL none */

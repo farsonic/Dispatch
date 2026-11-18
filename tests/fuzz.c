@@ -41,6 +41,7 @@
 #include "../core/xml.h"
 #include "../core/dav.h"
 #include "../core/sieve.h"
+#include "../core/tnef.h"
 
 static const char *const seeds[] = {
   "From: =?UTF-8?Q?Ada_Lovel=C3=A1ce?= <ada@example.org>\r\nTo: \"Smith, John\" <john@example.com>, bob@example.net (Bob),\r\n"
@@ -431,6 +432,17 @@ static void exercise(const char *d, size_t n)
     int np;
     DnUrl u, v;
     if (dn_dav_multistatus(d, n, &pp, &np, NULL, 0) == DN_OK) dn_dav_props_free(pp, np);
+    {
+      DnTnefFile *tf;
+      int nt;
+      char *t = (char *)dn_alloc(n + 6);
+      if (t) {
+        memcpy(t, "\x78\x9F\x3E\x22\x01\x00", 6);   /* the input as TNEF behind its signature */
+        memcpy(t + 6, d, n);
+        if (dn_tnef_files(t, n + 6, &tf, &nt) == DN_OK) dn_tnef_free(tf, nt);
+        dn_free(t);
+      }
+    }
     char *z = dn_strndup(d, n);
     if (z && dn_url_parse(z, &u) == DN_OK) dn_url_resolve(&u, z, &v);
     dn_free(z);

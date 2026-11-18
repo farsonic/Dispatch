@@ -60,6 +60,8 @@ int  dn_mime_by_cid(const DnMime *m, const char *cid);
 /* the name to save a part as: its own, else one made from its type ("attachment.pdf", a nested
    message's subject + ".eml"); new string */
 char *dn_part_filename(const DnMime *m, int i);
+/* (round 4) any name from mail made safe to save as, the way dn_part_filename makes a part's; new string */
+char *dn_part_filename_of(const char *name);
 
 /* the parts of a mail's headers a list shows, decoded: see DnSummary in summary.h */
 

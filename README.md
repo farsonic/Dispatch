@@ -167,6 +167,7 @@ FS-UAE (AROS, Zune) in English and German.
   **mailto:** links: set OpenURL's mailer to `Dispatch "%u"`, and a running Dispatch opens the message;
   the invitation bar's buttons go on two rows in a narrow reading pane; a folder tree of mailboxes
   (Thunderbird's .sbd drawers too) comes in at once.
+- **winmail.dat** (Outlook's TNEF): the files inside it are listed as the message's attachments.
 - **DispatchConvert**, the Shell command: `LIST`, `IMPORT`, `EXPORT`, `EXPORTALL` mailboxes of a store,
   `ICS` and `VCF` its calendars and contacts (see the top of `amiga/convert.c`).
 - Tests: `coretest dav` and `sieve` (a fake DAV server in memory, scripted ManageSieve servers, out of
