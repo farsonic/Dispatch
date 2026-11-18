@@ -38,6 +38,8 @@
 #include "pimcmd.h"
 #include "../core/transfer.h"
 #include "../core/tnef.h"
+#include "../core/smime.h"
+#include "../core/pki.h"
 #include "picdt.h"
 #define MAILTO_FILE "T:Dispatch.mailto"
 static void mailto_pick(void);
@@ -432,7 +434,7 @@ void dp_show_message(void)
   rm->invite = have_invite && invite.method == 2;
   rm->flagged = (m->flags & MF_FLAGGED) && !(m->flags & MF_COMPLETE);
   {
-    static char info[120];
+    static char info[220];
     info[0] = 0;
     if (have_invite) {
       char t[120], w[48];
@@ -457,6 +459,22 @@ void dp_show_message(void)
     else if (m->flags & MF_FORWARDED) cs_strlcpy(info, tr("You forwarded this message."), sizeof info);
     else if (DN_MSG_IMP(m) == DN_IMP_HIGH) cs_strlcpy(info, tr("This message was sent with High importance."), sizeof info);
     else if (m->flags & MF_PARTIAL) cs_strlcpy(info, tr("Only the header of this message is here; the rest is on the server."), sizeof info);
+    if (ui.mime_ok && (m->flags & MF_SIGNED) && !rm->invite) {
+      /* (round 4) a signed message: whether the signature checks (core/smime.c) */
+      DnSigInfo si;
+      char who[100], when[16];
+      DnTm tm;
+      dn_time_split(dp_now(), 0, &tm);
+      snprintf(when, sizeof when, "%04d%02d%02d%02d%02d%02d", tm.year, tm.month, tm.day, tm.hour, tm.min, tm.sec);
+      if (!dn_smime_check(&ui.mime, when, &si) && si.kind != DN_SIG_NONE) {
+        dp_l1(si.signer, who, sizeof who);
+        if (si.kind == DN_SIG_PGP) cs_strlcpy(info, tr("Signed with OpenPGP (Dispatch doesn't check those)."), sizeof info);
+        else if (si.ok == 0) snprintf(info, sizeof info, tr("Signed by %s, but it was changed after it was signed!"), who);
+        else if (si.ok < 0) cs_strlcpy(info, tr("Signed, but the signature couldn't be checked."), sizeof info);
+        else if (si.chain == CHAIN_TRUSTED && si.time_ok != 0) snprintf(info, sizeof info, tr("Signed by %s: the signature is good."), who);
+        else snprintf(info, sizeof info, tr("Signed by %s: the signature is good; the certificate isn't one Dispatch can vouch for."), who);
+      }
+    }
     rm->info = info[0] ? info : NULL;
   }
   rm->doc = ui.doc;

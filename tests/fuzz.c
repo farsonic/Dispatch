@@ -42,6 +42,7 @@
 #include "../core/dav.h"
 #include "../core/sieve.h"
 #include "../core/tnef.h"
+#include "../core/smime.h"
 
 static const char *const seeds[] = {
   "From: =?UTF-8?Q?Ada_Lovel=C3=A1ce?= <ada@example.org>\r\nTo: \"Smith, John\" <john@example.com>, bob@example.net (Bob),\r\n"
@@ -92,6 +93,8 @@ static const char *const seeds[] = {
   "11\r\nmlns:d=\"DAV:\"/>\r\n\r\n0\r\n\r\nHTTP/1.1 401 No\r\nWWW-Authenticate: Basic realm=x\r\nContent-Length: 0\r\n\r\n",
   "\"IMPLEMENTATION\" \"x\"\r\n\"SASL\" \"PLAIN\"\r\n\"STARTTLS\"\r\n\"SIEVE\" \"vacation date relational\"\r\nOK\r\nOK\r\n"
   "\"SASL\" \"PLAIN\"\r\n\"SIEVE\" \"vacation\"\r\nOK\r\nOK\r\n\"dispatch-vacation\" ACTIVE\r\n{5}\r\nabcde\r\nOK\r\nOK\r\nNO \"x\"\r\nBYE\r\n",
+  "Content-Type: multipart/signed; protocol=\"application/pkcs7-signature\"; boundary=s\r\n\r\n--s\r\nContent-Type: text/plain\r\n\r\nx\r\n--s\r\n"
+  "Content-Type: application/pkcs7-signature\r\nContent-Transfer-Encoding: base64\r\n\r\nMIIBAgYJKoZIhvcNAQcCoIH0MIHxAgEBMQ0wCwYJYIZIAWUDBAIBMAsGCSqGSIb3DQEHATGB0TCBzgIBATAmMA4xDDAKBgNVBAMMA0FkYQIU\r\n--s--\r\n",
 };
 static const char *const tokens[] = {
   "\r\n", "\n", "--", "--outer", "--alt--", "=?", "?=", "=?utf-8?b?", "=?utf-8?q?", "boundary=", "charset=", "name*0*=",
@@ -355,6 +358,7 @@ static void exercise(const char *d, size_t n)
     dn_fields_free(&f);
   }
   if (dn_mime_parse(d, n, &m) == DN_OK) {
+    { DnSigInfo si; dn_smime_check(&m, "20261118000000", &si); }
     int idx[64], inl[64], na;
     for (i = 0; i < m.np && i < 100; i++) {
       dn_buf_clear(&b);

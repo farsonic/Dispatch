@@ -91,3 +91,12 @@ core/tzdata.c is made by tools/mktz.py from Python's zoneinfo, that is from the 
 database (https://www.iana.org/time-zones), which is in the public domain; the Windows zone names
 are CLDR's windowsZones mapping (Unicode License). tests/recur_cases.h holds python-dateutil's
 answers (Apache-2.0 / BSD-3-Clause), made by tools/mkrecur.py; no dateutil code is included.
+
+Folio
+-----
+The same author's PDF program (GPL-2.0-only). Round 4 copies in, for checking S/MIME signatures,
+Folio's core/pki.c (DER, big numbers, RSA and ECDSA, X.509, CMS SignedData), core/crypto.c (MD5,
+SHA-1, SHA-2, AES, RC4) and their headers, changed only to allocate through Dispatch's dn_alloc
+(core/pki_util.c stands in for Folio's util.c); amiga/picdt.c follows Easel's amiga/dtload.c
+(the datatypes calls); tools/mkicons.py keeps Folio's .info writer, with Dispatch's own pictures;
+tools/Install-Dispatch and tools/package.sh follow Folio's and Easel's.
