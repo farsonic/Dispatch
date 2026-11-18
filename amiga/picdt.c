@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <exec/types.h>
 #include <dos/dos.h>
+#include <dos/dosextens.h>
+#include <dos/dostags.h>
 #include <graphics/gfx.h>
 #include <graphics/scale.h>
 #include <intuition/intuition.h>
@@ -27,8 +29,34 @@
 
 struct Library *pic_DataTypesBase;
 static int serial;
+const char *pic_why = "";      /* what the last pic_image that failed couldn't do (English, for the debug log) */
 
-int pic_image(struct Screen *scr, const void *data, unsigned long n, long maxw, long maxh, PicImg *out)
+/* a file opened with no "Please insert volume" requester (T: isn't assigned on every system: AROS's
+   ROM boots without it) */
+BPTR pic_open_quiet(const char *name, LONG mode)
+{
+  struct Process *me = (struct Process *)FindTask(NULL);
+  APTR old = me->pr_WindowPtr;
+  BPTR fh;
+  me->pr_WindowPtr = (APTR)-1;
+  fh = Open((STRPTR)name, mode);
+  me->pr_WindowPtr = old;
+  return fh;
+}
+/* a scratch file's name: in T:, else RAM: */
+void pic_temp_name(const char *base, char *out, int cap)
+{
+  struct Process *me = (struct Process *)FindTask(NULL);
+  APTR old = me->pr_WindowPtr;
+  BPTR l;
+  me->pr_WindowPtr = (APTR)-1;
+  l = Lock((STRPTR)"T:", ACCESS_READ);
+  me->pr_WindowPtr = old;
+  if (l) UnLock(l);
+  snprintf(out, (size_t)cap, "%s%s", l ? "T:" : "RAM:", base);
+}
+
+static int load_image(struct Screen *scr, const void *data, unsigned long n, long maxw, long maxh, PicImg *out)
 {
   char name[40];
   BPTR fh;
@@ -38,12 +66,20 @@ int pic_image(struct Screen *scr, const void *data, unsigned long n, long maxw, 
   long w, h, dw, dh;
   int ok = 0;
   memset(out, 0, sizeof *out);
+  pic_why = "bad arguments";
   if (!scr || !data || n < 8 || n > 8L * 1024 * 1024 || maxw < 8 || maxh < 8) return 0;
+  pic_why = "no datatypes.library";
   if (!pic_DataTypesBase && !(pic_DataTypesBase = OpenLibrary((STRPTR)"datatypes.library", 39))) return 0;
-  sprintf(name, "T:Dispatch-pic%d.tmp", ++serial & 0xFF);
-  if (!(fh = Open((STRPTR)name, MODE_NEWFILE))) return 0;
+  pic_why = "no scratch file";
+  {
+    char b[32];
+    sprintf(b, "Dispatch-pic%d.tmp", ++serial & 0xFF);
+    pic_temp_name(b, name, sizeof name);
+  }
+  if (!(fh = pic_open_quiet(name, MODE_NEWFILE))) return 0;
   if (Write(fh, (APTR)data, (LONG)n) != (LONG)n) { Close(fh); DeleteFile((STRPTR)name); return 0; }
   Close(fh);
+  pic_why = "no datatype reads it";
   o = NewDTObject((APTR)name, DTA_SourceType, DTST_FILE, DTA_GroupID, GID_PICTURE, PDTA_Screen, (ULONG)scr,
                   PDTA_Remap, TRUE, OBP_Precision, PRECISION_IMAGE, TAG_DONE);
   if (o) {
@@ -54,7 +90,9 @@ int pic_image(struct Screen *scr, const void *data, unsigned long n, long maxw, 
     DoDTMethodA(o, NULL, NULL, (Msg)&gl);
     GetDTAttrs(o, PDTA_BitMapHeader, (ULONG)&bmh, PDTA_DestBitMap, (ULONG)&bm, TAG_DONE);
     if (!bm) GetDTAttrs(o, PDTA_BitMap, (ULONG)&bm, TAG_DONE);
+    pic_why = "the datatype gave no bitmap";
     if (bm && bmh && bmh->bmh_Width > 0 && bmh->bmh_Height > 0) {
+      pic_why = "no memory for the bitmap";
       w = bmh->bmh_Width; h = bmh->bmh_Height;
       dw = w; dh = h;
       if (dw > maxw) { dh = dh * maxw / dw; dw = maxw; }
@@ -93,4 +131,29 @@ void pic_image_free(PicImg *p)
 void pic_exit(void)
 {
   if (pic_DataTypesBase) { CloseLibrary(pic_DataTypesBase); pic_DataTypesBase = NULL; }
+}
+
+/* the datatype's work done in a process of its own with a big stack: some datatypes (AVIF's dav1d,
+   JPEG ones) need far more than a program's 64 KB, and overrunning it would spoil memory */
+static struct { struct Screen *scr; const void *data; unsigned long n; long maxw, maxh; PicImg out; int ok; struct Task *parent; LONG sig; } job;
+static void job_main(void)
+{
+  job.ok = load_image(job.scr, job.data, job.n, job.maxw, job.maxh, &job.out);
+  Forbid();
+  Signal(job.parent, 1UL << job.sig);
+}
+int pic_image(struct Screen *scr, const void *data, unsigned long n, long maxw, long maxh, PicImg *out)
+{
+  struct Process *pr;
+  memset(&job, 0, sizeof job);
+  job.scr = scr; job.data = data; job.n = n; job.maxw = maxw; job.maxh = maxh;
+  job.parent = FindTask(NULL);
+  if ((job.sig = AllocSignal(-1)) < 0) return load_image(scr, data, n, maxw, maxh, out);
+  SetSignal(0, 1UL << job.sig);
+  pr = CreateNewProcTags(NP_Entry, (ULONG)job_main, NP_StackSize, 262144, NP_Name, (ULONG)"Dispatch picture", NP_Output, 0, NP_Input, 0, NP_CloseOutput, FALSE, NP_CloseInput, FALSE, TAG_DONE);
+  if (!pr) { FreeSignal(job.sig); return load_image(scr, data, n, maxw, maxh, out); }
+  Wait(1UL << job.sig);    /* (it signals under Forbid, and its Forbid ends as it ends) */
+  FreeSignal(job.sig);
+  *out = job.out;
+  return job.ok;
 }

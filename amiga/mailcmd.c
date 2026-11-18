@@ -21,6 +21,7 @@
 #include <proto/muimaster.h>
 #include <clib/alib_protos.h>
 #include "dispatch.h"
+#include "picdt.h"
 #include "draw.h"
 #include "cs_dialog.h"
 #include "cs_jobs.h"
@@ -583,7 +584,7 @@ void mc_save_attachments(int which, int open)
       if (cs_ask("_Save As...|_Cancel", "%s could run a program, so Dispatch doesn't open it. Save it instead?", nm) == 1) mc_save_attachments(which, 0);
       return;
     }
-    snprintf(path, sizeof path, "T:%s", nm);
+    pic_temp_name(nm, path, sizeof path);
     if (!write_part(ui.att[which], path)) { dp_status("The attachment could not be written."); return; }
     {
       char cmd[400];

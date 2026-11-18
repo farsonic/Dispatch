@@ -42,7 +42,6 @@
 #include "../core/words.h"
 #include "../core/pki.h"
 #include "picdt.h"
-#define MAILTO_FILE "T:Dispatch.mailto"
 static void mailto_pick(void);
 #include "cs_app.h"
 #include "cs_theme.h"
@@ -1167,13 +1166,14 @@ static Object *make_window(void)
 /* (round 4) a mailto: address left in T: (by this start or a second one) opens a new message */
 static void mailto_pick(void)
 {
-  BPTR fh = Open((STRPTR)MAILTO_FILE, MODE_OLDFILE);
-  char u[2048];
+  char u[2048], mf[40];
+  BPTR fh;
   LONG n;
-  if (!fh) return;
+  pic_temp_name("Dispatch.mailto", mf, sizeof mf);
+  if (!(fh = pic_open_quiet(mf, MODE_OLDFILE))) return;
   n = Read(fh, u, sizeof u - 1);
   Close(fh);
-  DeleteFile((STRPTR)MAILTO_FILE);
+  DeleteFile((STRPTR)mf);
   if (n <= 0) return;
   u[n] = 0;
   {
@@ -1277,7 +1277,7 @@ int main(int argc, char **argv)
     int i, already;
     for (i = 0; i < args.nfiles; i++) {
       const char *u = !dn_ncasecmp(args.files[i], "mailto:", 7) ? args.files[i] : !strncmp(args.files[i], "MAILTO=", 7) ? args.files[i] + 7 : NULL;
-      if (u) { BPTR fh = Open((STRPTR)MAILTO_FILE, MODE_NEWFILE); if (fh) { Write(fh, (APTR)u, (LONG)strlen(u)); Close(fh); } }
+      if (u) { char mf[40]; BPTR fh; pic_temp_name("Dispatch.mailto", mf, sizeof mf); if ((fh = pic_open_quiet(mf, MODE_NEWFILE))) { Write(fh, (APTR)u, (LONG)strlen(u)); Close(fh); } }
     }
     Forbid();
     already = FindPort((STRPTR)"DISPATCH.1") != NULL;

@@ -47,6 +47,9 @@ static SSL_CTX *ctx(int verify)
     if (verify) {
       SSL_CTX_set_verify(*pc, SSL_VERIFY_PEER, NULL);
       SSL_CTX_set_default_verify_paths(*pc);
+      /* (round 4) and certificates of the user's own in PROGDIR:Certs (hashed names, as AmiSSL:Certs
+         has them: a company's or a test server's authority), also where AmiSSL: isn't assigned */
+      SSL_CTX_load_verify_locations(*pc, NULL, "PROGDIR:Certs");
     } else SSL_CTX_set_verify(*pc, SSL_VERIFY_NONE, NULL);
   }
   return *pc;
