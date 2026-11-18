@@ -13,7 +13,7 @@
 #include "../core/store.h"
 #include "../core/compose.h"
 
-typedef struct UiSyncResult { int received, sent, refused, errors, junked, autoreplied; char message[200]; } UiSyncResult;
+typedef struct UiSyncResult { int received, sent, refused, errors, junked, autoreplied, searched, found, brought; char message[200]; } UiSyncResult;
 /* one step of Send/Receive, for the progress window: kind 0 sending (SMTP), 1 IMAP, 2 POP3;
    state 0 waiting, 1 running, 2 done, 3 failed, 4 cancelled; what (English or a folder's name),
    done of total (0 if not known), err (English) when it failed */
@@ -28,6 +28,9 @@ int  ui_sync_start(DnStore *s, u32 account, int send_only);
 /* DN_EAGAIN while it runs; DN_OK when done (res says what came of it) */
 int  ui_sync_step(DnStore *s, UiSyncResult *res);
 int  ui_sync_running(void);
+/* More Results on the Server: words (UTF-8) looked for in folder on its IMAP server; the matches
+   that aren't here come down as headers (res.searched set, res.found and res.brought) */
+int  ui_server_search(DnStore *s, u32 folder, const char *words);
 void ui_sync_cancel(void);
 const char *ui_sync_status(char *buf, int cap);   /* "Work: Inbox 12 of 40" (English) */
 int  ui_sync_jobs(UiJobInfo *out, int max);       /* the steps of the last (or running) Send/Receive */

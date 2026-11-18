@@ -1087,3 +1087,6 @@
   { { "cancelled", "abgebrochen", "annul\351", "cancelado", "annullato" } },
   { { "Send/Receive is running.", "Senden/Empfangen l\344uft.", "Envoyer/recevoir est en cours.", "Enviar y recibir est\341 en curso.", "Invio/ricezione in corso." } },
   { { "Send/Receive is done.", "Senden/Empfangen ist fertig.", "Envoyer/recevoir est termin\351.", "Enviar y recibir ha terminado.", "Invio/ricezione completato." } },
+  { { "The server has %d matching messages; %d more are here now.", "Der Server hat %d passende Nachrichten; %d weitere sind jetzt hier.", "Le serveur a %d messages correspondants ; %d de plus sont ici maintenant.", "El servidor tiene %d mensajes coincidentes; ahora hay %d m\341s aqu\355.", "Il server ha %d messaggi corrispondenti; %d in pi\371 sono ora qui." } },
+  { { "Searching the server for \"%s\"...", "Der Server wird nach \273%s\253 durchsucht...", "Recherche de \253 %s \273 sur le serveur...", "Buscando \"%s\" en el servidor...", "Ricerca di \"%s\" sul server..." } },
+  { { "Only a folder on an IMAP server can be searched there.", "Nur ein Ordner auf einem IMAP-Server kann dort durchsucht werden.", "Seul un dossier d'un serveur IMAP peut y \352tre recherch\351.", "Solo se puede buscar all\355 en una carpeta de un servidor IMAP.", "Solo una cartella su un server IMAP pu\362 essere cercata l\354." } },

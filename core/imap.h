@@ -80,11 +80,18 @@ enum {
   DN_IMAP_STRUCTURE,          /* a message's BODYSTRUCTURE into out (dn_imap_structure reads it) */
   DN_IMAP_IDLE,               /* wait in folder for news (IDLE; NOOP every few minutes without it); folder changes
                                  are synced as they come; ends when another task is queued */
-  DN_IMAP_LOGOUT
+  DN_IMAP_LOGOUT,
+  DN_IMAP_SEARCH              /* (round 3) More Results on the Server: UID SEARCH TEXT in folder (dn_imap_queue_search);
+                                 matches not here come down as headers (MF_PARTIAL), the newest DN_IMAP_SEARCH_MAX */
 };
+#define DN_IMAP_SEARCH_MAX 200
 int  dn_imap_queue(DnImap *im, int task, u32 folder, u32 msg);
 int  dn_imap_queue_structure(DnImap *im, u32 folder, u32 msg, DnBuf *out);
 int  dn_imap_queue_part(DnImap *im, u32 folder, u32 msg, const char *section, u32 off, u32 len, DnBuf *out);
+/* the words (UTF-8, at most 200 bytes) looked for on the server in folder's messages */
+int  dn_imap_queue_search(DnImap *im, u32 folder, const char *words);
+/* the last search's matches on the server, and how many of them came down (were not here) */
+void dn_imap_search_result(const DnImap *im, u32 *matches, u32 *brought);
 /* run: DN_EAGAIN while there is work (or IDLE goes on), DN_OK when the queue is empty, else the
    error that ended the session (dn_imap_error says it in English; queue again to reconnect) */
 int  dn_imap_step(DnImap *im, int timeout_ms);

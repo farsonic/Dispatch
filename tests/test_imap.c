@@ -600,6 +600,87 @@ TEST(imap_demand)
   dn_store_close(s);
 }
 
+/* (round 3) More Results on the Server: UID SEARCH TEXT, the matches not here brought down as headers */
+TEST(imap_server_search)
+{
+  char dir[600], why[300];
+  DnStore *s;
+  DnAccount *a;
+  DnNet *net = NULL;
+  DnImap *im = NULL;
+  DnAuth au;
+  DnFolder *in;
+  DnMsg t;
+  u32 id, found = 0, brought = 0;
+  int r, i, n = 0;
+  snprintf(dir, sizeof dir, "%s", t_path("imapstore4"));
+  t_mkdir(dir);
+  if (!(s = t_imap_store(dir, &a))) { CHECK(0); return; }
+  dn_kv_set(&a->kv, "imap.tls", "tls");
+  in = dn_folder_of_kind(s, a->id, FK_INBOX);
+  dn_kv_set(&in->kv, "server.name", "INBOX");
+  dn_kv_set(&in->kv, "imap.uidvalidity", "5");
+  dn_kv_set(&in->kv, "imap.lastuid", "30");
+  memset(&t, 0, sizeof t);
+  t.uid = 30;
+  dn_msg_add_ex(s, in, "Subject: budget now\r\n\r\nhere\r\n", 30, &t, &id);
+  memset(&au, 0, sizeof au);
+  au.pass = "pw";
+  {
+    const char *script =
+      "S: * OK ready\n"
+      "C: D1 CAPABILITY\n"
+      "S: * CAPABILITY IMAP4rev1 UIDPLUS\n"
+      "S: D1 OK\n"
+      "C: D2 LOGIN \"ada\" \"pw\"\n"
+      "S: D2 OK\n"
+      "C: D3 CAPABILITY\n"
+      "S: * CAPABILITY IMAP4rev1 UIDPLUS\n"
+      "S: D3 OK\n"
+      "C: D4 SELECT \"INBOX\"\n"
+      "S: * OK [UIDVALIDITY 5] ok\n"
+      "S: D4 OK\n"
+      "C: D5 UID SEARCH CHARSET UTF-8 TEXT {7}\n"
+      "S: + go\n"
+      "C: budg\303\251t\n"
+      "S: * SEARCH 4 30 12\n"
+      "S: D5 OK\n"
+      "C: D6 UID FETCH 4,12 (UID FLAGS INTERNALDATE BODY.PEEK[HEADER] BODYSTRUCTURE)\n"
+      "S: * 1 FETCH (UID 4 FLAGS (\\Seen) INTERNALDATE \"02-Jan-2025 10:00:00 +0000\" BODY[HEADER] {23}\n"
+      "S: Subject: old budget\n"
+      "S: \n"
+      "S:  BODYSTRUCTURE (\"text\" \"plain\" NIL NIL NIL \"7bit\" 5 1))\n"
+      "S: * 2 FETCH (UID 12 FLAGS () INTERNALDATE \"03-Jan-2025 10:00:00 +0000\" BODY[HEADER] {23}\n"
+      "S: Subject: budget two\n"
+      "S: \n"
+      "S:  BODYSTRUCTURE (\"text\" \"plain\" NIL NIL NIL \"7bit\" 5 1))\n"
+      "S: D6 OK\n"
+      "C: D7 LOGOUT\n"
+      "S: D7 OK\n";
+    dn_memnet_new(script, &net);
+    dn_imap_new(s, a->id, net, &au, NULL, &im);
+    if (!im) { dn_memnet_free(net); dn_store_close(s); return; }
+    CHECK(dn_imap_queue_search(im, in->id, "") == DN_EINVAL);
+    CHECK(dn_imap_queue_search(im, in->id, "budg\303\251t") == DN_OK);
+    dn_imap_queue(im, DN_IMAP_LOGOUT, 0, 0);
+    r = t_run_imap(im, 1000);
+    CHECK_INT(r, DN_OK);
+    if (r) printf("   %s\n", dn_imap_error(im));
+    CHECK(dn_memnet_done(net, why, sizeof why) == DN_OK);
+    if (why[0]) printf("   %s\n", why);
+    dn_imap_search_result(im, &found, &brought);
+    CHECK_INT(found, 3);
+    CHECK_INT(brought, 2);
+    CHECK_INT(dn_imap_new_mail(im), 0);
+    for (i = 0; i < in->nmsg; i++) if (in->msg[i].uid == 4 || in->msg[i].uid == 12) { n++; CHECK(in->msg[i].flags & MF_PARTIAL); }
+    CHECK_INT(n, 2);
+    CHECK_STR(dn_kv_get(&in->kv, "imap.lastuid"), "30");          /* the sync's place is not moved */
+    dn_imap_free(im);
+    dn_memnet_free(net);
+  }
+  dn_store_close(s);
+}
+
 static void imap_tests(void)
 {
   RUN(imap_parse);
@@ -608,4 +689,5 @@ static void imap_tests(void)
   RUN(imap_sync);
   RUN(imap_resync);
   RUN(imap_demand);
+  RUN(imap_server_search);
 }

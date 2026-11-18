@@ -50,6 +50,7 @@
 #include "../core/header.h"
 #include "../core/calendar.h"
 #include "../core/smtp.h"
+#include "../core/imap.h"
 
 /* vbcc: the stack the program asks for (its default of 4 KB is far too little for MUI and the core) */
 size_t __stack = 65536;
@@ -450,7 +451,8 @@ static int state(unsigned long id)
   case ID_PIN: if (!have) en = 0; else ck = sel_flags_all(MF_PINNED); break;
   case ID_SAVE_ATTACH: case ID_REMOVE_ATTACH: if (!ui.natt || !ui.rid) en = 0; break;
   case ID_MEET_ACCEPT: case ID_MEET_TENTATIVE: case ID_MEET_DECLINE: if (!have_invite || invite.method != 2) en = 0; break;
-  case ID_REPLYMEETING: case ID_SERVERSEARCH: case ID_OPEN_SHARED_CAL:
+  case ID_SERVERSEARCH: if (!ui.searching || !f || !dn_imap_folder_synced(ui.store, f) || ui_sync_running() || prefs.offline) en = 0; break;
+  case ID_REPLYMEETING: case ID_OPEN_SHARED_CAL:
     en = 0; break;                                     /* (need the calendar, tasks or protocols) */
   case ID_SENDRECV: if (prefs.offline || ui_sync_running() || !ui_proto_available()) en = 0; break;
   case ID_CANCELALL: if (!ui_sync_running()) en = 0; break;
@@ -617,7 +619,12 @@ static void sync_step(void)
   dn_store_save(ui.store);
   dp_refresh_folders();
   if (!ui.searching) { u32 keep = ui.rid; dp_refresh_list(1); if (!keep) dp_show_message(); }
-  if (res.errors) dp_status("Send/Receive: %s", res.message);
+  if (res.searched) {
+    /* More Results on the Server: the search shown again, with what came down */
+    if (ui.searching) search_run(ui.query);
+    if (res.errors) dp_status("Send/Receive: %s", res.message);
+    else dp_status("The server has %d matching messages; %d more are here now.", res.found, res.brought);
+  } else if (res.errors) dp_status("Send/Receive: %s", res.message);
   else if (res.junked || res.autoreplied) dp_status("Send/Receive is done: %d new (%d to Junk Email), %d sent, %d automatic replies.", res.received, res.junked, res.sent, res.autoreplied);
   else dp_status("Send/Receive is done: %d new, %d sent.", res.received, res.sent);
   status_counts();
@@ -963,6 +970,37 @@ void dp_command(ULONG id, LONG value)
   /* search */
   case ID_SEARCH: show_module(0); set(win, MUIA_Window_ActiveObject, (ULONG)searchbox); break;
   case ID_SEARCHGO: search_run((const char *)cs_get(searchbox, MUIA_String_Contents)); break;
+  case ID_SERVERSEARCH: {
+    /* the words of the search (a field's value when it has one: "from:ada" looks for "ada") */
+    char w[200] = "", t[200];
+    const char *p = ui.query;
+    DnBuf u;
+    int r;
+    while (p && *p) {
+      size_t n;
+      while (*p == ' ') p++;
+      n = strcspn(p, " ");
+      if (n && n < sizeof t) {
+        const char *c;
+        memcpy(t, p, n); t[n] = 0;
+        c = strchr(t, ':') ? strchr(t, ':') + 1 : t;
+        if (*c == '"') c++;
+        if (*c && strlen(w) + strlen(c) + 2 < sizeof w) { if (w[0]) strcat(w, " "); strcat(w, c); }
+        if (w[0] && w[strlen(w) - 1] == '"') w[strlen(w) - 1] = 0;
+      }
+      p += n;
+    }
+    if (!w[0] || !f) break;
+    dn_buf_init(&u);
+    dn_latin1_to_utf8(w, strlen(w), &u);
+    r = ui_server_search(ui.store, f->id, dn_buf_str(&u));
+    dn_buf_free(&u);
+    if (r == DN_OK) dp_status("Searching the server for \"%s\"...", w);
+    else if (r == DN_ENONET) dp_status("No TCP/IP stack is running.");
+    else dp_status("Only a folder on an IMAP server can be searched there.");
+    dp_refresh_states();
+    break;
+  }
   case ID_CLOSESEARCH:
     if (ui.searching) { u32 fo = ui.folder; ui.searching = 0; set(searchbox, MUIA_String_Contents, (ULONG)""); ui.folder = 0; dp_select_folder(fo); set(ribbons[RB_MAIL], MUIA_CsRibbon_Tab, 0); }
     break;

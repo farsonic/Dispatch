@@ -28,7 +28,7 @@ void ui_proto_set_tz(int (*t)(void)) { tz_fn = t; }
 
 enum { J_SMTP, J_IMAP, J_POP3 };
 #define NJOBS 32
-typedef struct { int kind; u32 acc; DnAuth auth; void *s; int started, state; u32 inbox_before; char err[120]; } Job;
+typedef struct { int kind; u32 acc; DnAuth auth; void *s; int started, state; u32 inbox_before; char err[120]; u32 search_folder; char words[204]; } Job;
 static Job jobs[NJOBS];
 static int njobs, cur, running, cancelled;
 static UiSyncResult acc_res;
@@ -90,6 +90,21 @@ int ui_sync_start(DnStore *s, u32 account, int send_only)
   return DN_OK;
 }
 int ui_sync_running(void) { return running; }
+int ui_server_search(DnStore *s, u32 folder, const char *words)
+{
+  DnFolder *f = dn_folder_get(s, folder);
+  if (running) return DN_EAGAIN;
+  if (!f || !dn_imap_folder_synced(s, f) || !words || !words[0] || strlen(words) >= sizeof jobs[0].words) return DN_EINVAL;
+  if (!ui_proto_available()) return DN_ENONET;
+  njobs = cur = cancelled = 0;
+  memset(&acc_res, 0, sizeof acc_res);
+  add_job(J_IMAP, f->account);
+  jobs[0].search_folder = folder;
+  strcpy(jobs[0].words, words);
+  acc_res.searched = 1;
+  running = 1;
+  return DN_OK;
+}
 void ui_sync_cancel(void) { if (running) cancelled = 1; }
 static Job *noting;                 /* the job whose failure note() writes down */
 static void note(const char *host, const char *err)
@@ -131,7 +146,8 @@ static int begin(DnStore *s, Job *j)
     memset(&o, 0, sizeof o);
     o.now = clock_fn;
     if (!(r = dn_imap_new(s, j->acc, net, &j->auth, &o, &im))) {
-      dn_imap_queue(im, DN_IMAP_SYNC, 0, 0);
+      if (j->search_folder) dn_imap_queue_search(im, j->search_folder, j->words);
+      else dn_imap_queue(im, DN_IMAP_SYNC, 0, 0);
       dn_imap_queue(im, DN_IMAP_LOGOUT, 0, 0);
       j->s = im;
     }
@@ -155,6 +171,7 @@ static void finish(DnStore *s, Job *j, int r)
     if (r) note(NULL, dn_smtp_error(sm));
   } else if (j->kind == J_IMAP) {
     acc_res.received += dn_imap_new_mail((DnImap *)j->s);
+    if (j->search_folder) { u32 fo = 0, br = 0; dn_imap_search_result((DnImap *)j->s, &fo, &br); acc_res.found = (int)fo; acc_res.brought = (int)br; }
     if (r) note(NULL, dn_imap_error((DnImap *)j->s));
   } else {
     acc_res.received += dn_pop3_new_mail((DnPop3 *)j->s);
@@ -164,7 +181,7 @@ static void finish(DnStore *s, Job *j, int r)
   if (r == DN_EPROTO) ui_forget_password(j->acc);
   if (j->state == 1) j->state = r ? 3 : 2;
   end_job(j);
-  if (j->kind != J_SMTP) {
+  if (j->kind != J_SMTP && !j->search_folder) {
     /* the new mail in the Inbox: blocked senders' to Junk Email, then automatic replies */
     DnFolder *in = dn_folder_of_kind(s, j->acc, FK_INBOX);
     int moved = 0, queued = 0;

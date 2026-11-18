@@ -25,7 +25,7 @@ enum { FM_NONE, FM_FLAGS, FM_META, FM_BODY, FM_WHOLE, FM_PART, FM_STRUCT };
 enum { LA_NOSELECT = 1, LA_SENT = 2, LA_DRAFTS = 4, LA_TRASH = 8, LA_JUNK = 16, LA_ARCHIVE = 32,
        LA_ALL = 64, LA_FLAGGED = 128, LA_SUBSCRIBED = 256, LA_SPECIAL = LA_SENT | LA_DRAFTS | LA_TRASH | LA_JUNK | LA_ARCHIVE | LA_ALL | LA_FLAGGED };
 
-typedef struct { int kind; u32 folder, msg; char section[32]; u32 off, len; DnBuf *out; } Task;
+typedef struct { int kind; u32 folder, msg; char section[32]; u32 off, len; DnBuf *out; char words[204]; } Task;
 typedef struct { u32 uid, id; } UidId;
 typedef struct { u32 uid, size; DnTime date; } NewMsg;
 typedef struct { char *name; u32 attrs; char delim; } ListEnt;
@@ -89,6 +89,7 @@ struct DnImap {
   u32 last_id;
   int newmail;
   u32 refused;
+  u32 found, brought;         /* (round 3) the last server search's matches, and those brought down */
   /* IDLE */
   int idling, done_sent, changed;
   DnTime idle_since, last_noop;
@@ -930,6 +931,15 @@ int dn_imap_queue(DnImap *im, int task, u32 folder, u32 msg)
   return DN_OK;
 }
 
+int dn_imap_queue_search(DnImap *im, u32 folder, const char *words)
+{
+  int r;
+  if (!words || !words[0] || strlen(words) >= sizeof im->q[0].words) return DN_EINVAL;
+  if ((r = dn_imap_queue(im, DN_IMAP_SEARCH, folder, 0))) return r;
+  strcpy(im->q[im->nq - 1].words, words);
+  return DN_OK;
+}
+void dn_imap_search_result(const DnImap *im, u32 *matches, u32 *brought) { if (matches) *matches = im->found; if (brought) *brought = im->brought; }
 int dn_imap_queue_structure(DnImap *im, u32 folder, u32 msg, DnBuf *out)
 {
   int r = dn_imap_queue(im, DN_IMAP_STRUCTURE, folder, msg);
@@ -1685,6 +1695,80 @@ static int task_message(DnImap *im, int t)
   return DN_OK;
 }
 
+/* (round 3) More Results on the Server: UID SEARCH, then the headers of the matches not here */
+static int task_search(DnImap *im, int t)
+{
+  int r;
+  PT_BEGIN(im->tlc);
+  im->found = im->brought = 0;
+  im->fid = im->q[0].folder;
+  if (!(im->f = dn_folder_get(im->st, im->fid)) || !dn_kv_get(&im->f->kv, "server.name") || dn_folder_load(im->st, im->f)) {
+    snprintf(im->err, sizeof im->err, "the folder is not on the server");
+    im->refused++;
+    PT_EXIT(im->tlc);
+  }
+  if ((r = build_map(im))) return fail(im, r, NULL);
+  if (im->sel != im->fid) {
+    PT_CALL(im->tlc, r, select_folder(im, t, 0));
+    if (r < 0) return r;
+    if (r == IM_NO) PT_EXIT(im->tlc);
+    if (!(im->f = dn_folder_get(im->st, im->fid))) PT_EXIT(im->tlc);
+    if (im->old_uv && im->old_uv != im->uidvalidity) {
+      snprintf(im->err, sizeof im->err, "%s changed on the server: it is synced again", im->f->name);
+      dn_imap_queue(im, DN_IMAP_SYNC_FOLDER, im->fid, 0);
+      im->sel = 0;
+      PT_EXIT(im->tlc);
+    }
+  }
+  {
+    const char *p;
+    int wide = 0;
+    for (p = im->q[0].words; *p; p++) if ((unsigned char)*p >= 0x80) wide = 1;
+    cmd_begin(im);
+    cmd_add(im, wide ? "UID SEARCH CHARSET UTF-8 TEXT " : "UID SEARCH TEXT ");
+    cmd_str(im, im->q[0].words);
+    if ((r = cmd_go(im))) return fail(im, r, NULL);
+    im->search_on = 1;
+    im->nseen = 0;
+  }
+  WAIT_CMD(im->tlc);
+  im->search_on = 0;
+  if (r) { snprintf(im->err, sizeof im->err, "%s: %.200s", im->sv.host, im->text); im->refused++; PT_EXIT(im->tlc); }
+  im->found = (u32)im->nseen;
+  {
+    /* the ones not here, newest first, at most DN_IMAP_SEARCH_MAX */
+    int i, k = 0;
+    qsort(im->seen, (size_t)im->nseen, sizeof *im->seen, cmp_u32);
+    for (i = 0; i < im->nseen; i++) if (map_find(im, im->seen[i]) < 0) im->seen[k++] = im->seen[i];
+    if (k > DN_IMAP_SEARCH_MAX) { memmove(im->seen, im->seen + (k - DN_IMAP_SEARCH_MAX), DN_IMAP_SEARCH_MAX * sizeof *im->seen); k = DN_IMAP_SEARCH_MAX; }
+    im->nseen = k;
+    im->bi = 0;
+    im->total = (u32)k; im->done = 0;
+  }
+  while (im->bi < im->nseen) {
+    {
+      u32 uids[64];
+      int n = 0, from = 0;
+      while (im->bi < im->nseen && n < 64) uids[n++] = im->seen[im->bi++];
+      qsort(uids, (size_t)n, sizeof *uids, cmp_u32);
+      cmd_begin(im);
+      cmd_add(im, "UID FETCH ");
+      if ((r = dn_uidset_write(uids, n, &from, 100000, &im->cmd))) return r;
+      cmd_add(im, " (UID FLAGS INTERNALDATE BODY.PEEK[HEADER] BODYSTRUCTURE)");
+      if ((r = cmd_go(im))) return fail(im, r, NULL);
+      im->fm = FM_BODY;
+    }
+    WAIT_CMD(im->tlc);
+    if (r) im->refused++;
+    if (!(im->f = dn_folder_get(im->st, im->fid))) PT_EXIT(im->tlc);
+  }
+  im->brought = im->done;
+  im->newmail = 0;                 /* old mail found, not new mail */
+  dn_store_save(im->st);
+  PT_END(im->tlc);
+  return DN_OK;
+}
+
 static int idle_poll(DnImap *im, int t)
 {
   int r;
@@ -1786,6 +1870,7 @@ static int run_task(DnImap *im, int t)
   case DN_IMAP_FETCH: case DN_IMAP_PART: case DN_IMAP_STRUCTURE: return task_message(im, t);
   case DN_IMAP_IDLE: return task_idle(im, t);
   case DN_IMAP_LOGOUT: return task_logout(im, t);
+  case DN_IMAP_SEARCH: return task_search(im, t);
   }
   return DN_OK;
 }
