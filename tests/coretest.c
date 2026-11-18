@@ -83,6 +83,7 @@ char *t_slurp(const char *path, size_t *n)
 #include "test_compose.c"
 #include "test_find.c"
 #include "test_net.c"
+#include "test_oom.c"
 
 int main(int argc, char **argv)
 {
@@ -101,6 +102,7 @@ int main(int argc, char **argv)
   GROUP("compose", compose_tests);
   GROUP("find", find_tests);
   GROUP("net", net_tests);
+  GROUP("oom", oom_tests);
 #undef GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);
   return t_fail ? 1 : 0;

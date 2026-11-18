@@ -56,7 +56,8 @@ void  dn_alloc_fail_after(long n);
 long  dn_alloc_count(void);          /* allocations made so far (for the tests) */
 
 /* ---- a growing buffer of bytes, always kept NUL-terminated (p may be NULL while n == 0).
-   After an allocation fails, oom is set and every later add does nothing: check it once at the end */
+   After an allocation fails, oom is set, the buffer is emptied (n = 0) and every later add does
+   nothing: check it once at the end */
 typedef struct DnBuf { char *p; size_t n, cap; int oom; } DnBuf;
 void dn_buf_init(DnBuf *b);
 int  dn_buf_add(DnBuf *b, const void *data, size_t n);   /* DN_OK or DN_ENOMEM */

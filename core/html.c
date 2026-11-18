@@ -234,6 +234,7 @@ static void flush(P *p)
   DnBlock *b;
   if (!p->open) return;
   p->open = 0;
+  if (!d->text.p || d->text.oom) return;    /* out of memory: the parse is failing anyway */
   b = &d->blocks[d->nblocks - 1];
   while (b->nrun) {
     DnRun *r = &d->runs[b->run + b->nrun - 1];
@@ -310,22 +311,22 @@ static void add_text(P *p, const char *s, size_t n)
   if (b->nrun) {
     r = &d->runs[b->run + b->nrun - 1];
     if (r->style == c->style && r->link == c->link && r->color == c->color && r->bg == c->bg && r->off + r->len == d->text.n) {
-      dn_buf_add(&d->text, s, n);
+      if (dn_buf_add(&d->text, s, n)) { p->oom = 1; return; }
       r->len += (u32)n;
       return;
     }
   }
   if (d->nruns >= DN_HTML_MAX_RUNS) { d->truncated = 1; return; }
   if (!grow((void **)&d->runs, &d->cap_r, d->nruns + 1, sizeof *r)) { p->oom = 1; return; }
+  if (dn_buf_add(&d->text, s, n)) { p->oom = 1; return; }
   r = &d->runs[d->nruns++];
   b->nrun++;
-  r->off = (u32)d->text.n;
+  r->off = (u32)(d->text.n - n);
   r->len = (u32)n;
   r->style = c->style;
   r->link = c->link;
   r->color = c->color;
   r->bg = c->bg;
-  dn_buf_add(&d->text, s, n);
 }
 
 /* text as it is in the source: entities decoded, white space collapsed (except in <pre>) */

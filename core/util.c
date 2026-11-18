@@ -71,15 +71,21 @@ int dn_buf_reserve(DnBuf *b, size_t extra)
   size_t want, cap;
   char *np;
   if (b->oom) return DN_ENOMEM;
-  if (extra > (size_t)-1 / 2 - b->n) { b->oom = 1; return DN_ENOMEM; }
+  if (extra > (size_t)-1 / 2 - b->n) goto fail;
   want = b->n + extra + 1;
   if (want <= b->cap) return DN_OK;
   cap = b->cap ? b->cap : 64;
   while (cap < want) cap *= 2;
-  if (!(np = (char *)dn_realloc(b->p, cap))) { b->oom = 1; return DN_ENOMEM; }
+  if (!(np = (char *)dn_realloc(b->p, cap))) goto fail;
   b->p = np;
   b->cap = cap;
   return DN_OK;
+fail:
+  /* out of memory: the buffer is empty from now on, so its text and length never disagree */
+  b->oom = 1;
+  b->n = 0;
+  if (b->p) b->p[0] = 0;
+  return DN_ENOMEM;
 }
 int dn_buf_add(DnBuf *b, const void *data, size_t n)
 {
