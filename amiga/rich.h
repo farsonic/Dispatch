@@ -51,4 +51,13 @@ int  rich_nearest(const unsigned long *pal, int n, unsigned long rgb);
 void rich_font_name(unsigned int attr, int mono_default, char *out, int cap);
 int  rich_pixels(unsigned int attr, int base);
 
+/* Insert > Business Card: the owner's card as vCard 3.0 (UTF-8 fields; NULL or "" left out) */
+int  rich_card(const char *name, const char *email, const char *phone, const char *company, DnBuf *out);
+/* Insert > Calendar: the free times of the working days from the day of from (local midnight is
+   from's day at tzoff), days long, between work_from and work_to (minutes after midnight), around
+   the busy times given (start, end pairs; all-day ones from midnight to midnight), at least 30
+   minutes each; a line a day ("Monday 23 November: 09:00 - 10:30, 14:00 - 17:00"), the words
+   through tr(), Latin-1 */
+int  rich_free_text(const DnTime *busy, int nbusy, DnTime from, int days, int tzoff, int work_from, int work_to, DnBuf *out);
+
 #endif

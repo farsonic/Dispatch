@@ -15,6 +15,7 @@
 #include <exec/memory.h>
 #include <devices/inputevent.h>
 #include <proto/exec.h>
+#include <graphics/view.h>
 #include <proto/graphics.h>
 #include <proto/intuition.h>
 #include <proto/keymap.h>
@@ -26,8 +27,15 @@
 #include "cs_classes.h"
 #include "cs_ctx.h"
 #include "cs_util.h"
+#include "draw.h"
+#include "rich.h"
+#include <stdio.h>
 
-typedef struct { long line, col, len; } Row;
+/* a row: a piece of a line (Word Wrap), its height and baseline (the tallest font in it), and for
+   a list paragraph's first row the mark drawn before it (-1 a bullet, n a number) */
+typedef struct { long line, col, len; LONG h, base, ind; int mark; } Row;
+#define NFC 20                                  /* fonts the rich text keeps open */
+#define NPENS (RICH_NCOLORS + RICH_NHILITES)
 typedef struct {
   struct MUI_EventHandlerNode ehn;
   EText *t;
@@ -39,28 +47,157 @@ typedef struct {
   LONG pick;                                    /* (Dispatch) an entry chosen in a list it owned (address completion) */
   struct TextFont *tf;
   ULONG lastsec, lastmic;
+  /* (Dispatch, round 3) rich text: the fonts its letters ask for, the colours' pens, the pictures' names */
+  int rich;
+  struct { unsigned int key; int px; struct TextFont *tf; UBYTE soft; } fc[NFC];
+  int nfc;
+  LONG pens[NPENS]; int havepens;
+  const RichPic *pics; int *npics;
 } VData;
 static struct MUI_CustomClass *vcls;
 #define PAD 4                                   /* pixels round the text */
 
+static int basepx(VData *d) { return d->size == 0 ? 11 : d->size == 2 ? 17 : 14; }
 static LONG lineh(VData *d) { return d->tf ? d->tf->tf_YSize + 1 : 9; }
-static LONG visrows(VData *d, Object *obj) { LONG n = (_mheight(obj) - 2 * PAD) / lineh(d); return n > 0 ? n : 1; }
+/* the font for a letter's attribute (the view's own in plain text); *soft the styles drawn by the
+   system for what the font lacks */
+static struct TextFont *font_of(VData *d, unsigned int a, UBYTE *soft)
+{
+  unsigned int key;
+  int px, i;
+  char nm[48];
+  struct TextFont *f = NULL;
+  *soft = 0;
+  if (!d->rich || (a & TA_PICTURE)) { if (d->rich && (a & TA_PICTURE)) a = 0; else return d->tf; }
+  key = a & (TA_BOLD | TA_ITALIC | TA_M_FACE | TA_M_SIZE);
+  for (i = 0; i < d->nfc; i++) if (d->fc[i].key == key) { *soft = d->fc[i].soft; return d->fc[i].tf ? d->fc[i].tf : d->tf; }
+  px = rich_pixels(a, basepx(d));
+  rich_font_name(key, 0, nm, sizeof nm);
+  f = cs_open_font(nm, (UWORD)px);
+  if (!f && (key & TA_ITALIC)) { rich_font_name(key & ~TA_ITALIC, 0, nm, sizeof nm); f = cs_open_font(nm, (UWORD)px); *soft |= FSF_ITALIC; }
+  if (!f && (key & TA_BOLD)) { rich_font_name(key & ~(TA_BOLD | TA_ITALIC), 0, nm, sizeof nm); f = cs_open_font(nm, (UWORD)px); *soft |= FSF_BOLD | (key & TA_ITALIC ? FSF_ITALIC : 0); }
+  if (!f) { rich_font_name(key & ~(TA_BOLD | TA_ITALIC | TA_M_FACE), 0, nm, sizeof nm); f = cs_open_font(nm, (UWORD)px); *soft = (key & TA_BOLD ? FSF_BOLD : 0) | (key & TA_ITALIC ? FSF_ITALIC : 0); }
+  if (d->nfc < NFC) { d->fc[d->nfc].key = key; d->fc[d->nfc].px = px; d->fc[d->nfc].tf = f; d->fc[d->nfc].soft = *soft; d->nfc++; }
+  else if (f) { cs_close_font(f); f = NULL; }
+  return f ? f : d->tf;
+}
+static void close_fonts(VData *d)
+{
+  int i;
+  for (i = 0; i < d->nfc; i++) if (d->fc[i].tf) cs_close_font(d->fc[i].tf);
+  d->nfc = 0;
+}
+static unsigned int attr_at(const TLine *l, long k) { return l->at ? l->at[k] : 0; }
+/* the end of the run of letters with l's attribute at k (pictures stand alone) */
+static long run_end(VData *d, const TLine *l, long k, long end)
+{
+  unsigned int a = attr_at(l, k);
+  long e = k + 1;
+  if (!d->rich) return end;
+  if (a & TA_PICTURE) return e;
+  while (e < end && attr_at(l, e) == a) e++;
+  return e;
+}
+static void use_run(VData *d, struct RastPort *rp, unsigned int a)
+{
+  UBYTE soft;
+  struct TextFont *f = font_of(d, a, &soft);
+  if (f) SetFont(rp, f);
+  if (d->rich && (a & TA_UNDER) && !(a & TA_PICTURE)) soft |= FSF_UNDERLINED;
+  SetSoftStyle(rp, soft, FSF_BOLD | FSF_ITALIC | FSF_UNDERLINED);
+}
+static void use_font(VData *d, struct RastPort *rp) { if (d->tf) SetFont(rp, d->tf); SetSoftStyle(rp, 0, FSF_BOLD | FSF_ITALIC | FSF_UNDERLINED); }
+/* a picture's name as drawn ("[photo.png]"), Latin-1 */
+static void pic_label(VData *d, unsigned int a, char *out, int cap)
+{
+  int i = (int)TA_PIC(a);
+  if (d->pics && d->npics && i < *d->npics) { char l1[80]; dp_l1(d->pics[i].name, l1, sizeof l1); snprintf(out, (size_t)cap, "[%s]", l1); }
+  else cs_strlcpy(out, "[?]", (size_t)cap);
+}
+/* the width of letters k..e of line l (one run) */
+static LONG run_w(VData *d, struct RastPort *rp, const TLine *l, long k, long e)
+{
+  if (e <= k) return 0;
+  if (d->rich && (attr_at(l, k) & TA_PICTURE)) { char b[90]; use_font(d, rp); pic_label(d, attr_at(l, k), b, sizeof b); return TextLength(rp, (STRPTR)b, (ULONG)strlen(b)) + 4; }
+  use_run(d, rp, attr_at(l, k));
+  return TextLength(rp, (STRPTR)l->s + k, (ULONG)(e - k));
+}
+/* the width of letters from..to of line l */
+static LONG span_w(VData *d, struct RastPort *rp, const TLine *l, long from, long to)
+{
+  LONG w = 0;
+  long k = from;
+  while (k < to) { long e = run_end(d, l, k, to); w += run_w(d, rp, l, k, e); k = e; }
+  return w;
+}
+/* how many letters of line l from col fit in avail pixels (at least one) */
+static long fit_in(VData *d, struct RastPort *rp, const TLine *l, long col, LONG avail)
+{
+  long k = col;
+  LONG x = 0;
+  while (k < l->len) {
+    long e = run_end(d, l, k, l->len), fit;
+    LONG w = run_w(d, rp, l, k, e);
+    if (x + w <= avail) { x += w; k = e; continue; }
+    if (d->rich && (attr_at(l, k) & TA_PICTURE)) return k > col ? k - col : 1;
+    {
+      struct TextExtent te;
+      use_run(d, rp, attr_at(l, k));
+      fit = (long)TextFit(rp, (STRPTR)l->s + k, (ULONG)(e - k), &te, NULL, 1, (ULONG)(avail - x > 0 ? avail - x : 0), 32767);
+    }
+    k += fit;
+    return k > col ? k - col : 1;
+  }
+  return l->len - col;
+}
+/* a row's height and baseline from the fonts of its letters */
+static void row_metrics(VData *d, Row *r)
+{
+  const TLine *l = &d->t->lines[r->line];
+  long k = r->col, end = r->col + r->len;
+  LONG asc = d->tf ? d->tf->tf_Baseline : 6, desc = (d->tf ? d->tf->tf_YSize : 8) - asc;
+  if (d->rich)
+    while (k < end) {
+      UBYTE soft;
+      long e = run_end(d, l, k, end);
+      struct TextFont *f = font_of(d, attr_at(l, k), &soft);
+      if (f) { if (f->tf_Baseline > asc) asc = f->tf_Baseline; if (f->tf_YSize - f->tf_Baseline > desc) desc = f->tf_YSize - f->tf_Baseline; }
+      k = e;
+    }
+  r->base = asc;
+  r->h = asc + desc + 1;
+}
+static LONG mark_w(VData *d) { return d->rich ? (d->tf ? d->tf->tf_XSize * 3 : 18) : 0; }
+static LONG visible_h(Object *obj) { return _mheight(obj) - 2 * PAD; }
+/* the rows from top that fit in the view (at least one) */
+static long visrows(VData *d, Object *obj)
+{
+  long r = d->top, n = 0;
+  LONG y = 0, h = visible_h(obj);
+  if (!d->nrows) return (h / lineh(d)) > 0 ? h / lineh(d) : 1;
+  while (r < d->nrows && y + d->rows[r].h <= h) { y += d->rows[r].h; r++; n++; }
+  return n > 0 ? n : 1;
+}
 /* a string's width in the view's font (tabs and all, one character each) */
 static LONG tlen(struct RastPort *rp, const char *s, long n) { return n > 0 ? TextLength(rp, (STRPTR)s, (ULONG)n) : 0; }
-static void use_font(VData *d, struct RastPort *rp) { if (d->tf) SetFont(rp, d->tf); SetSoftStyle(rp, 0, FSF_BOLD | FSF_ITALIC | FSF_UNDERLINED); }
 /* the rows: one a line, or with Word Wrap each line broken at its last space that fits */
 static void build_rows(VData *d, Object *obj)
 {
   struct RastPort *rp = _rp(obj);
-  LONG avail = _mwidth(obj) - 2 * PAD;
+  LONG avail0 = _mwidth(obj) - 2 * PAD;
   long i;
+  int number = 0;
   d->nrows = 0; d->maxw = 0;
   use_font(d, rp);
   for (i = 0; i < d->t->nlines; i++) {
     TLine *l = &d->t->lines[i];
     long col = 0;
+    int para = d->rich ? l->para : TP_NONE;
+    LONG ind = para ? mark_w(d) : 0, avail = avail0 - ind;
+    if (para == TP_NUMBER) number++; else number = 0;
     do {
       long n = l->len - col;
+      Row *row;
       if (d->nrows >= d->caprows) {
         long cap = d->caprows ? d->caprows * 2 : 256;
         Row *r = (Row *)dn_realloc(d->rows, (size_t)cap * sizeof *r);
@@ -68,14 +205,16 @@ static void build_rows(VData *d, Object *obj)
         d->rows = r; d->caprows = cap;
       }
       if (d->wrap && avail > 20 && n > 0) {
-        struct TextExtent te;
-        long fit = (long)TextFit(rp, (STRPTR)l->s + col, (ULONG)n, &te, NULL, 1, (ULONG)avail, 32767), k;
+        long fit = fit_in(d, rp, l, col, avail), k;
         if (fit < n) {
           for (k = fit; k > 0 && l->s[col + k - 1] != ' '; k--) ;
           n = k > 0 ? k : (fit > 0 ? fit : 1);
         }
-      } else if (!d->wrap) { LONG w = tlen(rp, l->s, l->len); if (w > d->maxw) d->maxw = w; }
-      d->rows[d->nrows].line = i; d->rows[d->nrows].col = col; d->rows[d->nrows].len = n;
+      } else if (!d->wrap) { LONG w = span_w(d, rp, l, 0, l->len) + ind; if (w > d->maxw) d->maxw = w; }
+      row = &d->rows[d->nrows];
+      row->line = i; row->col = col; row->len = n; row->ind = ind;
+      row->mark = col == 0 && para ? (para == TP_BULLET ? -1 : number) : 0;
+      row_metrics(d, row);
       d->nrows++;
       col += n;
     } while (col < l->len);
@@ -100,124 +239,202 @@ static void update_scrollbars(VData *d, Object *obj)
   if (d->hs) SetAttrs(d->hs, MUIA_NoNotify, TRUE, MUIA_Prop_Entries, d->wrap ? 1 : d->maxw + 2 * PAD, MUIA_Prop_Visible, _mwidth(obj),
                       MUIA_Prop_First, d->left, TAG_DONE);
 }
+/* the top row that shows row r at the foot of the view */
+static long top_for_bottom(VData *d, Object *obj, long r)
+{
+  LONG y = d->rows[r].h, h = visible_h(obj);
+  long t = r;
+  while (t > 0 && y + d->rows[t - 1].h <= h) { t--; y += d->rows[t].h; }
+  return t;
+}
 /* the caret brought into view by scrolling, if it isn't */
 static void show_caret(VData *d, Object *obj)
 {
-  long r = row_of(d, d->t->caret), vr = visrows(d, obj);
+  long r = row_of(d, d->t->caret), vr;
   struct RastPort *rp = _rp(obj);
   LONG cx;
+  if (!d->nrows) return;
   if (r < d->top) d->top = r;
-  if (r >= d->top + vr) d->top = r - vr + 1;
-  if (d->top > d->nrows - vr) d->top = d->nrows - vr;
+  vr = visrows(d, obj);
+  if (r >= d->top + vr) d->top = top_for_bottom(d, obj, r);
+  if (d->top > d->nrows - 1) d->top = d->nrows - 1;
   if (d->top < 0) d->top = 0;
   if (!d->wrap) {
-    use_font(d, rp);
-    cx = tlen(rp, d->t->lines[d->t->caret.line].s, d->t->caret.col);
+    cx = span_w(d, rp, &d->t->lines[d->t->caret.line], 0, d->t->caret.col);
     if (cx < d->left) d->left = cx - _mwidth(obj) / 4;
     if (cx > d->left + _mwidth(obj) - 2 * PAD - 4) d->left = cx - _mwidth(obj) * 3 / 4;
     if (d->left < 0) d->left = 0;
   } else d->left = 0;
 }
 static TPos mkpos(long line, long col) { TPos p; p.line = line; p.col = col; return p; }
-/* row r drawn at its place in rp (the buffer), its selection lit, the caret if it is there */
-static void draw_row(VData *d, Object *obj, struct RastPort *rp, long r)
+/* the top of row r in the view (window coordinates), or -1 when it is above the view */
+static LONG row_y(VData *d, Object *obj, long r)
 {
-  LONG y = _mtop(obj) + PAD + (r - d->top) * lineh(d), x0 = _mleft(obj) + PAD - d->left;
+  LONG y = _mtop(obj) + PAD;
+  long k;
+  if (r < d->top) return -1;
+  for (k = d->top; k < r; k++) y += d->rows[k].h;
+  return y;
+}
+/* the pen for a colour of rich.h's palette (or highlight: i >= RICH_NCOLORS) */
+static LONG rich_pen(VData *d, int i) { return d->havepens && d->pens[i] >= 0 ? d->pens[i] : cs_pen(CS_T_TEXT); }
+static void get_pens(VData *d, Object *obj)
+{
+  struct ColorMap *cm = _screen(obj)->ViewPort.ColorMap;
+  int i;
+  for (i = 0; i < NPENS; i++) {
+    ULONG rgb = i < RICH_NCOLORS ? rich_colors[i] : rich_hilites[i - RICH_NCOLORS];
+    d->pens[i] = ObtainBestPen(cm, ((rgb >> 16) & 255) * 0x01010101UL, ((rgb >> 8) & 255) * 0x01010101UL, (rgb & 255) * 0x01010101UL,
+                               OBP_Precision, PRECISION_IMAGE, TAG_DONE);
+  }
+  d->havepens = 1;
+}
+static void free_pens(VData *d, Object *obj)
+{
+  int i;
+  if (!d->havepens) return;
+  for (i = 0; i < NPENS; i++) if (d->pens[i] >= 0) ReleasePen(_screen(obj)->ViewPort.ColorMap, (ULONG)d->pens[i]);
+  d->havepens = 0;
+}
+/* row r drawn at y in rp (the buffer), its selection lit, the caret if it is there */
+static void draw_row(VData *d, Object *obj, struct RastPort *rp, long r, LONG y)
+{
+  LONG x0 = _mleft(obj) + PAD - d->left, h;
   TPos a, b;
   Row *row;
-  const char *s;
-  cs_fill(rp, _mleft(obj), y, _mright(obj), y + lineh(d) - 1, cs_pen(CS_T_WHITE));
+  const TLine *l;
+  long k, end;
   if (r < 0 || r >= d->nrows) return;
   row = &d->rows[r];
-  s = d->t->lines[row->line].s + row->col;
-  use_font(d, rp);
+  h = row->h;
+  cs_fill(rp, _mleft(obj), y, _mright(obj), y + h - 1, cs_pen(CS_T_WHITE));
+  l = &d->t->lines[row->line];
+  end = row->col + row->len;
+  if (row->mark) {
+    char m[12];
+    use_font(d, rp);
+    if (row->mark < 0) cs_strlcpy(m, "\267", sizeof m); else snprintf(m, sizeof m, "%d.", row->mark);
+    SetAPen(rp, cs_pen(CS_T_TEXT)); SetDrMd(rp, JAM1);
+    Move(rp, x0 + row->ind - tlen(rp, m, (long)strlen(m)) - 4, y + row->base);
+    Text(rp, (STRPTR)m, (ULONG)strlen(m));
+  }
+  x0 += row->ind;
   text_sel_range(d->t, &a, &b);
   if (text_has_sel(d->t)) {
     /* the part of this row inside the selection */
-    long c0 = row->col, c1 = row->col + row->len;
+    long c0 = row->col, c1 = end;
     int eol = 0;
     if (text_cmp(a, mkpos(row->line, c1)) <= 0 && text_cmp(b, mkpos(row->line, c0)) >= 0) {
       long s0 = a.line == row->line && a.col > c0 ? a.col : (a.line < row->line || a.col <= c0 ? c0 : c1);
       long s1 = b.line == row->line && b.col < c1 ? b.col : (b.line > row->line ? c1 : (b.col >= c1 ? c1 : c0));
-      eol = b.line > row->line && c1 == d->t->lines[row->line].len;
+      eol = b.line > row->line && c1 == l->len;
       if (s1 > s0 || eol) {
-        LONG sx = x0 + tlen(rp, d->t->lines[row->line].s + c0, s0 - c0), ex = x0 + tlen(rp, d->t->lines[row->line].s + c0, s1 - c0) - 1 + (eol ? 6 : 0);
-        cs_fill(rp, sx, y, ex, y + lineh(d) - 1, cs_pen(CS_T_SELECTION));
+        LONG sx = x0 + span_w(d, rp, l, c0, s0), ex = x0 + span_w(d, rp, l, c0, s1) - 1 + (eol ? 6 : 0);
+        cs_fill(rp, sx, y, ex, y + h - 1, cs_pen(CS_T_SELECTION));
       }
     }
   }
-  if (row->len) {
-    SetAPen(rp, cs_pen(CS_T_TEXT)); SetDrMd(rp, JAM1);
-    Move(rp, x0, y + (d->tf ? d->tf->tf_Baseline : 6));
-    Text(rp, (STRPTR)s, (ULONG)row->len);
+  {
+    LONG x = x0;
+    SetDrMd(rp, JAM1);
+    for (k = row->col; k < end;) {
+      long e = run_end(d, l, k, end);
+      unsigned int at = d->rich ? attr_at(l, k) : 0;
+      LONG w = run_w(d, rp, l, k, e);
+      if (at & TA_PICTURE) {
+        char lb[90];
+        pic_label(d, at, lb, sizeof lb);
+        use_font(d, rp);
+        cs_rect(rp, x, y + 1, x + w - 2, y + h - 2, cs_pen(CS_T_ACCENT));
+        SetAPen(rp, cs_pen(CS_T_ACCENT));
+        Move(rp, x + 2, y + row->base);
+        Text(rp, (STRPTR)lb, (ULONG)strlen(lb));
+      } else {
+        int hl = (int)TA_HILITE(at), co = (int)TA_COLOR(at);
+        if (hl >= 1 && hl <= RICH_NHILITES) {
+          /* not over the selection's light */
+          LONG sx = x, ex = x + w - 1;
+          cs_fill(rp, sx, y, ex, y + h - 1, rich_pen(d, RICH_NCOLORS + hl - 1));
+        }
+        use_run(d, rp, at);
+        SetAPen(rp, co >= 1 && co <= RICH_NCOLORS ? rich_pen(d, co - 1) : cs_pen(CS_T_TEXT));
+        Move(rp, x, y + row->base);
+        Text(rp, (STRPTR)l->s + k, (ULONG)(e - k));
+      }
+      x += w;
+      k = e;
+    }
   }
   if (row_of(d, d->t->caret) == r) {
-    LONG cx = x0 + tlen(rp, s, d->t->caret.col - row->col);
-    cs_fill(rp, cx, y, cx + 1, y + lineh(d) - 1, cs_pen(CS_T_ACCENT));
+    LONG cx = x0 + span_w(d, rp, l, row->col, d->t->caret.col);
+    cs_fill(rp, cx, y, cx + 1, y + h - 1, cs_pen(CS_T_ACCENT));
   }
-}
-static void draw_rows(VData *d, Object *obj, long from, long to)
-{
-  struct RastPort *rp = cs_buf_begin(&d->buf, obj);
-  long r;
-  for (r = from; r <= to; r++) draw_row(d, obj, rp, r);
+  use_font(d, rp);
 }
 static void draw_all(VData *d, Object *obj)
 {
   struct RastPort *rp;
-  long vr = visrows(d, obj);
-  LONG yend;
+  LONG y, bottom = _mbottom(obj) - PAD;
+  long r;
   if (d->dirty || d->width != _mwidth(obj)) build_rows(d, obj);
+  if (d->rich && !d->havepens) get_pens(d, obj);
   rp = cs_buf_begin(&d->buf, obj);
   cs_fill(rp, _mleft(obj), _mtop(obj), _mright(obj), _mtop(obj) + PAD - 1, cs_pen(CS_T_WHITE));
-  draw_rows(d, obj, d->top, d->top + vr - 1);
-  yend = _mtop(obj) + PAD + vr * lineh(d);
-  cs_fill(rp, _mleft(obj), yend, _mright(obj), _mbottom(obj), cs_pen(CS_T_WHITE));
+  y = _mtop(obj) + PAD;
+  for (r = d->top; r < d->nrows && y + d->rows[r].h - 1 <= bottom; r++) { draw_row(d, obj, rp, r, y); y += d->rows[r].h; }
+  cs_fill(rp, _mleft(obj), y, _mright(obj), _mbottom(obj), cs_pen(CS_T_WHITE));
   cs_buf_show(&d->buf, obj, _mleft(obj), _mtop(obj), _mright(obj), _mbottom(obj));
   update_scrollbars(d, obj);
 }
-/* scrolled to row top: with the blitter when it is a short way, else drawn again */
+/* scrolled to row top (drawn again: rows differ in height) */
 static void scroll_to(VData *d, Object *obj, long top)
 {
-  long vr = visrows(d, obj), old = d->top;
-  struct Rectangle box[2];
-  int nb;
-  if (top > d->nrows - vr) top = d->nrows - vr;
+  if (top > d->nrows - 1) top = d->nrows - 1;
+  if (d->nrows && top > top_for_bottom(d, obj, d->nrows - 1)) top = top_for_bottom(d, obj, d->nrows - 1);
   if (top < 0) top = 0;
-  if (top == old) return;
+  if (top == d->top) return;
   d->top = top;
-  if (!d->shown) return;
-  if (cs_buf_scroll(&d->buf, obj, 0, (top - old) * lineh(d), box, &nb)) {
-    /* only the rows that came into view (and the margin at the foot, which the shift moved) */
-    if (top > old) draw_rows(d, obj, old + vr - 1, top + vr);
-    else draw_rows(d, obj, top, old);
-    cs_fill(cs_buf_begin(&d->buf, obj), _mleft(obj), _mtop(obj), _mright(obj), _mtop(obj) + PAD - 1, cs_pen(CS_T_WHITE));
-    cs_fill(cs_buf_begin(&d->buf, obj), _mleft(obj), _mtop(obj) + PAD + vr * lineh(d), _mright(obj), _mbottom(obj), cs_pen(CS_T_WHITE));
-    cs_buf_show(&d->buf, obj, _mleft(obj), _mtop(obj), _mright(obj), _mbottom(obj));
-    update_scrollbars(d, obj);
-  } else MUI_Redraw(obj, MADF_DRAWOBJECT);
+  if (d->shown) MUI_Redraw(obj, MADF_DRAWOBJECT);
 }
 /* the position under the pointer */
 static TPos pos_at(VData *d, Object *obj, LONG mx, LONG my)
 {
-  long r = d->top + (my - _mtop(obj) - PAD) / lineh(d);
+  long r = d->top;
   TPos p;
   struct RastPort *rp = _rp(obj);
-  struct TextExtent te;
   Row *row;
-  LONG x = mx - _mleft(obj) - PAD + d->left;
-  long fit;
+  const TLine *l;
+  LONG x, y = _mtop(obj) + PAD;
+  long k, end;
   if (my < _mtop(obj) + PAD) r = d->top - (my < _mtop(obj) ? 1 : 0);
+  else while (r + 1 < d->nrows && y + d->rows[r].h <= my) { y += d->rows[r].h; r++; }
   if (r < 0) r = 0;
   if (r >= d->nrows) r = d->nrows - 1;
   row = &d->rows[r];
+  l = &d->t->lines[row->line];
   p.line = row->line;
+  x = mx - _mleft(obj) - PAD + d->left - row->ind;
+  end = row->col + row->len;
+  k = row->col;
+  while (k < end && x > 0) {
+    long e = run_end(d, l, k, end);
+    LONG w = run_w(d, rp, l, k, e);
+    if (x >= w) { x -= w; k = e; continue; }
+    if (d->rich && (attr_at(l, k) & TA_PICTURE)) { if (x > w / 2) k = e; break; }
+    {
+      struct TextExtent te;
+      long fit;
+      use_run(d, rp, attr_at(l, k));
+      fit = (long)TextFit(rp, (STRPTR)l->s + k, (ULONG)(e - k), &te, NULL, 1, (ULONG)x, 32767);
+      /* nearer the next character's left edge: after it */
+      if (k + fit < e && x - te.te_Width > tlen(rp, l->s + k + fit, 1) / 2) fit++;
+      k += fit;
+    }
+    break;
+  }
   use_font(d, rp);
-  fit = x <= 0 ? 0 : (long)TextFit(rp, (STRPTR)d->t->lines[row->line].s + row->col, (ULONG)row->len, &te, NULL, 1, (ULONG)x, 32767);
-  /* nearer the next character's left edge: after it */
-  if (fit < row->len && x - te.te_Width > tlen(rp, d->t->lines[row->line].s + row->col + fit, 1) / 2) fit++;
-  p.col = row->col + fit;
-  if (d->wrap && r + 1 < d->nrows && d->rows[r + 1].line == row->line && p.col >= row->col + row->len && row->len) p.col = row->col + row->len - 1;
+  p.col = k;
+  if (d->wrap && r + 1 < d->nrows && d->rows[r + 1].line == row->line && p.col >= end && row->len) p.col = end - 1;
   return p;
 }
 static void changed(VData *d, Object *obj, int text)
@@ -250,7 +467,11 @@ static int key(VData *d, Object *obj, struct IntuiMessage *im)
     return 1; }
   case 0x41: text_backspace(t); changed(d, obj, 1); return 1;
   case 0x46: text_delete(t); changed(d, obj, 1); return 1;
-  case 0x44: case 0x43: text_insert(t, "\n", 1); changed(d, obj, 1); return 1;
+  case 0x44: case 0x43:
+    /* (Dispatch) Enter on an empty list line ends the list, as Outlook's does */
+    if (d->rich && !text_has_sel(t) && t->lines[t->caret.line].para && !t->lines[t->caret.line].len) text_set_para(t, TP_NONE);
+    else text_insert(t, "\n", 1);
+    changed(d, obj, 1); return 1;
   case 0x42: if (sh) text_indent(t, 1); else text_insert(t, "  ", 2); changed(d, obj, 1); return 1;   /* Tab: two spaces */
   case 0x7A: scroll_to(d, obj, d->top - 3); return 1;                                 /* mouse wheel (NewMouse) */
   case 0x7B: scroll_to(d, obj, d->top + 3); return 1;
@@ -280,6 +501,9 @@ static ULONG vdispatch(__reg("a0") struct IClass *cl, __reg("a2") Object *obj, _
     d->hs = (Object *)GetTagData(MUIA_View_HScroll, 0, tags);
     d->wrap = (int)GetTagData(MUIA_View_Wrap, 0, tags);
     d->size = (int)GetTagData(MUIA_View_FontSize, 1, tags);
+    d->pics = (const RichPic *)GetTagData(MUIA_View_Pics, 0, tags);
+    d->npics = (int *)GetTagData(MUIA_View_NPics, 0, tags);
+    d->rich = (int)GetTagData(MUIA_View_Rich, 0, tags);
     d->dirty = 1;
     d->ehn.ehn_Object = obj; d->ehn.ehn_Class = cl; d->ehn.ehn_Events = IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE | IDCMP_RAWKEY;
     return (ULONG)obj;
@@ -292,6 +516,11 @@ static ULONG vdispatch(__reg("a0") struct IClass *cl, __reg("a2") Object *obj, _
     struct TagItem *tags = ((struct opSet *)msg)->ops_AttrList, *t;
     d = INST_DATA(cl, obj);
     if ((t = FindTagItem(MUIA_View_Pick, tags))) d->pick = (LONG)t->ti_Data;
+    if ((t = FindTagItem(MUIA_View_Rich, tags)) && (int)t->ti_Data != d->rich) {
+      d->rich = (int)t->ti_Data;
+      d->dirty = 1;
+      if (d->shown) { build_rows(d, obj); show_caret(d, obj); MUI_Redraw(obj, MADF_DRAWOBJECT); }
+    }
     if ((t = FindTagItem(MUIA_View_Top, tags))) scroll_to(d, obj, (long)t->ti_Data);
     if ((t = FindTagItem(MUIA_View_Left, tags)) && (LONG)t->ti_Data != d->left) { d->left = (LONG)t->ti_Data; if (d->shown) MUI_Redraw(obj, MADF_DRAWOBJECT); }
     if ((t = FindTagItem(MUIA_View_Wrap, tags)) && (int)t->ti_Data != d->wrap) { d->wrap = (int)t->ti_Data; d->left = 0; d->dirty = 1; if (d->shown) { build_rows(d, obj); show_caret(d, obj); MUI_Redraw(obj, MADF_DRAWOBJECT); } }
@@ -299,6 +528,7 @@ static ULONG vdispatch(__reg("a0") struct IClass *cl, __reg("a2") Object *obj, _
       d->size = (int)t->ti_Data;
       if (d->tf) {                                  /* the font changed while shown: opened again here */
         cs_close_font(d->tf);
+        close_fonts(d);
         d->tf = cs_open_font("QuillMono.font", (UWORD)(d->size == 0 ? 11 : d->size == 2 ? 17 : 14));
         d->dirty = 1;
         if (d->shown) { build_rows(d, obj); show_caret(d, obj); MUI_Redraw(obj, MADF_DRAWOBJECT); }
@@ -310,6 +540,8 @@ static ULONG vdispatch(__reg("a0") struct IClass *cl, __reg("a2") Object *obj, _
     if (((struct opGet *)msg)->opg_AttrID == MUIA_View_Wrap) { *((struct opGet *)msg)->opg_Storage = (ULONG)((VData *)INST_DATA(cl, obj))->wrap; return TRUE; }
     if (((struct opGet *)msg)->opg_AttrID == MUIA_View_Pick) { *((struct opGet *)msg)->opg_Storage = (ULONG)((VData *)INST_DATA(cl, obj))->pick; return TRUE; }
     if (((struct opGet *)msg)->opg_AttrID == MUIA_View_Changed) { *((struct opGet *)msg)->opg_Storage = TRUE; return TRUE; }
+    if (((struct opGet *)msg)->opg_AttrID == MUIA_View_Selected) { *((struct opGet *)msg)->opg_Storage = TRUE; return TRUE; }
+    if (((struct opGet *)msg)->opg_AttrID == MUIA_View_Rich) { *((struct opGet *)msg)->opg_Storage = (ULONG)((VData *)INST_DATA(cl, obj))->rich; return TRUE; }
     break;
   case MUIM_AskMinMax: {
     struct MUI_MinMax *mm = ((struct MUIP_AskMinMax *)msg)->MinMaxInfo;
@@ -326,10 +558,13 @@ static ULONG vdispatch(__reg("a0") struct IClass *cl, __reg("a2") Object *obj, _
     cs_ctx_attach(obj);
     d->tf = cs_open_font("QuillMono.font", (UWORD)(d->size == 0 ? 11 : d->size == 2 ? 17 : 14));
     d->dirty = 1;
+    d->havepens = 0;
     return TRUE;
   case MUIM_Cleanup:
     d = INST_DATA(cl, obj);
     cs_buf_free(&d->buf);
+    free_pens(d, obj);
+    close_fonts(d);
     if (d->tf) { cs_close_font(d->tf); d->tf = NULL; }
     cs_theme_cleanup(obj);
     break;
@@ -375,7 +610,11 @@ static ULONG vdispatch(__reg("a0") struct IClass *cl, __reg("a2") Object *obj, _
         changed(d, obj, 0);
         return MUI_EventHandlerRC_Eat;
       }
-      if (im->Code == SELECTUP && d->dragging) { d->dragging = 0; return MUI_EventHandlerRC_Eat; }
+      if (im->Code == SELECTUP && d->dragging) {
+        d->dragging = 0;
+        if (text_has_sel(d->t)) SetAttrs(obj, MUIA_View_Selected, TRUE, TAG_DONE);   /* (Dispatch) for the Format Painter */
+        return MUI_EventHandlerRC_Eat;
+      }
       return 0;
     }
     if (im->Class == IDCMP_MOUSEMOVE && d->dragging) {

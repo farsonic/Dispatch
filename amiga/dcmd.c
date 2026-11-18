@@ -7,6 +7,7 @@
  */
 #include <string.h>
 #include "dcmd.h"
+#include "rich.h"
 #include "cs_util.h"
 
 const char *const dispatch_icons[] = {
@@ -64,13 +65,16 @@ const char *const dispatch_icons[] = {
   "ci R 1 4 11 12 L 1 4 6 8 L 6 8 11 4 cg L 9 12 11 14 L 11 14 15 9",                     /* RECEIPT: an envelope and a tick */
   "ci R 1 6 9 14 L 1 6 5 10 L 5 10 9 6 ca O 11 5 4 L 11 5 11 3 L 11 5 13 5",              /* DELAY: an envelope and a clock */
   "ci P 6 1 3 5 3 6 5 14 5 14 13 1 13 L 1 13 1 3 ca O 8 9 2 L 10 11 12 13",               /* SEARCHFOLDER */
+  "ci R 2 1 13 5 L 13 3 14 3 L 14 3 14 7 L 14 7 8 7 L 8 7 8 9 ca F 7 9 9 14",               /* PAINTER: a paint roller */
+  "ci B A cr F 2 12 13 14",                                                               /* FONTCOLOR: A over a red bar */
+  "ci P 5 9 1 13 5 7 11 3 7 9 1 L 3 7 2 10 L 2 10 5 11 cy F 1 12 14 14",                    /* HIGHLIGHT: a marker over yellow */
 };
 const char *const dispatch_icon_names[] = {
   "MAIL", "CALENDAR", "PEOPLE", "TASKS", "NEWMAIL", "REPLY", "REPLYALL", "FORWARD", "ARCHIVE", "JUNK", "MOVE", "RULES",
   "CATEGORY", "UNREAD", "FLAG", "FLAGDONE", "PIN", "SNOOZE", "REMINDER", "SENDRECV", "OFFLINE", "FOLDER", "NEWFOLDER",
   "FAVORITE", "CONVERSATION", "READPANE", "FILTER", "ADDRBOOK", "ATTACH", "SIGNATURE", "HIGH", "LOW", "SEND", "DRAFT",
   "ACCOUNT", "NEWAPPT", "TASKNEW", "CONTACTNEW", "SOURCE", "INBOX", "SENT", "TRASH", "OUTBOX", "GROUPS", "VIEW", "EMPTY",
-  "TODAY", "DAY", "WEEK", "MONTH", "PROGRESS", "RECEIPT", "DELAY", "SEARCHFOLDER",
+  "TODAY", "DAY", "WEEK", "MONTH", "PROGRESS", "RECEIPT", "DELAY", "SEARCHFOLDER", "PAINTER", "FONTCOLOR", "HIGHLIGHT",
 };
 
 #define T CSC_TOGGLE
@@ -84,7 +88,7 @@ const CsCommand dispatch_commands[] = {
   { ID_ACC_REMOVE,   "Remove Account",            0,   CS_IC_DELETE,   "Removes an account and its mail from this computer.", 0 },
   { ID_STORE_OPEN,   "Open Mailbox...",           0,   CS_IC_OPEN,     "Opens another mail drawer.", 0 },
   { ID_STORE_SAVE,   "Save Mailbox",              0,   CS_IC_SAVE,     "Writes the mailbox's settings now (Dispatch saves as it goes).", 0 },
-  { ID_STORE_SAVEAS, "Save Mailbox As...",        0,   CS_IC_SAVEAS,   "Copies the whole mailbox to another drawer.", 0 },
+  { ID_STORE_SAVEAS, "Save Mailbox As...",        0,   CS_IC_SAVEAS,   "Writes every folder as an .mbox file into a drawer you choose.", 0 },
   { ID_IMPORT,       "Import...",                 0,   CS_IC_IMPORT,   "Brings in an .mbox or .eml file.", 0 },
   { ID_IMPORT_TREE,  "Import a Folder of Mailboxes...", 0, CS_IC_IMPORT, "Brings in every .mbox file of a drawer, each as a folder.", 0 },
   { ID_EXPORT_FOLDER, "Export Folder...",         0,   CS_IC_EXPORT,   "Writes the folder's mail to an .mbox file.", 0 },
@@ -92,7 +96,8 @@ const CsCommand dispatch_commands[] = {
   { ID_SAVE_ATTACH,  "Save Attachments...",       0,   IC_ATTACH,      "Writes the message's attachments to a drawer.", 0 },
   { ID_OPTIONS,      "Options...",                0,   CS_IC_OPTIONS,  "The language, the look, mail and reading settings.", 0 },
   { ID_SIGNATURES,   "Signatures...",             0,   IC_SIGNATURE,   "The words put under new messages and replies.", 0 },
-  { ID_AUTOREPLY,    "Automatic Replies...",      0,   IC_REPLY,       "Answers mail while you are away (where the server offers it).", 0 },
+  { ID_AUTOREPLY,    "Automatic Replies...",      0,   IC_REPLY,       "Answers each sender once while you are away (only while Dispatch runs).", 0 },
+  { ID_REMOVE_ATTACH, "Remove Attachment",        0,   CS_IC_DELETE,   "Takes the attachment chosen off the message (it can't be brought back).", 0 },
   { ID_RULES,        "Rules and Alerts...",       0,   IC_RULES,       "Rules that file, flag and mark mail as it comes in.", 0 },
   { ID_ABOUT,        "About Dispatch...",         "?", CS_IC_ABOUT,    "Dispatch's version and licence.", 0 },
   { ID_QUIT,         "Quit",                      "Q", CS_IC_QUIT,     "Ends Dispatch.", 0 },
@@ -301,15 +306,20 @@ const CsCommand dispatch_commands[] = {
   { ID_C_WORDCOUNT,  "Word Count",                0,   CS_IC_WORDCOUNT, "Counts the message's words and characters.", 0 },
   { ID_C_DATETIME,   "Date & Time",               0,   CS_IC_DATE,     "Puts in today's date and the time.", 0 },
   { ID_C_SYMBOLLIST, "Symbol",                    0,   CS_IC_SYMBOL,   "Puts in a character the keyboard hasn't got.", 0 },
+  { ID_C_PAINTER,    "Format Painter",            0,   IC_PAINTER, "Copies the formatting of the letters at the cursor; then select the text to give it to.", T },
+  { ID_C_FONTLIST,   "Font",                      0,   CS_IC_FONT,     "The letters' typeface (HTML messages).", 0 },
+  { ID_C_SIZELIST,   "Font Size",                 0,   CS_IC_GROW, "The letters' size in points (HTML messages).", 0 },
+  { ID_C_COLORLIST,  "Font Color",                0,   IC_FONTCOLOR, "The letters' colour (HTML messages).", 0 },
+  { ID_C_HILITELIST, "Text Highlight Color",      0,   IC_HIGHLIGHT, "Marks the text as with a highlighter pen (HTML messages).", 0 },
   { ID_C_BOLD,       "Bold",                      0,   CS_IC_BOLD,     "Bold letters (HTML messages).", T },
   { ID_C_ITALIC,     "Italic",                    0,   CS_IC_ITALIC,   "Slanted letters (HTML messages).", T },
   { ID_C_UNDERLINE,  "Underline",                 0,   CS_IC_UNDERLINE, "Underlined letters (HTML messages).", T },
-  { ID_C_BULLETS,    "Bullets",                   0,   CS_IC_BULLETS,  "Starts the line with a bullet.", 0 },
-  { ID_C_NUMBERING,  "Numbering",                 0,   CS_IC_NUMBERS,  "Starts the line with a number.", 0 },
+  { ID_C_BULLETS,    "Bullets",                   0,   CS_IC_BULLETS,  "Makes the lines a bulleted list (in plain text, a bullet at the start).", T },
+  { ID_C_NUMBERING,  "Numbering",                 0,   CS_IC_NUMBERS,  "Makes the lines a numbered list (in plain text, a number at the start).", T },
   { ID_C_CLEARFMT,   "Clear All Formatting",      0,   CS_IC_CLEAR,    "Plain letters again.", 0 },
   { ID_C_INDENT,     "Increase Indent",           0,   CS_IC_INDENT,   "Moves the lines in.", 0 },
-  { ID_C_BUSINESSCARD, "Business Card",           0,   IC_CONTACTNEW,  "Attaches a contact's card.", 0 },
-  { ID_C_CALENDAR,   "Calendar",                  0,   IC_CALENDAR,    "Puts in your free times.", 0 },
+  { ID_C_BUSINESSCARD, "Business Card",           0,   IC_CONTACTNEW,  "Attaches your own contact card (a .vcf file).", 0 },
+  { ID_C_CALENDAR,   "Calendar",                  0,   IC_CALENDAR,    "Puts in your free times for the next days.", 0 },
   { ID_C_PICTURE,    "Pictures",                  0,   CS_IC_PICTURE,  "Puts a picture in the message (HTML messages).", 0 },
   { ID_C_POPOUT,     "Pop Out",                   0,   CS_IC_FULLSCREEN, "The message in a window of its own.", 0 },
   { ID_C_UNDO,       "Undo",                      0  , CS_IC_UNDO,     "Takes back the last change to the text.", 0 },
@@ -385,7 +395,7 @@ const int dispatch_ncommands = (int)(sizeof dispatch_commands / sizeof dispatch_
 /* ---------------------------------------------------------------- menus */
 const CsMenuItem dispatch_menus[] = {
   CS_MENU("Project"),
-  CS_ITEM(ID_NEWMAIL), CS_ITEM(ID_NEWMAIL_WINDOW), CS_BAR, CS_ITEM(ID_OPENMSG), CS_ITEM(ID_SAVE_MSG), CS_ITEM(ID_SAVE_ATTACH), CS_BAR,
+  CS_ITEM(ID_NEWMAIL), CS_ITEM(ID_NEWMAIL_WINDOW), CS_BAR, CS_ITEM(ID_OPENMSG), CS_ITEM(ID_SAVE_MSG), CS_ITEM(ID_SAVE_ATTACH), CS_ITEM(ID_REMOVE_ATTACH), CS_BAR,
   CS_SUB("Import and Export"), CS_SUBITEM(ID_IMPORT), CS_SUBITEM(ID_IMPORT_TREE), CS_SUBITEM(ID_EXPORT_FOLDER), CS_SUBBAR,
   CS_SUBITEM(ID_EXPORT_CAL), CS_SUBITEM(ID_EXPORT_CONTACTS),
   CS_SUB("Mailbox"), CS_SUBITEM(ID_STORE_OPEN), CS_SUBITEM(ID_STORE_SAVE), CS_SUBITEM(ID_STORE_SAVEAS), CS_SUBBAR,
@@ -412,7 +422,17 @@ const CsMenuItem dispatch_menus[] = {
   CS_SUB("Rules"), CS_SUBITEM(ID_RULE_CREATE), CS_SUBITEM(ID_RULE_ALWAYS), CS_SUBBAR, CS_SUBITEM(ID_RULE_ENABLE),
   CS_SUBITEM(ID_RULE_DELETE),
   CS_SUB("Meeting"), CS_SUBITEM(ID_MEET_ACCEPT), CS_SUBITEM(ID_MEET_TENTATIVE), CS_SUBITEM(ID_MEET_DECLINE),
-  CS_BAR, CS_ITEM(ID_FINDRELATED), CS_ITEM(ID_FROMSENDER), CS_ITEM(ID_ADDSENDER), CS_ITEM(ID_VIEWSOURCE),
+  CS_BAR, CS_ITEM(ID_FINDRELATED), CS_ITEM(ID_FROMSENDER), CS_ITEM(ID_ADDSENDER), CS_ITEM(ID_VIEWSOURCE), CS_BAR,
+  /* (round 3) the composer's commands, for the message being written in the window in front */
+  CS_SUB("New Email"), CS_SUBITEM(ID_C_SEND), CS_SUBITEM(ID_C_SAVEDRAFT), CS_SUBITEM(ID_C_DISCARD), CS_SUBITEM(ID_C_CLOSE), CS_SUBBAR,
+  CS_SUBITEM(ID_C_CHECKNAMES), CS_SUBITEM(ID_C_ADDRBOOK), CS_SUBBAR, CS_SUBITEM(ID_C_FOLLOWUP), CS_SUBITEM(ID_C_HIGH), CS_SUBITEM(ID_C_LOW), CS_SUBBAR,
+  CS_SUBITEM(ID_C_BCC), CS_SUBITEM(ID_C_FROM), CS_SUBITEM(ID_C_RECEIPT), CS_SUBITEM(ID_C_DELAY), CS_SUBITEM(ID_C_REPLYTO), CS_SUBBAR,
+  CS_SUBITEM(ID_C_FIND), CS_SUBITEM(ID_C_REPLACE), CS_SUBITEM(ID_C_WORDCOUNT),
+  CS_SUB("Insert"), CS_SUBITEM(ID_C_ATTACH), CS_SUBITEM(ID_C_ATTACHITEM), CS_SUBITEM(ID_C_REMOVEATT), CS_SUBBAR, CS_SUBITEM(ID_C_BUSINESSCARD),
+  CS_SUBITEM(ID_C_CALENDAR), CS_SUBITEM(ID_C_PICTURE), CS_SUBITEM(ID_C_LINK), CS_SUBITEM(ID_C_SIG_NONE), CS_SUBITEM(ID_C_DATETIME),
+  CS_SUB("Format Text"), CS_SUBITEM(ID_C_PLAIN), CS_SUBITEM(ID_C_HTML), CS_SUBBAR, CS_SUBITEM(ID_C_FONTLIST), CS_SUBITEM(ID_C_SIZELIST),
+  CS_SUBITEM(ID_C_BOLD), CS_SUBITEM(ID_C_ITALIC), CS_SUBITEM(ID_C_UNDERLINE), CS_SUBITEM(ID_C_COLORLIST), CS_SUBITEM(ID_C_HILITELIST),
+  CS_SUBITEM(ID_C_PAINTER), CS_SUBITEM(ID_C_CLEARFMT), CS_SUBBAR, CS_SUBITEM(ID_C_BULLETS), CS_SUBITEM(ID_C_NUMBERING), CS_SUBITEM(ID_C_INDENT),
   CS_MENU("Folder"),
   CS_ITEM(ID_FOLDER_NEW), CS_ITEM(ID_FOLDER_RENAME), CS_ITEM(ID_FOLDER_MOVE), CS_ITEM(ID_FOLDER_DELETE), CS_ITEM(ID_FOLDER_GOTO), CS_BAR,
   CS_ITEM(ID_MARKALLREAD), CS_ITEM(ID_RUNRULES), CS_ITEM(ID_EMPTY), CS_ITEM(ID_COMPACT), CS_BAR, CS_ITEM(ID_FAVORITE), CS_ITEM(ID_FOLDER_PROPS),
@@ -632,8 +652,9 @@ static const CsRbTab t_tasks[] = {
 };
 /* the composer: Message, Insert, Options, Format Text, Review */
 static CsRbItem m_send[] = { BL(ID_C_SEND), B(ID_C_SAVEDRAFT), B(ID_C_DISCARD), B(ID_C_CLOSE) };
-static CsRbItem m_clip[] = { B(ID_PASTE), B(ID_CUT), B(ID_COPY) };
-static CsRbItem m_text[] = { B(ID_C_BOLD), B(ID_C_ITALIC), B(ID_C_UNDERLINE), BN(ID_C_BULLETS), B(ID_C_NUMBERING), B(ID_C_CLEARFMT) };
+static CsRbItem m_clip[] = { B(ID_PASTE), B(ID_CUT), B(ID_COPY), BN(ID_C_PAINTER) };
+static CsRbItem m_text[] = { D(ID_C_FONTLIST), D(ID_C_SIZELIST), B(ID_C_CLEARFMT), BN(ID_C_BOLD), B(ID_C_ITALIC), B(ID_C_UNDERLINE), BN(ID_C_BULLETS), B(ID_C_NUMBERING),
+                             D(ID_C_HILITELIST), BN(ID_C_COLORLIST) };
 static CsRbItem m_names[] = { B(ID_C_ADDRBOOK), B(ID_C_CHECKNAMES) };
 static CsRbItem m_incl[] = { BL(ID_C_ATTACH), B(ID_C_ATTACHITEM), D(ID_C_SIGLIST), B(ID_C_REMOVEATT) };
 static CsRbItem m_tags[] = { B(ID_C_FOLLOWUP), B(ID_C_HIGH), B(ID_C_LOW) };
@@ -648,9 +669,10 @@ static CsRbItem o_track[] = { C(ID_C_RECEIPT) };
 static CsRbItem o_more[] = { B(ID_C_DELAY), B(ID_C_REPLYTO) };
 static const CsRbGroup g_opt[] = { G("Show Fields", o_show), G("Tracking", o_track), G("More Options", o_more) };
 static CsRbItem x_fmt[] = { C(ID_C_PLAIN), C(ID_C_HTML) };
+static CsRbItem x_font[] = { D(ID_C_FONTLIST), D(ID_C_SIZELIST), B(ID_C_PAINTER), BN(ID_C_BOLD), B(ID_C_ITALIC), B(ID_C_UNDERLINE), BN(ID_C_COLORLIST), D(ID_C_HILITELIST), B(ID_C_CLEARFMT) };
 static CsRbItem x_par[] = { B(ID_C_BULLETS), B(ID_C_NUMBERING), B(ID_C_INDENT) };
 static CsRbItem x_edit[] = { B(ID_C_FIND), B(ID_C_REPLACE), B(ID_C_SELECTALL) };
-static const CsRbGroup g_fmt[] = { G("Format", x_fmt), G("Paragraph", x_par), G("Editing", x_edit) };
+static const CsRbGroup g_fmt[] = { G("Format", x_fmt), G("Font", x_font), G("Paragraph", x_par), G("Editing", x_edit) };
 static CsRbItem r_proof[] = { BL(ID_C_WORDCOUNT) };
 static const CsRbGroup g_rev[] = { G("Proofing", r_proof) };
 static const CsRbTab t_compose[] = {
@@ -687,9 +709,10 @@ const int dc_nctx_folder = (int)(sizeof dc_ctx_folder / sizeof dc_ctx_folder[0])
 const unsigned long dc_ctx_reading[] = { ID_MEET_ACCEPT, ID_MEET_TENTATIVE, ID_MEET_DECLINE, 0, ID_COPY, ID_SELECTALL, 0, ID_REPLY, ID_REPLYALL, ID_FORWARD, 0, ID_VIEWSOURCE, ID_SAVE_MSG,
                                          ID_SAVE_ATTACH, 0, ID_ZOOM_SMALL, ID_ZOOM_NORMAL, ID_ZOOM_LARGE };
 const int dc_nctx_reading = (int)(sizeof dc_ctx_reading / sizeof dc_ctx_reading[0]);
-const unsigned long dc_ctx_attach[] = { ID_OPENMSG, ID_SAVE_ATTACH };
+const unsigned long dc_ctx_attach[] = { ID_OPENMSG, ID_SAVE_ATTACH, 0, ID_REMOVE_ATTACH };
 const int dc_nctx_attach = (int)(sizeof dc_ctx_attach / sizeof dc_ctx_attach[0]);
-const unsigned long dc_ctx_compose[] = { ID_CUT, ID_COPY, ID_PASTE, 0, ID_C_SELECTALL, 0, ID_C_DATETIME, ID_C_LINK };
+const unsigned long dc_ctx_compose[] = { ID_CUT, ID_COPY, ID_PASTE, 0, ID_C_SELECTALL, 0, ID_C_BOLD, ID_C_ITALIC, ID_C_UNDERLINE, ID_C_CLEARFMT, 0,
+                                         ID_C_DATETIME, ID_C_LINK };
 const int dc_nctx_compose = (int)(sizeof dc_ctx_compose / sizeof dc_ctx_compose[0]);
 
 const unsigned long dc_filepage[] = { ID_INFO, ID_OPTIONS, ID_RULES, ID_SIGNATURES, ~0UL, ID_IMPORT, ID_EXPORT_FOLDER, ID_SAVE_MSG,
@@ -727,6 +750,19 @@ void dc_init(void)
     for (k = 0; symbols[k]; k++) { lists[i].lab[k] = symbols[k]; lists[i].to[k] = ID_C_SYMBOLLIST; }
     lists[i].lab[k] = NULL; lists[i].n = k;
   }
+  {
+    /* (round 3) the Font, Font Size, Font Color and Highlight lists: each entry its list's own command, the value saying which */
+    static const unsigned long ids[4] = { ID_C_FONTLIST, ID_C_SIZELIST, ID_C_COLORLIST, ID_C_HILITELIST };
+    const char *const *labs[4];
+    int j, k;
+    labs[0] = rich_face_names; labs[1] = rich_size_names; labs[2] = rich_color_names; labs[3] = rich_hilite_names;
+    for (j = 0; j < 4; j++) {
+      int i = nlists++;
+      lists[i].id = ids[j];
+      for (k = 0; labs[j][k] && k < LISTMAX; k++) { lists[i].lab[k] = labs[j][k]; lists[i].to[k] = ids[j]; }
+      lists[i].lab[k] = NULL; lists[i].n = k;
+    }
+  }
   HANG(h_new); HANG(h_del); HANG(h_move); HANG(h_tags); HANG(h_find); HANG(v_cur); HANG(v_arr); HANG(v_lay); HANG(v_win);
-  HANG(q_scope); HANG(q_opt); HANG(k_view); HANG(m_incl); HANG(i_incl); HANG(i_text);
+  HANG(q_scope); HANG(q_opt); HANG(k_view); HANG(m_incl); HANG(i_incl); HANG(i_text); HANG(m_text); HANG(x_font);
 }

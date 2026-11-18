@@ -6,6 +6,9 @@
 #include "rich.h"
 #include "../core/dn.h"
 #include "../core/charset.h"
+#include "../core/vcard.h"
+#include "../core/datetime.h"
+#include "lang.h"
 
 const char *const rich_face_names[RICH_NFACES + 1] = { "Arial", "Times New Roman", "Courier New", "Arial Narrow", NULL };
 const char *const rich_face_fonts[RICH_NFACES] = { "QuillSans", "QuillSerif", "QuillMono", "QuillSansC" };
@@ -257,4 +260,54 @@ int rich_pixels(unsigned int attr, int base)
   if (z < 1 || z > RICH_NSIZES) return base;
   /* points to pixels as the composer's base size (11 pixels for 11 points at normal size) says */
   return (rich_sizes[z - 1] * base + RICH_DEFAULT_PT / 2) / RICH_DEFAULT_PT;
+}
+
+int rich_card(const char *name, const char *email, const char *phone, const char *company, DnBuf *out)
+{
+  DnContact *c = dn_contact_new();
+  int r = DN_ENOMEM;
+  if (!c) return r;
+  if (!dn_contact_set(&c->fn, name && name[0] ? name : email ? email : "")
+      && (!email || !email[0] || !dn_labeled_add(&c->email, &c->nemail, email, "internet,pref"))
+      && (!phone || !phone[0] || !dn_labeled_add(&c->tel, &c->ntel, phone, "voice"))
+      && (!company || !company[0] || !dn_contact_set(&c->org, company)))
+    r = dn_vcard_write(c, 3, out);
+  dn_contact_free(c);
+  return r;
+}
+
+static void hm(DnBuf *b, int mins) { dn_buf_printf(b, "%02d:%02d", mins / 60, mins % 60); }
+int rich_free_text(const DnTime *busy, int nbusy, DnTime from, int days, int tzoff, int work_from, int work_to, DnBuf *out)
+{
+  static const char *const wd[] = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
+  static const char *const mo[] = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+                                    "November", "December" };
+  DnTm tm;
+  long day0;
+  int d, shown = 0;
+  dn_time_split(from, tzoff, &tm);
+  day0 = dn_days_from_civil(tm.year, tm.month, tm.day);
+  for (d = 0; d < days; d++) {
+    long day = day0 + d;
+    DnTime mid = (DnTime)(day * 86400L - (long)tzoff * 60);    /* that day's local midnight, in UTC */
+    int m, first = 1, free_from = -1;
+    dn_time_split(mid + 43200, tzoff, &tm);
+    if (tm.wday == 0 || tm.wday == 6) continue;               /* working days only */
+    dn_buf_printf(out, "%s %d %s: ", tr(wd[tm.wday]), tm.day, tr(mo[tm.month - 1]));
+    /* minute by quarter hour: free unless a busy time covers it (and not before now) */
+    for (m = work_from; m <= work_to; m += 15) {
+      DnTime t = mid + (DnTime)m * 60;
+      int i, isfree = m < work_to && t >= from;
+      for (i = 0; i < nbusy && isfree; i++) if (busy[2 * i] < t + 15 * 60 && busy[2 * i + 1] > t) isfree = 0;
+      if (isfree && free_from < 0) free_from = m;
+      if (!isfree && free_from >= 0) {
+        if (m - free_from >= 30) { if (!first) dn_buf_adds(out, ", "); hm(out, free_from); dn_buf_adds(out, " - "); hm(out, m); first = 0; }
+        free_from = -1;
+      }
+    }
+    if (first) dn_buf_adds(out, tr("busy"));
+    dn_buf_addc(out, '\n');
+    shown++;
+  }
+  return out->oom ? DN_ENOMEM : shown;
 }

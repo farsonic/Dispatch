@@ -117,4 +117,22 @@ static void rich_text(void)
     CHECK_INT(rich_nearest(rich_colors, RICH_NCOLORS, 0xFE0101), 2);
   }
   text_free(&t);
+  {
+    /* Insert > Business Card and Calendar */
+    DnBuf b;
+    DnTime mon = dn_time_make(2026, 11, 23, 0, 0, 0, 0), busy[6];
+    dn_buf_init(&b);
+    CHECK(rich_card("Ada Lovelace", "ada@example.com", "+44 20 7946 0000", "Analytical", &b) == DN_OK);
+    CHECK(strstr(dn_buf_str(&b), "BEGIN:VCARD") && strstr(dn_buf_str(&b), "FN:Ada Lovelace") && strstr(dn_buf_str(&b), "ada@example.com")
+          && strstr(dn_buf_str(&b), "ORG:Analytical"));
+    dn_buf_clear(&b);
+    busy[0] = mon + 10 * 3600; busy[1] = mon + 11 * 3600 + 1800;          /* Monday 10:00 - 11:30 */
+    busy[2] = mon + 16 * 3600 + 45 * 60; busy[3] = mon + 17 * 3600;       /* 16:45 - 17:00 */
+    busy[4] = mon + 86400; busy[5] = mon + 2 * 86400;                     /* Tuesday all day */
+    lang_set(LANG_EN);
+    CHECK(rich_free_text(busy, 3, mon, 7, 0, 9 * 60, 17 * 60, &b) == 5);  /* Saturday and Sunday left out */
+    CHECK(strstr(dn_buf_str(&b), "Monday 23 November: 09:00 - 10:00, 11:30 - 16:45\nTuesday 24 November: busy\nWednesday 25 November: 09:00 - 17:00\n") != NULL);
+    CHECK(!strstr(dn_buf_str(&b), "Saturday"));
+    dn_buf_free(&b);
+  }
 }

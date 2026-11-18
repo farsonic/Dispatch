@@ -498,7 +498,7 @@ static int state(unsigned long id)
     ck = pimv[3] && (int)cs_get(pimv[3], MUIA_Pim_View) == (int)(id - ID_TASK_F_ACTIVE); break;
   case ID_ACC_REMOVE: if (ui.store->nacc < 2) en = 0; break;
   }
-  if (id >= ID_C_SEND && id <= ID_C_SELECTALL) return compose_state(id);
+  if (id >= ID_C_SEND && id <= ID_C_HILITELIST) return compose_state(id);
   return en | (ck ? CSS_CHECKED : 0);
 }
 void dp_refresh_states(void)

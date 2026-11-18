@@ -151,7 +151,7 @@ static TPos raw_insert_at(EText *t, TPos p, const char *s, long len, const unsig
   for (i = 0; i < len; i++) nl += s[i] == '\n';
   p = text_clamp(t, p);
   st = style_at(t, p);
-#define AT_OF(i) (at ? at[i] : (s[i] == TA_PICCHAR ? 0 : st))
+#define AT_OF(i) (at ? at[i] : st)
   if (!lines_room(t, t->nlines + nl)) { end.line = -1; end.col = 0; return end; }
   l = &t->lines[p.line];
   tail = l->len - p.col;

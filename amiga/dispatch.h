@@ -97,6 +97,10 @@ void edit_class_free(void);
 #define MUIA_View_Wrap      DP_TAG(0x606)
 #define MUIA_View_FontSize  DP_TAG(0x607)
 #define MUIA_View_Pick      DP_TAG(0x608)   /* (set, get, notify) an entry chosen in a list it owned */
+#define MUIA_View_Pics      DP_TAG(0x609)   /* (init) const RichPic *: the composer's pictures, drawn as their names */
+#define MUIA_View_NPics     DP_TAG(0x60A)   /* (init) int *: how many there are */
+#define MUIA_View_Rich      DP_TAG(0x60B)   /* (set, get) the text drawn with its formatting (HTML messages) */
+#define MUIA_View_Selected  DP_TAG(0x60C)   /* (notify) a selection made with the mouse (Format Painter) */
 #define MUIM_View_Refresh   DP_TAG(0x610)
 
 void dispatch_classes_free(void);
