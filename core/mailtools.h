@@ -18,8 +18,8 @@ int dn_mime_remove_part(const char *raw, size_t n, int part, DnBuf *out);
 
 /* dir + name, as AmigaOS joins them ("RAM:" + "a" is "RAM:a", "Work:x" + "a" is "Work:x/a"); new string */
 char *dn_path_join(const char *dir, const char *name);
-/* the file name for folder f's .mbox: "Account - Parent - Name.mbox", characters a file name can't
-   hold made '_', cut to 100 bytes; into out */
+/* the file name for folder f's .mbox: "Account - Parent - Name.mbox" in Latin-1 (the Amiga's file
+   names), characters a file name can't hold made '_', cut to 100 bytes; into out */
 void dn_folder_file_name(const DnStore *s, const DnFolder *f, char *out, size_t cap);
 /* every folder of the store (search folders aside) written as an .mbox into the drawer dir;
    *folders and *messages say how many. Stops at the first file that can't be written */

@@ -32,6 +32,8 @@
 #include "../core/rules.h"
 #include "../core/summary.h"
 #include "../core/imap.h"
+#include "../core/junk.h"
+#include "../core/mailtools.h"
 
 /* ---------------------------------------------------------------- the IMAP journal: changes to a
    server's folder go through it, so the next sync tells the server (plain dn_msg_* calls would be
@@ -454,6 +456,18 @@ static void file_name(const char *utf8, const char *ext, char *out, int cap)
   out[k] = 0;
   cs_strlcpy(out + k, ext, (size_t)(cap - k));
 }
+/* File > Save Mailbox As: every folder as an .mbox file in a drawer chosen */
+void mc_save_mailbox_as(void)
+{
+  char dir[256] = "RAM:";
+  int folders = 0, msgs = 0, r;
+  if (!pick_drawer("Save Mailbox As", dir, sizeof dir)) return;
+  cs_job_begin("Save Mailbox As");
+  r = dn_mbox_export_all(ui.store, dir, &folders, &msgs);
+  cs_job_end();
+  if (r) dp_status("The mailbox could not be saved: %s", tr(dn_strerror(r)));
+  else dp_status("%d folders saved (%d messages).", folders, msgs);
+}
 void mc_export_folder(void)
 {
   DnFolder *f = dp_folder();
@@ -549,33 +563,17 @@ void mc_save_attachments(int which, int open)
 }
 
 /* ---------------------------------------------------------------- junk: blocked and safe senders */
-static void list_add(const char *key, const char *what)
-{
-  const char *old = dn_kv_get(&ui.store->kv, key);
-  DnBuf b;
-  dn_buf_init(&b);
-  if (old && old[0]) {
-    /* once each */
-    const char *p = old;
-    size_t n = strlen(what);
-    while (p && *p) { if (!dn_ncasecmp(p, what, n) && (p[n] == '\n' || !p[n])) { dn_buf_free(&b); return; } p = strchr(p, '\n'); if (p) p++; }
-    dn_buf_adds(&b, old); dn_buf_addc(&b, '\n');
-  }
-  dn_buf_adds(&b, what);
-  dn_kv_set(&ui.store->kv, key, dn_buf_str(&b));
-  dn_store_touch(ui.store);
-  dn_buf_free(&b);
-}
 void mc_block_sender(int how)
 {
-  int n = dp_selection(selm, self, MAXSEL), i;
+  int n = dp_selection(selm, self, MAXSEL), i, own = 0;
   for (i = 0; i < n; i++) {
     const char *a = selm[i]->from_addr;
     if (!a || !a[0]) continue;
-    if (how == 2) { const char *d = dn_addr_domain(a); if (d[0]) list_add("junk.safe", d); }
-    else list_add(how ? "junk.safe" : "junk.blocked", a);
+    if (how == 2) { const char *d = dn_addr_domain(a); if (d[0]) dn_junk_add(ui.store, DN_JUNK_SAFE, d); }
+    else if (dn_junk_add(ui.store, how ? DN_JUNK_SAFE : DN_JUNK_BLOCKED, a) == DN_EINVAL) own++;
   }
   dn_store_save(ui.store);
+  if (own) { dp_status("That is one of your own addresses: your own mail isn't blocked."); return; }
   if (how == 0) { mc_move_kind(FK_JUNK, "Block Sender"); dp_status("Mail from them goes to Junk Email."); }
   else dp_status("Mail from them is never treated as junk.");
 }

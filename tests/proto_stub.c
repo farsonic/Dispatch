@@ -15,4 +15,6 @@ void ui_sync_cancel(void) { }
 const char *ui_sync_status(char *buf, int cap) { if (cap) buf[0] = 0; return buf; }
 int ui_test_account(DnStore *s, DnAccount *a, char *report, int cap) { dn_strlcpy(report, "No network.", (size_t)cap); return DN_ENONET; }
 void ui_forget_password(u32 account) { }
+int ui_sync_jobs(UiJobInfo *out, int max) { return 0; }
+void ui_proto_set_tz(int (*tzoff)(void)) { }
 void ui_proto_exit(void) { }

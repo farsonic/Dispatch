@@ -153,6 +153,9 @@ extern const char *const dp_month_names[12];
 enum { CM_NEW, CM_REPLY, CM_REPLYALL, CM_FORWARD, CM_FWDATTACH, CM_DRAFT, CM_RESEND, CM_TO };
 void compose_open(int mode, DnFolder *f, u32 id, const char *to);   /* a composer window */
 int  compose_event(ULONG id, LONG value);   /* 1 if a composer's command */
+void progress_open(void);                    /* Show Progress (progresswin.c) */
+void progress_refresh(int force);            /* after each Send/Receive step: at most once a second unless forced */
+int  progress_event(ULONG id);               /* 1 if the progress window's */
 void compose_close_all(void);               /* at the end: every open one offered to Drafts */
 int  compose_count(void);
 int  compose_state(unsigned long id);       /* a composer command's CSS_ state (for the composer that is in front) */
@@ -168,6 +171,7 @@ void dlg_folder_props(DnFolder *f);
 void dlg_source(const char *raw, size_t n);
 void dlg_signatures(void);
 void dlg_junk_options(void);
+void dlg_auto_replies(void);                 /* File > Automatic Replies (kept on this computer) */
 void dlg_about(void);
 void dlg_message_window(DnFolder *f, u32 id);   /* a message in a window of its own */
 int  dlg_date(const char *title, DnTime *t); /* a day (and time) typed: 1 if given */
@@ -200,6 +204,8 @@ void mc_run_rules(void);
 void mc_compact(void);
 void mc_import(int tree);
 void mc_export_folder(void);
+void mc_save_mailbox_as(void);               /* every folder as .mbox files (core/mailtools.c) */
+void mc_remove_attachment(int i);            /* the reading pane's attachment i taken off the message */
 void mc_save_message(void);
 void mc_save_attachments(int which, int open);   /* which -1: all */
 void mc_block_sender(int how);              /* 0 block, 1 never block, 2 never block the domain */

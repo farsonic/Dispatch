@@ -10,10 +10,14 @@
 #include <stddef.h>
 
 typedef struct { long line, col; } TPos;            /* col: a byte offset in the line */
-typedef struct { char *s; long len, cap; } TLine;
+/* (Dispatch) each byte has an attribute (the composer's rich text: TA_ bits below; 0 plain) and
+   each line, a paragraph, its list kind (TP_) */
+typedef struct { char *s; long len, cap; unsigned int *at; int para; } TLine;
 
-/* one change, as undo keeps it: text inserted at a place (or removed from it) */
-typedef struct { int insert, chain, typing; TPos at; char *text; long len; TPos caret_before; } TUndo;   /* chain: undone with the one before */
+/* one change, as undo keeps it: text inserted at a place (or removed from it) with its attributes;
+   kind 1: the attributes of len bytes from at changed (attrs before, attrs2 after); kind 2: the
+   paragraphs of len lines from at.line changed (attrs before, attrs2 after) */
+typedef struct { int insert, chain, typing; TPos at; char *text; long len; TPos caret_before; unsigned int *attrs, *attrs2; int kind; } TUndo;   /* chain: undone with the one before */
 
 typedef struct {
   TLine *lines; long nlines, caplines;
@@ -23,7 +27,41 @@ typedef struct {
   int typing;                                         /* the last step was typing that the next may join */
   int crlf;                                           /* the file had CR LF line ends (kept when saved) */
   char path[256];
+  unsigned int style; TPos style_pos; int style_set;  /* (Dispatch) the style chosen for what is typed next at style_pos */
 } EText;
+
+/* (Dispatch) rich text: a byte's attribute */
+#define TA_BOLD      0x00000001u
+#define TA_ITALIC    0x00000002u
+#define TA_UNDER     0x00000004u
+#define TA_FACE(a)   (((a) >> 4) & 7u)                /* 0 the default face, then rich.h's faces */
+#define TA_SIZE(a)   (((a) >> 8) & 15u)               /* 0 the default size, then rich.h's sizes */
+#define TA_COLOR(a)  (((a) >> 12) & 31u)              /* 0 automatic, then rich.h's palette */
+#define TA_HILITE(a) (((a) >> 20) & 31u)              /* 0 none, then rich.h's highlights */
+#define TA_MK_FACE(n)   ((unsigned int)(n) << 4)
+#define TA_MK_SIZE(n)   ((unsigned int)(n) << 8)
+#define TA_MK_COLOR(n)  ((unsigned int)(n) << 12)
+#define TA_MK_HILITE(n) ((unsigned int)(n) << 20)
+#define TA_M_FACE    0x00000070u
+#define TA_M_SIZE    0x00000F00u
+#define TA_M_COLOR   0x0001F000u
+#define TA_M_HILITE  0x01F00000u
+#define TA_PICTURE   0x80000000u                      /* the byte (TA_PICCHAR) stands for picture TA_PIC(a) */
+#define TA_PIC(a)    (((a) >> 12) & 255u)
+#define TA_MK_PIC(n) (TA_PICTURE | ((unsigned int)(n) << 12))
+#define TA_PICCHAR   '\032'
+#define TA_STYLES    (TA_BOLD | TA_ITALIC | TA_UNDER | TA_M_FACE | TA_M_SIZE | TA_M_COLOR | TA_M_HILITE)
+enum { TP_NONE, TP_BULLET, TP_NUMBER };
+/* the style of what is typed at the caret (the letter before it, or the one chosen with nothing selected) */
+unsigned int text_caret_style(const EText *t);
+/* the selection's style (its first letter's) and in *mixed the bits that differ inside it */
+unsigned int text_sel_style(const EText *t, unsigned int *mixed);
+/* bits in mask set to value: on the selection (one undo step), or with none for what is typed next */
+int  text_apply_style(EText *t, unsigned int mask, unsigned int value);
+/* the lines of the selection (or the caret's) made list kind para (one undo step) */
+int  text_set_para(EText *t, int para);
+/* (building a text) s added at the end with attribute a, no undo; 0 without memory */
+int  text_append_attr(EText *t, const char *s, long len, unsigned int a);
 
 int  text_init(EText *t);                              /* one empty line; 0 without memory */
 void text_free(EText *t);

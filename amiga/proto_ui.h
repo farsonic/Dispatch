@@ -13,7 +13,11 @@
 #include "../core/store.h"
 #include "../core/compose.h"
 
-typedef struct UiSyncResult { int received, sent, refused, errors; char message[200]; } UiSyncResult;
+typedef struct UiSyncResult { int received, sent, refused, errors, junked, autoreplied; char message[200]; } UiSyncResult;
+/* one step of Send/Receive, for the progress window: kind 0 sending (SMTP), 1 IMAP, 2 POP3;
+   state 0 waiting, 1 running, 2 done, 3 failed, 4 cancelled; what (English or a folder's name),
+   done of total (0 if not known), err (English) when it failed */
+typedef struct UiJobInfo { u32 account; int kind, state; u32 done, total; char what[80], err[120]; } UiJobInfo;
 /* asks for a password: what is "incoming mail" or "outgoing mail" (English); 0 if cancelled */
 typedef int (*UiPasswordFn)(void *ctx, const DnAccount *a, const char *what, char *out, int cap);
 
@@ -26,6 +30,8 @@ int  ui_sync_step(DnStore *s, UiSyncResult *res);
 int  ui_sync_running(void);
 void ui_sync_cancel(void);
 const char *ui_sync_status(char *buf, int cap);   /* "Work: Inbox 12 of 40" (English) */
+int  ui_sync_jobs(UiJobInfo *out, int max);       /* the steps of the last (or running) Send/Receive */
+void ui_proto_set_tz(int (*tzoff)(void));         /* the local zone's offset in minutes, for automatic replies' Date */
 /* the account's servers tried (logging in), a line per server into report; blocking, with cs_progress */
 int  ui_test_account(DnStore *s, DnAccount *a, char *report, int cap);
 void ui_forget_password(u32 account);

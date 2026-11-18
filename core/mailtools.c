@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include "mailtools.h"
 #include "mbox.h"
+#include "charset.h"
 
 int dn_mime_remove_part(const char *raw, size_t n, int part, DnBuf *out)
 {
@@ -64,7 +65,15 @@ void dn_folder_file_name(const DnStore *s, const DnFolder *f, char *out, size_t 
     add_clean(buf, sizeof buf, chain[i]->name && chain[i]->name[0] ? chain[i]->name : dn_folder_kind_title(chain[i]->kind));
     if (i) add_clean(buf, sizeof buf, " - ");
   }
-  if (strlen(buf) > 94) { buf[94] = 0; while (strlen(buf) && (((unsigned char)buf[strlen(buf) - 1]) & 0xC0) == 0x80) buf[strlen(buf) - 1] = 0; }
+  {
+    /* the Amiga's file names are Latin-1 */
+    DnBuf l1;
+    dn_buf_init(&l1);
+    dn_utf8_to_latin1(buf, strlen(buf), &l1);
+    if (!l1.oom) { strncpy(buf, dn_buf_str(&l1), sizeof buf - 1); buf[sizeof buf - 1] = 0; }
+    dn_buf_free(&l1);
+  }
+  if (strlen(buf) > 94) buf[94] = 0;
   if (cap) { strncpy(out, buf, cap - 1); out[cap - 1] = 0; }
   if (strlen(out) + 6 <= cap) strcat(out, ".mbox");
 }

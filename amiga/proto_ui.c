@@ -12,6 +12,8 @@
 #include "../core/imap.h"
 #include "../core/pop3.h"
 #include "../core/smtp.h"
+#include "../core/junk.h"
+#include "../core/autoreply.h"
 #include "cs_util.h"
 #include "cs_lang.h"
 
@@ -21,10 +23,12 @@ static int npw;
 static UiPasswordFn ask;
 static void *askctx;
 static DnTime (*clock_fn)(void);
+static int (*tz_fn)(void);
+void ui_proto_set_tz(int (*t)(void)) { tz_fn = t; }
 
 enum { J_SMTP, J_IMAP, J_POP3 };
 #define NJOBS 32
-typedef struct { int kind; u32 acc; DnAuth auth; void *s; int started; } Job;
+typedef struct { int kind; u32 acc; DnAuth auth; void *s; int started, state; u32 inbox_before; char err[120]; } Job;
 static Job jobs[NJOBS];
 static int njobs, cur, running, cancelled;
 static UiSyncResult acc_res;
@@ -87,9 +91,11 @@ int ui_sync_start(DnStore *s, u32 account, int send_only)
 }
 int ui_sync_running(void) { return running; }
 void ui_sync_cancel(void) { if (running) cancelled = 1; }
+static Job *noting;                 /* the job whose failure note() writes down */
 static void note(const char *host, const char *err)
 {
   acc_res.errors++;
+  if (noting && !noting->err[0]) { snprintf(noting->err, sizeof noting->err, "%s", err ? err : ""); noting->state = 3; }
   if (!acc_res.message[0]) snprintf(acc_res.message, sizeof acc_res.message, "%s%s%s", host ? host : "", host ? ": " : "", err ? err : "");
 }
 /* the job made and started; 0 if it can't run (the reason noted) */
@@ -99,14 +105,24 @@ static int begin(DnStore *s, Job *j)
   DnAccount *a = dn_account_get(s, j->acc);
   int r = DN_OK;
   j->started = 1;
+  j->state = 1;
+  noting = j;
   if (!a) return 0;
+  if (j->kind != J_SMTP) {
+    /* where the Inbox's new mail will start, for the junk lists and automatic replies */
+    DnFolder *in = dn_folder_of_kind(s, j->acc, FK_INBOX);
+    if (in && !dn_folder_load(s, in)) j->inbox_before = in->nextid ? in->nextid - 1 : 0;
+  }
   j->auth.pass = password(s, j->acc, j->kind == J_SMTP);
   if (!j->auth.pass) { note(a->name, tr("no password given")); return 0; }
   if (j->kind == J_SMTP) {
     DnSmtp *sm = NULL;
-    if (!(r = dn_smtp_new(s, j->acc, net, &j->auth, NULL, &sm))) {
+    DnSmtpOpts so;
+    memset(&so, 0, sizeof so);
+    so.now = clock_fn;                                           /* Delay Delivery: held messages wait */
+    if (!(r = dn_smtp_new(s, j->acc, net, &j->auth, &so, &sm))) {
       int n = dn_smtp_queue_outbox(sm);
-      if (n <= 0) { dn_smtp_free(sm); return 0; }                /* nothing to send */
+      if (n <= 0) { dn_smtp_free(sm); j->state = 2; return 0; }  /* nothing to send (now) */
       j->s = sm;
     }
   } else if (j->kind == J_IMAP) {
@@ -146,18 +162,33 @@ static void finish(DnStore *s, Job *j, int r)
   }
   /* a refused login: the password is asked again next time */
   if (r == DN_EPROTO) ui_forget_password(j->acc);
+  if (j->state == 1) j->state = r ? 3 : 2;
   end_job(j);
+  if (j->kind != J_SMTP) {
+    /* the new mail in the Inbox: blocked senders' to Junk Email, then automatic replies */
+    DnFolder *in = dn_folder_of_kind(s, j->acc, FK_INBOX);
+    int moved = 0, queued = 0;
+    DnAccount *a = dn_account_get(s, j->acc);
+    if (in && in->loaded && in->nextid && in->nextid - 1 > j->inbox_before) {
+      dn_junk_sort(s, in, j->inbox_before, &moved);
+      dn_autoreply_run(s, in, j->inbox_before, clock_fn ? clock_fn() : 0, tz_fn ? tz_fn() : 0, &queued);
+    }
+    acc_res.junked += moved;
+    acc_res.autoreplied += queued;
+    if (queued && a && dn_kv_get(&a->kv, "smtp.host")) add_job(J_SMTP, j->acc);   /* the answers go now */
+  }
 }
 int ui_sync_step(DnStore *s, UiSyncResult *res)
 {
   Job *j;
   int r;
   if (!running) { if (res) *res = acc_res; return DN_OK; }
-  if (cancelled) { for (; cur < njobs; cur++) end_job(&jobs[cur]); }
+  if (cancelled) { for (; cur < njobs; cur++) { if (jobs[cur].state < 2) jobs[cur].state = 4; end_job(&jobs[cur]); } }
   while (cur < njobs) {
     j = &jobs[cur];
-    if (!j->started && !begin(s, j)) { cur++; continue; }
+    if (!j->started && !begin(s, j)) { if (j->state == 1) j->state = 3; cur++; continue; }
     if (!j->s) { cur++; continue; }
+    noting = j;
     r = j->kind == J_SMTP ? dn_smtp_step((DnSmtp *)j->s, 20) : j->kind == J_IMAP ? dn_imap_step((DnImap *)j->s, 20) : dn_pop3_step((DnPop3 *)j->s, 20);
     if (r == DN_EAGAIN) return DN_EAGAIN;
     finish(s, j, r);
@@ -181,6 +212,26 @@ const char *ui_sync_status(char *buf, int cap)
   if (total) snprintf(buf, (size_t)cap, "%s %lu/%lu", what ? what : "", (unsigned long)done, (unsigned long)total);
   else snprintf(buf, (size_t)cap, "%s", what ? what : "");
   return buf;
+}
+int ui_sync_jobs(UiJobInfo *out, int max)
+{
+  int i, n = 0;
+  for (i = 0; i < njobs && n < max; i++) {
+    Job *j = &jobs[i];
+    UiJobInfo *o = &out[n++];
+    memset(o, 0, sizeof *o);
+    o->account = j->acc;
+    o->kind = j->kind == J_SMTP ? 0 : j->kind == J_IMAP ? 1 : 2;
+    o->state = j->state;
+    cs_strlcpy(o->err, j->err, sizeof o->err);
+    if (j->s && j->state == 1) {
+      const char *w = j->kind == J_IMAP ? dn_imap_progress((DnImap *)j->s, &o->done, &o->total)
+                    : j->kind == J_POP3 ? dn_pop3_progress((DnPop3 *)j->s, &o->done, &o->total) : "Outbox";
+      if (j->kind == J_SMTP) { int k, m = dn_smtp_count((DnSmtp *)j->s); o->total = (u32)m; for (k = 0; k < m; k++) if (dn_smtp_result((DnSmtp *)j->s, k, NULL)) o->done++; }
+      cs_strlcpy(o->what, w ? w : "", sizeof o->what);
+    }
+  }
+  return n;
 }
 int ui_test_account(DnStore *s, DnAccount *a, char *report, int cap)
 {

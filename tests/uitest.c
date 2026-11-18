@@ -735,6 +735,8 @@ static void editor(void)
   text_free(&t);
 }
 
+#include "test_rich.c"
+
 int main(void)
 {
   const char *e = getenv("TMP");
@@ -755,6 +757,7 @@ int main(void)
   RUN(undo_redo);
   RUN(completion);
   RUN(editor);
+  RUN(rich_text);
   printf("%d tests, %d failed\n", t_run, t_fail);
   return t_fail ? 1 : 0;
 }

@@ -49,6 +49,7 @@
 #include "../core/thread.h"
 #include "../core/header.h"
 #include "../core/calendar.h"
+#include "../core/smtp.h"
 
 /* vbcc: the stack the program asks for (its default of 4 KB is far too little for MUI and the core) */
 size_t __stack = 65536;
@@ -449,7 +450,7 @@ static int state(unsigned long id)
   case ID_PIN: if (!have) en = 0; else ck = sel_flags_all(MF_PINNED); break;
   case ID_SAVE_ATTACH: if (!ui.natt || !ui.rid) en = 0; break;
   case ID_MEET_ACCEPT: case ID_MEET_TENTATIVE: case ID_MEET_DECLINE: if (!have_invite || invite.method != 2) en = 0; break;
-  case ID_REPLYMEETING: case ID_SERVERSEARCH: case ID_AUTOREPLY: case ID_STORE_SAVEAS: case ID_OPEN_SHARED_CAL:
+  case ID_REPLYMEETING: case ID_SERVERSEARCH: case ID_OPEN_SHARED_CAL:
     en = 0; break;                                     /* (need the calendar, tasks or protocols) */
   case ID_SENDRECV: if (prefs.offline || ui_sync_running() || !ui_proto_available()) en = 0; break;
   case ID_CANCELALL: if (!ui_sync_running()) en = 0; break;
@@ -611,11 +612,13 @@ static void sync_step(void)
 {
   UiSyncResult res;
   if (!ui_sync_running()) return;
-  if (ui_sync_step(ui.store, &res) == DN_EAGAIN) return;
+  if (ui_sync_step(ui.store, &res) == DN_EAGAIN) { progress_refresh(0); return; }
+  progress_refresh(1);
   dn_store_save(ui.store);
   dp_refresh_folders();
   if (!ui.searching) { u32 keep = ui.rid; dp_refresh_list(1); if (!keep) dp_show_message(); }
   if (res.errors) dp_status("Send/Receive: %s", res.message);
+  else if (res.junked || res.autoreplied) dp_status("Send/Receive is done: %d new (%d to Junk Email), %d sent, %d automatic replies.", res.received, res.junked, res.sent, res.autoreplied);
   else dp_status("Send/Receive is done: %d new, %d sent.", res.received, res.sent);
   status_counts();
   dp_refresh_states();
@@ -625,7 +628,16 @@ static void sync_timer(void)
 {
   DnTime now = dp_now();
   long mins = ui.store->nacc ? dn_kv_int(&ui.store->acc[ui.store->nacc - 1]->kv, "sync.minutes", 10) : 0;
-  if (prefs.offline || mins <= 0 || ui_sync_running()) return;
+  static DnTime released;
+  if (prefs.offline || ui_sync_running()) return;
+  /* Delay Delivery: a message held in an Outbox whose time has come goes at once */
+  if (!released) released = now;
+  if (now >= released + 30) {                          /* (looked at every half minute) */
+    int due = dn_outbox_released(ui.store, 0, released, now);
+    released = now;
+    if (due && ui_proto_available() && ui_sync_start(ui.store, 0, 1) == DN_OK) { dp_status("Sending..."); dp_refresh_states(); return; }
+  }
+  if (mins <= 0) return;
   if (!next_check) { next_check = now + (DnTime)mins * 60; return; }
   if (now < next_check) return;
   next_check = now + (DnTime)mins * 60;
@@ -648,6 +660,7 @@ void dp_command(ULONG id, LONG value)
     if (t != id) { dp_command(t, -1); return; }
   }
   if (compose_event(id, value)) return;
+  if (progress_event(id)) return;
   if (id >= ID_CAT_FIRST && id < ID_CAT_FIRST + 32) { mc_categorize((int)(id - ID_CAT_FIRST)); return; }
   if (id >= ID_RECENT_FIRST && id < ID_RECENT_FIRST + 10) {
     int i = (int)(id - ID_RECENT_FIRST);
@@ -708,6 +721,8 @@ void dp_command(ULONG id, LONG value)
   case ID_IMPORT: mc_import(0); break;
   case ID_IMPORT_TREE: mc_import(1); break;
   case ID_EXPORT_FOLDER: mc_export_folder(); break;
+  case ID_STORE_SAVEAS: mc_save_mailbox_as(); break;
+  case ID_AUTOREPLY: dlg_auto_replies(); break;
   case ID_SAVE_MSG: mc_save_message(); break;
   case ID_SAVE_ATTACH: mc_save_attachments(-1, 0); break;
   case ID_SIGNATURES: dlg_signatures(); break;
@@ -881,7 +896,7 @@ void dp_command(ULONG id, LONG value)
   case ID_VIEWSOURCE: mc_view_source(); break;
   /* Send / Receive */
   case ID_SENDRECV: sync_start(0); break;
-  case ID_PROGRESS: { char b[160]; if (ui_sync_running()) dp_status("Send/Receive: %s", ui_sync_status(b, sizeof b)); else dp_status("Nothing is being sent or received."); break; }
+  case ID_PROGRESS: progress_open(); break;
   case ID_CANCELALL: ui_sync_cancel(); break;
   case ID_OFFLINE: toggle(&prefs.offline); if (prefs.offline) ui_sync_cancel(); status_counts(); break;
   /* folders */
@@ -1174,6 +1189,7 @@ int main(int argc, char **argv)
   cs_rb_simple = prefs.simplified;
   cs_cmd_set_state(state);
   ui_proto_init(ask_password, NULL, dp_now);
+  ui_proto_set_tz(dp_tzoff);
   un_set_ops(mc_flags, mc_move_op);
   ml_init(&ui.lv); fp_init(&ui.fv); un_init(&ui.undo);
   prefs.convs = prefs.convs != 0;

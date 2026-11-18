@@ -8,10 +8,15 @@
 static int line_room(TLine *l, long need)
 {
   char *n;
+  unsigned int *a;
   long cap;
-  if (need + 1 <= l->cap) return 1;
+  if (need + 1 <= l->cap && l->at) return 1;
   cap = l->cap ? l->cap : 16;
   while (cap < need + 1) cap *= 2;
+  /* (Dispatch) the attributes beside the bytes, as many */
+  if (!(a = (unsigned int *)realloc(l->at, (size_t)cap * sizeof *a))) return 0;
+  if (cap > l->cap) memset(a + l->cap, 0, (size_t)(cap - l->cap) * sizeof *a);
+  l->at = a;
   if (!(n = (char *)realloc(l->s, (size_t)cap))) return 0;
   l->s = n; l->cap = cap;
   return 1;
@@ -31,7 +36,7 @@ static int lines_room(EText *t, long need)
 static void undo_clear(EText *t)
 {
   int i;
-  for (i = 0; i < t->nundo; i++) free(t->undo[i].text);
+  for (i = 0; i < t->nundo; i++) { free(t->undo[i].text); free(t->undo[i].attrs); free(t->undo[i].attrs2); }
   t->nundo = t->ndone = 0;
   t->typing = 0;
 }
@@ -46,7 +51,7 @@ int text_init(EText *t)
 void text_free(EText *t)
 {
   long i;
-  for (i = 0; i < t->caplines; i++) free(t->lines[i].s);
+  for (i = 0; i < t->caplines; i++) { free(t->lines[i].s); free(t->lines[i].at); }
   free(t->lines);
   undo_clear(t);
   free(t->undo);
@@ -94,42 +99,68 @@ TPos text_pos_at(const EText *t, long off)
   p.col = off;
   return text_clamp(t, p);
 }
-/* the text between a and b (a <= b), malloc'd */
-static char *range_get(const EText *t, TPos a, TPos b, long *len)
+/* the text between a and b (a <= b), malloc'd; with attrs, its attributes too (0 for line ends) */
+static char *range_get_at(const EText *t, TPos a, TPos b, long *len, unsigned int **attrs)
 {
   long n = text_offset(t, b) - text_offset(t, a), k = 0, i;
   char *s = (char *)malloc((size_t)n + 1);
-  if (!s) return NULL;
+  unsigned int *at = attrs ? (unsigned int *)malloc(((size_t)n + 1) * sizeof *at) : NULL;
+  if (!s || (attrs && !at)) { free(s); free(at); return NULL; }
   for (i = a.line; i <= b.line; i++) {
     long c0 = i == a.line ? a.col : 0, c1 = i == b.line ? b.col : t->lines[i].len;
-    memcpy(s + k, t->lines[i].s + c0, (size_t)(c1 - c0)); k += c1 - c0;
-    if (i < b.line) s[k++] = '\n';
+    memcpy(s + k, t->lines[i].s + c0, (size_t)(c1 - c0));
+    if (at) { if (t->lines[i].at) memcpy(at + k, t->lines[i].at + c0, (size_t)(c1 - c0) * sizeof *at); else memset(at + k, 0, (size_t)(c1 - c0) * sizeof *at); }
+    k += c1 - c0;
+    if (i < b.line) { if (at) at[k] = 0; s[k++] = '\n'; }
   }
   s[k] = 0;
   if (len) *len = k;
+  if (attrs) *attrs = at;
   return s;
 }
+static char *range_get(const EText *t, TPos a, TPos b, long *len) { return range_get_at(t, a, b, len, NULL); }
+/* (Dispatch) the style typed text takes at p: the one chosen there, else the letter before's */
+static unsigned int style_at(const EText *t, TPos p)
+{
+  const TLine *l;
+  unsigned int a;
+  if (t->style_set && !text_cmp(t->style_pos, p)) return t->style;
+  if (p.line < 0 || p.line >= t->nlines) return 0;
+  l = &t->lines[p.line];
+  if (!l->at || !l->len) return 0;
+  a = p.col > 0 ? l->at[p.col - 1] : l->at[0];
+  return a & TA_PICTURE ? 0 : a;
+}
+unsigned int text_caret_style(const EText *t) { return style_at(t, t->caret); }
 char *text_sel_get(const EText *t, long *len)
 {
   TPos a, b;
   text_sel_range(t, &a, &b);
   return range_get(t, a, b, len);
 }
-/* s (len bytes, "\n" splitting lines) put in at p; the position after it, or p.line -1 without memory */
-static TPos raw_insert(EText *t, TPos p, const char *s, long len)
+/* s (len bytes, "\n" splitting lines) put in at p, its attributes from at (NULL: the style typed
+   text takes there); the position after it, or p.line -1 without memory */
+static TPos raw_insert_at(EText *t, TPos p, const char *s, long len, const unsigned int *at);
+static TPos raw_insert(EText *t, TPos p, const char *s, long len) { return raw_insert_at(t, p, s, len, NULL); }
+static TPos raw_insert_at(EText *t, TPos p, const char *s, long len, const unsigned int *at)
 {
   long nl = 0, i, k, tail;
   TPos end;
   TLine *l;
+  unsigned int st;
   for (i = 0; i < len; i++) nl += s[i] == '\n';
   p = text_clamp(t, p);
+  st = style_at(t, p);
+#define AT_OF(i) (at ? at[i] : (s[i] == TA_PICCHAR ? 0 : st))
   if (!lines_room(t, t->nlines + nl)) { end.line = -1; end.col = 0; return end; }
   l = &t->lines[p.line];
   tail = l->len - p.col;
   if (!nl) {
     if (!line_room(l, l->len + len)) { end.line = -1; end.col = 0; return end; }
     memmove(l->s + p.col + len, l->s + p.col, (size_t)tail + 1);
+    memmove(l->at + p.col + len, l->at + p.col, (size_t)tail * sizeof *l->at);
     memcpy(l->s + p.col, s, (size_t)len);
+    for (i = 0; i < len; i++) l->at[p.col + i] = AT_OF(i);
     l->len += len;
     end.line = p.line; end.col = p.col + len;
     return end;
@@ -143,19 +174,22 @@ static TPos raw_insert(EText *t, TPos p, const char *s, long len)
       if (i < len && s[i] != '\n') continue;
       if (k > 0) {
         long n = i - start, extra = k == nl ? tail : 0;
-        if (!line_room(&nw[k - 1], n + extra)) { for (k = 0; k < nl; k++) free(nw[k].s); free(nw); end.line = -1; end.col = 0; return end; }
+        if (!line_room(&nw[k - 1], n + extra)) { for (k = 0; k < nl; k++) { free(nw[k].s); free(nw[k].at); } free(nw); end.line = -1; end.col = 0; return end; }
         memcpy(nw[k - 1].s, s + start, (size_t)n);
-        if (extra) memcpy(nw[k - 1].s + n, l->s + p.col, (size_t)tail);
+        { long q; for (q = 0; q < n; q++) nw[k - 1].at[q] = AT_OF(start + q); }
+        if (extra) { memcpy(nw[k - 1].s + n, l->s + p.col, (size_t)tail); memcpy(nw[k - 1].at + n, l->at + p.col, (size_t)tail * sizeof *l->at); }
         nw[k - 1].len = n + extra; nw[k - 1].s[n + extra] = 0;
+        nw[k - 1].para = l->para;                       /* a new paragraph keeps the list it was in */
       } else seg = i;
       k++; start = i + 1;
     }
-    if (!line_room(l, p.col + seg)) { for (k = 0; k < nl; k++) free(nw[k].s); free(nw); end.line = -1; end.col = 0; return end; }
+    if (!line_room(l, p.col + seg)) { for (k = 0; k < nl; k++) { free(nw[k].s); free(nw[k].at); } free(nw); end.line = -1; end.col = 0; return end; }
     l = &t->lines[p.line];
     memcpy(l->s + p.col, s, (size_t)seg);
+    for (i = 0; i < seg; i++) l->at[p.col + i] = AT_OF(i);
     l->len = p.col + seg; l->s[l->len] = 0;
     /* the lines after moved down; the spare slots at the end hold nothing worth keeping */
-    for (k = t->nlines + nl - 1; k >= t->nlines; k--) free(t->lines[k].s);
+    for (k = t->nlines + nl - 1; k >= t->nlines; k--) { free(t->lines[k].s); free(t->lines[k].at); }
     memmove(&t->lines[p.line + 1 + nl], &t->lines[p.line + 1], (size_t)(t->nlines - p.line - 1) * sizeof(TLine));
     memcpy(&t->lines[p.line + 1], nw, (size_t)nl * sizeof(TLine));
     free(nw);
@@ -163,6 +197,7 @@ static TPos raw_insert(EText *t, TPos p, const char *s, long len)
     end.line = p.line + nl; end.col = t->lines[end.line].len - tail;
     return end;
   }
+#undef AT_OF
 }
 /* the text a..b (a <= b) taken out */
 static void raw_delete(EText *t, TPos a, TPos b)
@@ -171,24 +206,45 @@ static void raw_delete(EText *t, TPos a, TPos b)
   long i, tail = lb->len - b.col;
   if (a.line == b.line) {
     memmove(la->s + a.col, la->s + b.col, (size_t)tail + 1);
+    if (la->at) memmove(la->at + a.col, la->at + b.col, (size_t)tail * sizeof *la->at);
     la->len -= b.col - a.col;
     return;
   }
   if (!line_room(la, a.col + tail)) return;          /* (it only shrinks or stays: never fails in practice) */
   lb = &t->lines[b.line];
   memcpy(la->s + a.col, lb->s + b.col, (size_t)tail + 1);
+  if (lb->at) memcpy(la->at + a.col, lb->at + b.col, (size_t)tail * sizeof *la->at);
+  else memset(la->at + a.col, 0, (size_t)tail * sizeof *la->at);
   la->len = a.col + tail;
-  for (i = a.line + 1; i <= b.line; i++) free(t->lines[i].s);
+  for (i = a.line + 1; i <= b.line; i++) { free(t->lines[i].s); free(t->lines[i].at); }
   memmove(&t->lines[a.line + 1], &t->lines[b.line + 1], (size_t)(t->nlines - b.line - 1) * sizeof(TLine));
   t->nlines -= b.line - a.line;
   memset(&t->lines[t->nlines], 0, (size_t)(b.line - a.line) * sizeof(TLine));
 }
 /* a step recorded (what was redoable is forgotten); 0 without memory */
-static int record(EText *t, int insert, TPos at, const char *s, long len, TPos before, int chain, int typing)
+static int record_at(EText *t, int insert, TPos at, const char *s, long len, TPos before, int chain, int typing, const unsigned int *attrs);
+/* the redoable steps forgotten and room for one more: the new step, or NULL */
+static TUndo *new_step(EText *t)
+{
+  int i;
+  TUndo *u;
+  for (i = t->ndone; i < t->nundo; i++) { free(t->undo[i].text); free(t->undo[i].attrs); free(t->undo[i].attrs2); }
+  t->nundo = t->ndone;
+  if (t->nundo >= t->capundo) {
+    int cap = t->capundo ? t->capundo * 2 : 64;
+    TUndo *n = (TUndo *)realloc(t->undo, (size_t)cap * sizeof *n);
+    if (!n) return NULL;
+    t->undo = n; t->capundo = cap;
+  }
+  u = &t->undo[t->nundo];
+  memset(u, 0, sizeof *u);
+  return u;
+}
+static int record_at(EText *t, int insert, TPos at, const char *s, long len, TPos before, int chain, int typing, const unsigned int *attrs)
 {
   TUndo *u;
   int i;
-  for (i = t->ndone; i < t->nundo; i++) free(t->undo[i].text);
+  for (i = t->ndone; i < t->nundo; i++) { free(t->undo[i].text); free(t->undo[i].attrs); free(t->undo[i].attrs2); }
   t->nundo = t->ndone;
   if (t->nundo >= t->capundo) {
     int cap = t->capundo ? t->capundo * 2 : 64;
@@ -197,8 +253,12 @@ static int record(EText *t, int insert, TPos at, const char *s, long len, TPos b
     t->undo = n; t->capundo = cap;
   }
   u = &t->undo[t->nundo];
+  memset(u, 0, sizeof *u);
   if (!(u->text = (char *)malloc((size_t)len + 1))) return 0;
   memcpy(u->text, s, (size_t)len); u->text[len] = 0;
+  /* the text's attributes, to put it back as it was */
+  if (attrs && !(u->attrs = (unsigned int *)malloc(((size_t)len + 1) * sizeof *u->attrs))) { free(u->text); u->text = NULL; return 0; }
+  if (attrs) memcpy(u->attrs, attrs, (size_t)len * sizeof *u->attrs);
   u->len = len; u->insert = insert; u->at = at; u->caret_before = before; u->chain = chain; u->typing = typing;
   t->ndone = ++t->nundo;
   t->modified = 1;
@@ -207,11 +267,12 @@ static int record(EText *t, int insert, TPos at, const char *s, long len, TPos b
 static int del_range(EText *t, TPos a, TPos b, int chain)
 {
   long n;
-  char *s = range_get(t, a, b, &n);
+  unsigned int *at = NULL;
+  char *s = range_get_at(t, a, b, &n, &at);
   TPos before = t->caret;
   if (!s) return 0;
-  if (!record(t, 0, a, s, n, before, chain, 0)) { free(s); return 0; }
-  free(s);
+  if (!record_at(t, 0, a, s, n, before, chain, 0, at)) { free(s); free(at); return 0; }
+  free(s); free(at);
   raw_delete(t, a, b);
   t->caret = t->anchor = a;
   t->typing = 0;
@@ -238,9 +299,14 @@ int text_insert(EText *t, const char *s, long len)
     uend.col += u->len;
     if (u->insert && u->typing && !strchr(u->text, '\n') && !text_cmp(uend, before)) {
       char *n = (char *)realloc(u->text, (size_t)u->len + 2);
-      if (n) {
+      unsigned int *na = NULL;
+      if (n) u->text = n;
+      if (n && u->attrs && (na = (unsigned int *)realloc(u->attrs, ((size_t)u->len + 2) * sizeof *na)) != NULL) u->attrs = na;
+      if (n && (na || !u->attrs)) {
+        unsigned int st = style_at(t, before);
         end = raw_insert(t, before, s, 1);
         if (end.line < 0) return 0;
+        if (u->attrs) u->attrs[u->len] = st;
         u->text = n; u->text[u->len++] = s[0]; u->text[u->len] = 0;
         t->caret = t->anchor = end;
         t->modified = 1;
@@ -250,7 +316,16 @@ int text_insert(EText *t, const char *s, long len)
   }
   end = raw_insert(t, before, s, len);
   if (end.line < 0) return 0;
-  if (!record(t, 1, before, s, len, before, chain, typing)) { raw_delete(t, before, end); return 0; }
+  {
+    /* what went in, with the attributes it took (for redo) */
+    unsigned int *at = NULL;
+    long n;
+    char *got = range_get_at(t, before, end, &n, &at);
+    int ok = got && record_at(t, 1, before, s, len, before, chain, typing, at);
+    free(got); free(at);
+    if (!ok) { raw_delete(t, before, end); return 0; }
+  }
+  if (t->style_set && !text_cmp(t->style_pos, before)) t->style_pos = end;   /* the chosen style goes on */
   t->caret = t->anchor = end;
   t->typing = typing;
   return 1;
@@ -273,6 +348,104 @@ int text_delete(EText *t)
   else return 0;
   return del_range(t, t->caret, b, 0);
 }
+/* (Dispatch) a step that changed attributes (kind 1) or paragraphs (kind 2) undone (redo 0) or done again */
+static void undo_attrs(EText *t, const TUndo *u, int redo)
+{
+  const unsigned int *v = redo ? u->attrs2 : u->attrs;
+  long i, k = 0;
+  if (!v) return;
+  if (u->kind == 2) { for (i = 0; i < u->len && u->at.line + i < t->nlines; i++) t->lines[u->at.line + i].para = (int)v[i]; return; }
+  {
+    TPos p = u->at;
+    for (i = 0; i < u->len && p.line < t->nlines; i++) {
+      TLine *l = &t->lines[p.line];
+      if (p.col < l->len) { if (l->at) l->at[p.col] = v[k]; p.col++; }
+      else { p.line++; p.col = 0; }
+      k++;
+    }
+  }
+}
+unsigned int text_sel_style(const EText *t, unsigned int *mixed)
+{
+  TPos a, b, p;
+  unsigned int first = 0, mx = 0;
+  int have = 0;
+  text_sel_range(t, &a, &b);
+  if (!text_has_sel(t)) { if (mixed) *mixed = 0; return text_caret_style(t); }
+  for (p = a; text_cmp(p, b) < 0;) {
+    const TLine *l = &t->lines[p.line];
+    if (p.col < l->len) {
+      unsigned int v = l->at ? l->at[p.col] : 0;
+      if (!(v & TA_PICTURE)) { if (!have) { first = v; have = 1; } else mx |= v ^ first; }
+      p.col++;
+    } else { p.line++; p.col = 0; }
+  }
+  if (mixed) *mixed = mx;
+  return first;
+}
+int text_apply_style(EText *t, unsigned int mask, unsigned int value)
+{
+  TPos a, b, p;
+  long n, k = 0;
+  TUndo *u;
+  if (!text_has_sel(t)) {
+    t->style = (text_caret_style(t) & ~mask) | (value & mask);
+    t->style_pos = t->caret; t->style_set = 1;
+    return 1;
+  }
+  text_sel_range(t, &a, &b);
+  n = text_offset(t, b) - text_offset(t, a);
+  if (!(u = new_step(t))) return 0;
+  u->attrs = (unsigned int *)malloc(((size_t)n + 1) * sizeof *u->attrs);
+  u->attrs2 = (unsigned int *)malloc(((size_t)n + 1) * sizeof *u->attrs2);
+  if (!u->attrs || !u->attrs2) { free(u->attrs); free(u->attrs2); u->attrs = u->attrs2 = NULL; return 0; }
+  for (p = a; text_cmp(p, b) < 0;) {
+    TLine *l = &t->lines[p.line];
+    if (p.col < l->len) {
+      unsigned int v = l->at[p.col];
+      u->attrs[k] = v;
+      if (!(v & TA_PICTURE)) v = (v & ~mask) | (value & mask);
+      u->attrs2[k] = l->at[p.col] = v;
+      p.col++;
+    } else { u->attrs[k] = u->attrs2[k] = 0; p.line++; p.col = 0; }
+    k++;
+  }
+  u->kind = 1; u->at = a; u->len = n; u->caret_before = t->caret;
+  t->ndone = ++t->nundo;
+  t->modified = 1; t->typing = 0;
+  return 1;
+}
+int text_set_para(EText *t, int para)
+{
+  TPos a, b;
+  long i, n;
+  TUndo *u;
+  text_sel_range(t, &a, &b);
+  if (text_has_sel(t) && b.col == 0 && b.line > a.line) b.line--;         /* a selection ending at a line's start */
+  n = b.line - a.line + 1;
+  if (!(u = new_step(t))) return 0;
+  u->attrs = (unsigned int *)malloc((size_t)n * sizeof *u->attrs);
+  u->attrs2 = (unsigned int *)malloc((size_t)n * sizeof *u->attrs2);
+  if (!u->attrs || !u->attrs2) { free(u->attrs); free(u->attrs2); u->attrs = u->attrs2 = NULL; return 0; }
+  for (i = 0; i < n; i++) { u->attrs[i] = (unsigned int)t->lines[a.line + i].para; u->attrs2[i] = (unsigned int)para; t->lines[a.line + i].para = para; }
+  u->kind = 2; u->at.line = a.line; u->at.col = 0; u->len = n; u->caret_before = t->caret;
+  t->ndone = ++t->nundo;
+  t->modified = 1; t->typing = 0;
+  return 1;
+}
+int text_append_attr(EText *t, const char *s, long len, unsigned int a)
+{
+  TPos end;
+  unsigned int *at;
+  long i;
+  if (len <= 0) return 1;
+  if (!(at = (unsigned int *)malloc((size_t)len * sizeof *at))) return 0;
+  for (i = 0; i < len; i++) at[i] = s[i] == '\n' ? 0 : a;
+  end.line = t->nlines - 1; end.col = t->lines[end.line].len;
+  end = raw_insert_at(t, end, s, len, at);
+  free(at);
+  return end.line >= 0;
+}
 int text_can_undo(const EText *t) { return t->ndone > 0; }
 int text_can_redo(const EText *t) { return t->ndone < t->nundo; }
 void text_break_join(EText *t) { t->typing = 0; }
@@ -288,8 +461,9 @@ int text_undo(EText *t)
   if (!t->ndone) return 0;
   do {
     TUndo *u = &t->undo[--t->ndone];
-    if (u->insert) raw_delete(t, u->at, end_of(u->at, u->text, u->len));
-    else raw_insert(t, u->at, u->text, u->len);
+    if (u->kind) undo_attrs(t, u, 0);
+    else if (u->insert) raw_delete(t, u->at, end_of(u->at, u->text, u->len));
+    else raw_insert_at(t, u->at, u->text, u->len, u->attrs);
     t->caret = t->anchor = u->caret_before;
     chained = u->chain;
   } while (chained && t->ndone > 0);
@@ -302,7 +476,8 @@ int text_redo(EText *t)
   if (t->ndone >= t->nundo) return 0;
   do {
     TUndo *u = &t->undo[t->ndone++];
-    if (u->insert) t->caret = raw_insert(t, u->at, u->text, u->len);
+    if (u->kind) { undo_attrs(t, u, 1); t->caret = u->caret_before; }
+    else if (u->insert) t->caret = raw_insert_at(t, u->at, u->text, u->len, u->attrs);
     else { raw_delete(t, u->at, end_of(u->at, u->text, u->len)); t->caret = u->at; }
     t->anchor = t->caret;
   } while (t->ndone < t->nundo && t->undo[t->ndone].chain);

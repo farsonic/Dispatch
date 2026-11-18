@@ -30,6 +30,8 @@
 #include "../core/header.h"
 #include "../core/summary.h"
 #include "../core/autoconf.h"
+#include "../core/junk.h"
+#include "../core/autoreply.h"
 #include "cs_jobs.h"
 
 extern DnTime dp_now(void);
@@ -692,28 +694,107 @@ void dlg_signatures(void)
 }
 
 /* ---------------------------------------------------------------- junk options */
+/* the entries of one list, comma-separated, put on it again (each tidied by dn_junk_add): how many refused */
+static int junk_fill(int list, const char *l1)
+{
+  char *u = to_utf8(l1), *p, *e;
+  int bad = 0;
+  dn_kv_set(&ui.store->kv, list == DN_JUNK_SAFE ? "junk.safe" : "junk.blocked", NULL);
+  for (p = u; p && *p; p = e ? e + 1 : NULL) {
+    if ((e = strpbrk(p, ",;\n"))) *e = 0;
+    while (*p == ' ') p++;
+    if (*p && dn_junk_add(ui.store, list, p)) bad++;
+    if (!e) break;
+  }
+  dn_free(u);
+  return bad;
+}
 void dlg_junk_options(void)
 {
-  Object *w, *blocked, *safe;
+  Object *w, *blocked, *safe, *sortnow;
   char b1[1000], b2[1000];
   size_t i;
   to_l1(dn_kv_get(&ui.store->kv, "junk.blocked"), b1, sizeof b1);
   to_l1(dn_kv_get(&ui.store->kv, "junk.safe"), b2, sizeof b2);
   for (i = 0; b1[i]; i++) if (b1[i] == '\n') b1[i] = ',';
   for (i = 0; b2[i]; i++) if (b2[i] == '\n') b2[i] = ',';
-  w = cs_dialog_window("Junk E-mail Options", ColGroup(2),
-    Child, CsLabel(tr("Blocked Senders:"), 0), Child, blocked = cs_string(b1, 990),
-    Child, CsLabel(tr("Safe Senders:"), 0), Child, safe = cs_string(b2, 990),
+  w = cs_dialog_window("Junk E-mail Options", VGroup,
+    Child, note("Addresses (ada@example.org) or domains (@example.org), separated by commas. Mail from blocked senders goes to Junk Email as it arrives; safe senders' mail never does."),
+    Child, ColGroup(2),
+      Child, CsLabel(tr("Blocked Senders:"), 0), Child, blocked = cs_string(b1, 990),
+      Child, CsLabel(tr("Safe Senders:"), 0), Child, safe = cs_string(b2, 990),
+    End,
+    Child, cs_check("Move mail from blocked senders in the Inbox to Junk Email now", 0, &sortnow),
   End, NULL);
   if (!w) return;
   if (cs_run_modal(w, ends_ok, NULL) == CS_ID_OK) {
-    char *u;
+    int bad, now = (int)cs_get(sortnow, MUIA_Selected);
     cs_strlcpy(b1, str_of(blocked), sizeof b1); cs_strlcpy(b2, str_of(safe), sizeof b2);
-    for (i = 0; b1[i]; i++) if (b1[i] == ',') b1[i] = '\n';
-    for (i = 0; b2[i]; i++) if (b2[i] == ',') b2[i] = '\n';
-    u = to_utf8(b1); dn_kv_set(&ui.store->kv, "junk.blocked", u && u[0] ? u : NULL); dn_free(u);
-    u = to_utf8(b2); dn_kv_set(&ui.store->kv, "junk.safe", u && u[0] ? u : NULL); dn_free(u);
-    dn_store_touch(ui.store); dn_store_save(ui.store);
+    bad = junk_fill(DN_JUNK_SAFE, b2);
+    bad += junk_fill(DN_JUNK_BLOCKED, b1);
+    dn_store_touch(ui.store);
+    if (now) {
+      /* every account's Inbox sorted again */
+      int k, moved = 0, m;
+      for (k = 0; k < ui.store->nacc; k++) {
+        DnFolder *in = dn_folder_of_kind(ui.store, ui.store->acc[k]->id, FK_INBOX);
+        if (in && !dn_junk_sort(ui.store, in, 0, &m)) moved += m;
+      }
+      dp_status("%d messages moved to Junk Email.", moved);
+      dp_refresh_list(1); dp_refresh_folders();
+    }
+    dn_store_save(ui.store);
+    if (bad) cs_ask("_OK", "%s", tr("Some entries were left out: type an address, such as someone@example.org, or a domain, such as @example.org (your own addresses can't be blocked)."));
+  }
+  MUI_DisposeObject(w);
+}
+
+/* ---------------------------------------------------------------- automatic replies */
+void dlg_auto_replies(void)
+{
+  Object *w, *on, *timed, *from, *until, *text;
+  char tb[1600], fb[40], ub[40];
+  DnTime a = 0, b = 0, now = dp_now();
+  const char *v;
+  DnTm tm;
+  to_l1(dn_kv_get(&ui.store->kv, "autoreply.text"), tb, sizeof tb);
+  if ((v = dn_kv_get(&ui.store->kv, "autoreply.start"))) dn_date_iso_parse(v, &a);
+  if ((v = dn_kv_get(&ui.store->kv, "autoreply.end"))) dn_date_iso_parse(v, &b);
+  dn_time_split(a ? a : now, dp_tzoff(), &tm); snprintf(fb, sizeof fb, "%04d-%02d-%02d %02d:%02d", tm.year, tm.month, tm.day, tm.hour, tm.min);
+  dn_time_split(b ? b : now + 7 * 86400, dp_tzoff(), &tm); snprintf(ub, sizeof ub, "%04d-%02d-%02d %02d:%02d", tm.year, tm.month, tm.day, tm.hour, tm.min);
+  { size_t i; for (i = 0; tb[i]; i++) if (tb[i] == '\n') tb[i] = '|'; }
+  w = cs_dialog_window("Automatic Replies", VGroup,
+    Child, note("Dispatch answers each sender once while these are on, from this computer: only while Dispatch runs and fetches mail. Lists, robots and automatic mail are not answered."),
+    Child, cs_check("Send automatic replies", dn_kv_int(&ui.store->kv, "autoreply.on", 0) == 1, &on),
+    Child, cs_check("Only send during this time range", a || b, &timed),
+    Child, ColGroup(2),
+      Child, CsLabel(tr("Start time:"), 0), Child, from = cs_string(fb, 30),
+      Child, CsLabel(tr("End time:"), 0), Child, until = cs_string(ub, 30),
+      Child, CsLabel(tr("Reply:"), 0), Child, text = cs_string(tb, 1500),
+    End,
+    Child, note("Lines of the reply are separated by |. Times are YYYY-MM-DD HH:MM, in this computer's time."),
+  End, NULL);
+  if (!w) return;
+  if (cs_run_modal(w, ends_ok, NULL) == CS_ID_OK) {
+    int ison = (int)cs_get(on, MUIA_Selected), istimed = (int)cs_get(timed, MUIA_Selected);
+    char *u;
+    size_t i;
+    DnTime s0 = 0, s1 = 0;
+    cs_strlcpy(tb, str_of(text), sizeof tb);
+    for (i = 0; tb[i]; i++) if (tb[i] == '|') tb[i] = '\n';
+    if (istimed) {
+      int y, mo, d, h = 0, mi = 0;
+      if (sscanf(str_of(from), "%d-%d-%d %d:%d", &y, &mo, &d, &h, &mi) >= 3) s0 = dn_time_make(y, mo, d, h, mi, 0, dp_tzoff());
+      h = mi = 0;
+      if (sscanf(str_of(until), "%d-%d-%d %d:%d", &y, &mo, &d, &h, &mi) >= 3) s1 = dn_time_make(y, mo, d, h, mi, 0, dp_tzoff());
+      if (!s0 || !s1 || s1 <= s0) { cs_ask("_OK", "%s", tr("The end time must come after the start time.")); MUI_DisposeObject(w); return; }
+    }
+    if (ison && !tb[0]) { cs_ask("_OK", "%s", tr("Type the reply to send.")); MUI_DisposeObject(w); return; }
+    u = to_utf8(tb);
+    dn_autoreply_set(ui.store, ison, u ? u : "", s0, s1);
+    dn_free(u);
+    dn_store_save(ui.store);
+    dp_status(ison ? "Automatic replies are on (while Dispatch runs)." : "Automatic replies are off.");
   }
   MUI_DisposeObject(w);
 }
