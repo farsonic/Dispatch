@@ -48,6 +48,7 @@
 #include "../core/summary.h"
 #include "../core/thread.h"
 #include "../core/header.h"
+#include "../core/calendar.h"
 
 const char verstag[] = "$VER: Dispatch 0.1 (18.11.2026) mail, calendar, contacts and tasks (MUI)";
 
@@ -244,8 +245,11 @@ void dp_refresh_folders(void)
   for (i = 0; i < ui.store->nfold; i++) if (ui.store->fold[i]->kind == FK_INBOX) unread += ui.store->fold[i]->unread;
   if (rail) set(rail, MUIA_Rail_Unread, unread);
 }
+static PimInvite invite;
+static int have_invite;
 void dp_clear_message(void)
 {
+  have_invite = 0;
   if (readp) set(readp, MUIA_Read_Msg, 0);
   if (ui.doc) { dn_doc_free(ui.doc); ui.doc = NULL; }
   if (ui.mime_ok) { dn_mime_free(&ui.mime); ui.mime_ok = 0; }
@@ -343,12 +347,18 @@ void dp_show_message(void)
     dn_free(to); dn_free(cc);
   } else addr_line(m->rcpt, rm->to, sizeof rm->to);
   ml_format_full_date(m->date ? m->date : m->received, tzoff_, rm->date);
+  have_invite = pim_invite(ui.store, ui.raw.p, ui.raw.n, &invite) == DN_OK;
   rm->importance = DN_MSG_IMP(m);
   rm->flagged = (m->flags & MF_FLAGGED) && !(m->flags & MF_COMPLETE);
   {
     static char info[120];
     info[0] = 0;
-    if (rm->flagged && m->due) { char dd[48]; ml_format_full_date(m->due, tzoff_, dd); snprintf(info, sizeof info, tr("Follow up. Due by %s."), dd); }
+    if (have_invite) {
+      char t[120], w[48];
+      dp_l1(invite.title, t, sizeof t);
+      ml_format_full_date(invite.start, tzoff_, w);
+      snprintf(info, sizeof info, tr(invite.method == 2 ? "Meeting request: %s, %s. Accept, Tentative or Decline (Home > Actions, right-click)." : "Meeting: %s, %s."), t, w);
+    } else if (rm->flagged && m->due) { char dd[48]; ml_format_full_date(m->due, tzoff_, dd); snprintf(info, sizeof info, tr("Follow up. Due by %s."), dd); }
     else if (rm->flagged) cs_strlcpy(info, tr("Follow up."), sizeof info);
     else if (m->flags & MF_ANSWERED) cs_strlcpy(info, tr("You replied to this message."), sizeof info);
     else if (m->flags & MF_FORWARDED) cs_strlcpy(info, tr("You forwarded this message."), sizeof info);
@@ -418,14 +428,15 @@ static int state(unsigned long id)
   case ID_CLEARCATS: case ID_FOLLOWLIST: case ID_FLAG_TODAY: case ID_FLAG_TOMORROW: case ID_FLAG_THISWEEK: case ID_FLAG_NEXTWEEK: case ID_FLAG_NODATE:
   case ID_FLAG_CUSTOM: case ID_FLAG: case ID_COMPLETE: case ID_CLEARFLAG: case ID_REMINDER: case ID_SNOOZELIST: case ID_SNOOZE_LATER:
   case ID_SNOOZE_TOMORROW: case ID_SNOOZE_WEEKEND: case ID_SNOOZE_NEXTWEEK: case ID_FINDRELATED: case ID_FROMSENDER: case ID_ADDSENDER:
-  case ID_VIEWSOURCE: case ID_RESEND: case ID_OPENMSG: case ID_SAVE_MSG:
+  case ID_VIEWSOURCE: case ID_RESEND: case ID_OPENMSG: case ID_SAVE_MSG: case ID_ADDTASK:
     if (!have) en = 0;
     if (id == ID_NOTJUNK && have && f && f->kind != FK_JUNK) en = 0;
     if (id == ID_JUNK && have && f && f->kind == FK_JUNK) en = 0;
     break;
   case ID_PIN: if (!have) en = 0; else ck = sel_flags_all(MF_PINNED); break;
   case ID_SAVE_ATTACH: if (!ui.natt || !ui.rid) en = 0; break;
-  case ID_ADDTASK: case ID_REPLYMEETING: case ID_SERVERSEARCH: case ID_AUTOREPLY: case ID_STORE_SAVEAS: case ID_OPEN_SHARED_CAL:
+  case ID_MEET_ACCEPT: case ID_MEET_TENTATIVE: case ID_MEET_DECLINE: if (!have_invite || invite.method != 2) en = 0; break;
+  case ID_REPLYMEETING: case ID_SERVERSEARCH: case ID_AUTOREPLY: case ID_STORE_SAVEAS: case ID_OPEN_SHARED_CAL:
     en = 0; break;                                     /* (need the calendar, tasks or protocols) */
   case ID_SENDRECV: if (prefs.offline || ui_sync_running() || !ui_proto_available()) en = 0; break;
   case ID_CANCELALL: if (!ui_sync_running()) en = 0; break;
@@ -670,6 +681,7 @@ void dp_command(ULONG id, LONG value)
         dp_clear_message();
         ml_clear_sources(&ui.lv); ml_build(&ui.lv);
         un_free(&ui.undo); un_init(&ui.undo);
+        pim_close();
         dn_store_close(ui.store);
         ui.store = s;
         if (!s->nacc) dn_account_add(s, DN_ACC_LOCAL, "On This Computer", "");
@@ -696,43 +708,102 @@ void dp_command(ULONG id, LONG value)
   case ID_KEYTIPS: DoMethod(ribbons[ui.module], MUIM_CsRibbon_KeyTips); break;
   /* new */
   case ID_NEWMAIL: case ID_NEWMAIL_WINDOW: compose_open(CM_NEW, NULL, 0, NULL); break;
-  case ID_NEWAPPT: case ID_NEWMEETING: case ID_CAL_NEWALLDAY: case ID_CAL_NEWRECUR: case ID_CAL_ADD: case ID_CAL_REMOVE: case ID_CAL_OPEN:
-  case ID_CAL_SUBSCRIBE: case ID_CAL_EMAIL: case ID_CAL_SEARCH: case ID_APPT_OPEN: case ID_APPT_DELETE: case ID_CAL_SHOW: case ID_CAL_OVERLAY:
+  case ID_NEWAPPT: case ID_NEWMEETING: case ID_CAL_NEWALLDAY: case ID_CAL_NEWRECUR: {
+    /* a subject and a day: an hour from then (the whole day for an all-day event), in the default calendar */
+    char t[120] = "";
+    DnTime when = dp_now() + 3600 - (dp_now() + 3600) % 3600;
+    PimEvent e;
+    u32 eid;
     show_module(1);
-    dp_status("The calendar comes with iCalendar support in the next version.");
+    if (!cs_ask_string(id == ID_CAL_NEWALLDAY ? "New All Day Event" : "New Appointment", "Subject:", t, sizeof t) || !t[0]) break;
+    if (!dlg_date(id == ID_CAL_NEWALLDAY ? "New All Day Event" : "New Appointment", &when)) break;
+    memset(&e, 0, sizeof e);
+    { DnBuf u; dn_buf_init(&u); dn_latin1_to_utf8(t, strlen(t), &u); cs_strlcpy(t, dn_buf_str(&u), sizeof t); dn_buf_free(&u); }
+    e.title = t; e.start = when; e.end = when + 3600; e.allday = id == ID_CAL_NEWALLDAY;
+    if (pim_event_add(ui.store, &e, &eid)) dp_status("The appointment could not be added.");
+    else { set(pimv[1], MUIA_Pim_Day, (ULONG)dn_local_day(when, tzoff_)); DoMethod(pimv[1], MUIM_Pim_Refresh); dp_status("The appointment is in the calendar."); }
     break;
-  case ID_NEWCONTACT: case ID_PPL_DELETE: case ID_PPL_MEETING: case ID_PPL_EDIT: case ID_PPL_FAVORITE: case ID_PPL_FORWARD: case ID_PPL_MERGE:
+  }
+  case ID_CAL_ADD: case ID_CAL_REMOVE: case ID_CAL_OPEN: case ID_CAL_SUBSCRIBE: case ID_CAL_EMAIL: case ID_CAL_SEARCH: case ID_APPT_OPEN:
+  case ID_APPT_DELETE: case ID_CAL_SHOW: case ID_CAL_OVERLAY:
+    show_module(1);
+    dp_status("Not in this version yet: the calendar shows and adds appointments.");
+    break;
+  case ID_NEWCONTACT: {
+    char nm[100] = "", ad[120] = "";
+    u32 cid;
+    show_module(2);
+    if (!cs_ask_string("New Contact", "Name:", nm, sizeof nm) || !nm[0] || !cs_ask_string("New Contact", "Email address:", ad, sizeof ad)) break;
+    {
+      DnBuf a, b;
+      dn_buf_init(&a); dn_buf_init(&b);
+      dn_latin1_to_utf8(nm, strlen(nm), &a); dn_latin1_to_utf8(ad, strlen(ad), &b);
+      if (pim_contact_add(ui.store, dn_buf_str(&a), dn_buf_str(&b), &cid)) dp_status("The contact could not be added.");
+      else { DoMethod(pimv[2], MUIM_Pim_Refresh); dp_status("The contact is added."); }
+      dn_buf_free(&a); dn_buf_free(&b);
+    }
+    break;
+  }
+  case ID_PPL_DELETE: case ID_PPL_MEETING: case ID_PPL_EDIT: case ID_PPL_FAVORITE: case ID_PPL_FORWARD: case ID_PPL_MERGE:
   case ID_PPL_CATEGORIZE: case ID_PPL_SEARCH: case ID_SEARCHPEOPLE: case ID_ADDRBOOK:
     show_module(2);
-    dp_status("Contacts come with vCard support in the next version.");
+    dp_status("Not in this version yet: the contacts are listed and added.");
     break;
   case ID_PPL_EMAIL: compose_open(CM_NEW, NULL, 0, NULL); break;
-  case ID_NEWTASK: case ID_TASK_DELETE: case ID_TASK_COMPLETE: case ID_TASK_REMOVE: case ID_TASK_EDIT: case ID_TASK_REPORT: case ID_TASK_TODAY:
+  case ID_NEWTASK: {
+    char t[120] = "";
+    u32 tid;
+    show_module(3);
+    if (!cs_ask_string("New Task", "Subject:", t, sizeof t) || !t[0]) break;
+    { DnBuf u; dn_buf_init(&u); dn_latin1_to_utf8(t, strlen(t), &u); if (pim_task_add(ui.store, dn_buf_str(&u), 0, &tid)) dp_status("The task could not be added."); dn_buf_free(&u); }
+    DoMethod(pimv[3], MUIM_Pim_Refresh);
+    break;
+  }
+  case ID_ADDTASK: {
+    DnMsg *m[1]; u32 fo[1];
+    if (dp_selection(m, fo, 1) < 1) break;
+    if (pim_task_from_message(ui.store, dn_folder_get(ui.store, fo[0]), m[0]->id)) dp_status("The task could not be made.");
+    else { dp_status("The message is flagged and in Tasks."); DoMethod(mlist, MUIM_MList_Redraw); }
+    break;
+  }
+  case ID_TASK_DELETE: case ID_TASK_COMPLETE: case ID_TASK_REMOVE: case ID_TASK_EDIT: case ID_TASK_REPORT: case ID_TASK_TODAY:
   case ID_TASK_TOMORROW: case ID_TASK_THISWEEK: case ID_TASK_NEXTWEEK: case ID_TASK_NODATE: case ID_TASK_CUSTOM: case ID_TASK_CATEGORIZE:
   case ID_TASK_HIGH: case ID_TASK_LOW:
     show_module(3);
-    dp_status("Tasks come in the next version; flagged messages are followed up in Mail meanwhile.");
+    dp_status("Not in this version yet: the tasks are listed and added.");
     break;
+  case ID_MEET_ACCEPT: case ID_MEET_TENTATIVE: case ID_MEET_DECLINE: {
+    char err[160];
+    DnFolder *g = ui.rfolder ? dn_folder_get(ui.store, ui.rfolder) : NULL;
+    if (!have_invite || !g) break;
+    if (pim_invite_respond(ui.store, g->account, ui.raw.p, ui.raw.n, (int)(id - ID_MEET_ACCEPT), err, sizeof err)) dp_status("%s", tr(err));
+    else {
+      dp_status(id == ID_MEET_DECLINE ? "Declined: the organizer is told (the answer waits in the Outbox)." : "In your calendar; the answer to the organizer waits in the Outbox.");
+      if (!prefs.offline) ui_sync_start(ui.store, g->account, 1);
+      dp_refresh_folders();
+    }
+    break;
+  }
+  case ID_REMINDERS: {
+    PimReminder r[8];
+    int n = pim_reminders(ui.store, 0, dp_now() + 3600, r, 8), i;
+    char b[700], l[120], w[48];
+    if (!n) { dp_status("No reminders are due."); break; }
+    b[0] = 0;
+    for (i = 0; i < n; i++) { dp_l1(r[i].title, l, sizeof l); ml_format_full_date(r[i].start, tzoff_, w); snprintf(b + strlen(b), sizeof b - strlen(b), "%s  %s\n", w, l); }
+    if (cs_ask("_Dismiss All|_Close", "%s", b) == 1) pim_reminders_dismiss(ui.store, dp_now() + 3600);
+    break;
+  }
   case ID_TASK_F_ACTIVE: case ID_TASK_F_ALL: case ID_TASK_F_COMPLETED: case ID_TASK_F_TODAY: case ID_TASK_F_OVERDUE:
     show_module(3); set(pimv[3], MUIA_Pim_View, (ULONG)(id - ID_TASK_F_ACTIVE)); break;
   /* the calendar's views and days */
   case ID_CAL_DAY: case ID_CAL_WORKWEEK: case ID_CAL_WEEK: case ID_CAL_MONTH: show_module(1); set(pimv[1], MUIA_Pim_View, (ULONG)(id - ID_CAL_DAY)); break;
   case ID_CAL_TODAY: show_module(1); set(pimv[1], MUIA_Pim_Day, (ULONG)dn_local_day(dp_now(), tzoff_)); break;
   case ID_CAL_NEXT7: show_module(1); SetAttrs(pimv[1], MUIA_Pim_View, 2, MUIA_Pim_Day, (ULONG)dn_local_day(dp_now(), tzoff_), TAG_DONE); break;
-  case ID_CAL_BACK: case ID_CAL_FWD: {
-    long day, step;
-    int v, y, m, d;
+  case ID_CAL_BACK: case ID_CAL_FWD:
     show_module(1);
-    day = (long)cs_get(pimv[1], MUIA_Pim_Day); v = (int)cs_get(pimv[1], MUIA_Pim_View);
-    if (v == 3) {
-      dn_civil_from_days(day, &y, &m, &d);
-      m += id == ID_CAL_FWD ? 1 : -1;
-      if (m > 12) { m = 1; y++; } if (m < 1) { m = 12; y--; }
-      day = dn_days_from_civil(y, m, 1);
-    } else { step = v == 0 ? 1 : 7; day += id == ID_CAL_FWD ? step : -step; }
-    set(pimv[1], MUIA_Pim_Day, (ULONG)day);
+    set(pimv[1], MUIA_Pim_Day, (ULONG)dn_view_step((int)cs_get(pimv[1], MUIA_Pim_View), (long)cs_get(pimv[1], MUIA_Pim_Day), id == ID_CAL_FWD ? 1 : -1));
     break;
-  }
   case ID_CAL_GOTO: {
     DnTime t = dp_now();
     show_module(1);
@@ -852,7 +923,6 @@ void dp_command(ULONG id, LONG value)
   case ID_MINIMISE: toggle(&prefs.minimised); apply_layout(); break;
   case ID_STATUSBAR: toggle(&prefs.statusbar); apply_layout(); break;
   case ID_DARK: toggle(&prefs.dark); cs_theme_set_dark(prefs.dark); cs_redraw_window(); break;
-  case ID_REMINDERS: dp_status("No reminders are due."); break;
   case ID_FILTER_ALL: case ID_FILTER_UNREAD: case ID_FILTER_FLAGGED: case ID_FILTER_ATTACH: case ID_FILTER_IMPORTANT: case ID_FILTER_TOME:
   case ID_FILTER_CATEGORIZED:
     ui.lv.filter = (int)(id - ID_FILTER_ALL) == ui.lv.filter && id != ID_FILTER_ALL ? ML_FILT_ALL : (int)(id - ID_FILTER_ALL);
@@ -934,6 +1004,13 @@ void dp_command(ULONG id, LONG value)
 }
 
 /* ---------------------------------------------------------------- the window */
+/* a bar to drag between panes; where the MUI has no Balance class (some Zune builds), a thin gap */
+static Object *balance(void)
+{
+  Object *b = BalanceObject, End;
+  if (!b) { CS_LOG("window: no Balance class: the panes keep their sizes"); b = RectangleObject, MUIA_Weight, 0, End; }
+  return b;
+}
 static Object *make_window(void)
 {
   int i;
@@ -948,9 +1025,10 @@ static Object *make_window(void)
   readp = (Object *)NewObject(read_class()->mcc_Class, NULL, MUIA_Read_Scroll, (ULONG)rscroll, TAG_DONE);
   for (i = 1; i < 4; i++) pimv[i] = (Object *)NewObject(pim_class()->mcc_Class, NULL, MUIA_Pim_Mode, i, MUIA_Pim_Store, (ULONG)ui.store, TAG_DONE);
   status = (Object *)NewObject(cs_status_class()->mcc_Class, NULL, MUIA_CsStatus_Fields, (ULONG)"L0 R150 R100", TAG_DONE);
+  CS_LOG("window: rail %p fpane %p list %p read %p status %p ribbon %p pim %p %p %p scroll %p", rail, fpane, mlist, readp, status, ribbons[0], pimv[1], pimv[2], pimv[3], lscroll);
   if (!rail || !fpane || !mlist || !readp || !status || !ribbons[0] || !pimv[1] || !pimv[2] || !pimv[3]) return NULL;
   fgroup = HGroup, MUIA_Group_Spacing, 0, MUIA_HorizWeight, 22, Child, fpane, Child, fscroll, End;
-  bal1 = BalanceObject, End;
+  bal1 = balance();
   listgrp = HGroup, MUIA_Group_Spacing, 0, MUIA_VertWeight, 45, Child, mlist, Child, lscroll, End;
   centre = VGroup, MUIA_Group_Spacing, 0, MUIA_HorizWeight, 40,
     Child, HGroup, MUIA_Group_Spacing, 2, InnerSpacing(2, 2),
@@ -959,9 +1037,10 @@ static Object *make_window(void)
     End,
     Child, listgrp,
   End;
-  bal2 = BalanceObject, End;
+  bal2 = balance();
   readgrp = HGroup, MUIA_Group_Spacing, 0, MUIA_HorizWeight, 50, MUIA_VertWeight, 55, Child, readp, Child, rscroll, End;
   mailgrp = HGroup, MUIA_Group_Spacing, 0, Child, fgroup, Child, bal1, Child, centre, End;
+  CS_LOG("window: groups %p %p %p %p %p %p", fgroup, centre, readgrp, mailgrp, bal1, bal2);
   if (!fgroup || !centre || !readgrp || !mailgrp || !bal1 || !bal2) return NULL;
   ribbonpage = PageGroup, Child, ribbons[RB_MAIL], Child, ribbons[RB_CALENDAR], Child, ribbons[RB_PEOPLE], Child, ribbons[RB_TASKS], End;
   modpage = PageGroup, Child, mailgrp, Child, pimv[1], Child, pimv[2], Child, pimv[3], End;
@@ -973,6 +1052,7 @@ static Object *make_window(void)
     End,
     Child, backstage_make(),
   End;
+  CS_LOG("window: pages %p %p %p", ribbonpage, modpage, mainpages);
   if (!mainpages) return NULL;
   return CsWindowObject,
     MUIA_Window_Title, (ULONG)"Dispatch",
@@ -1059,6 +1139,7 @@ int main(int argc, char **argv)
   lang_init();
   cs_lang_choose(args.language);
   read_locale();
+  pim_set_zone(tzoff_);
   dc_init();
   dn_random_seed((u32)dp_now());
   cs_fonts_assign();
@@ -1079,7 +1160,9 @@ int main(int argc, char **argv)
   }
   make_me();
   fp_build(&ui.fv, ui.store);
+  CS_LOG("store open: %s, %d folders (%d arguments)", mail, ui.store->nfold, args.nfiles);
   if (!cs_classes_make() || !rail_class() || !fpane_class() || !mlist_class() || !read_class() || !pim_class() || !edit_class()) {
+    CS_LOG("classes: kit %d rail %p fpane %p list %p read %p pim %p edit %p", cs_classes_make(), rail_class(), fpane_class(), mlist_class(), read_class(), pim_class(), edit_class());
     cs_ask("_OK", "%s", tr("Dispatch could not open its window."));
     goto done;
   }
@@ -1093,17 +1176,25 @@ int main(int argc, char **argv)
     MUIA_Application_Menustrip, (ULONG)strip,
     SubWindow, (ULONG)(win = make_window()),
   End;
+  CS_LOG("app %p win %p strip %p", app, win, strip);
   if (!app || !win) { cs_ask("_OK", "%s", tr("Dispatch could not open its window.")); goto done; }
   cs_app_set(app, win);
   notifies();
+  CS_LOG("start: notifies");
   set(rail, MUIA_Rail_Active, 0);
   if (ui.folder) set(fpane, MUIA_FPane_Folder, ui.folder);
+  CS_LOG("start: list");
   dp_refresh_list(1);
+  CS_LOG("start: folders");
   dp_refresh_folders();
+  CS_LOG("start: opening");
   set(win, MUIA_Window_Open, TRUE);
+  CS_LOG("start: open");
   if (!cs_get(win, MUIA_Window_Open)) { cs_ask("_OK", "%s", tr("Dispatch could not open its window.")); goto done; }
   apply_layout();
+  CS_LOG("start: layout");
   dp_select_folder(ui.folder);
+  CS_LOG("start: folder %lu shown, %d rows", (unsigned long)ui.folder, ui.lv.nrow);
   if (!cs_fonts_ok()) dp_status("%s", cs_fonts_why());
   else dp_status("Ready.");
   if (args.cmd) dp_command(args.cmd, -1);
@@ -1134,6 +1225,7 @@ done:
   ml_free(&ui.lv); fp_free(&ui.fv); un_free(&ui.undo);
   if (ui.q) dn_query_free(ui.q);
   ui_proto_exit();
+  pim_close();
   if (ui.store) dn_store_close(ui.store);
   cs_tellme_free();
   cs_ctx_free();

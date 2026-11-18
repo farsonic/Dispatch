@@ -347,6 +347,10 @@ const CsCommand dispatch_commands[] = {
   { ID_PPL_MERGE,    "Merge Duplicates",          0,   IC_PEOPLE,      "Joins contacts that share an address.", 0 },
   { ID_PPL_CATEGORIZE, "Categorize Contact",      0,   IC_CATEGORY,    "Gives the contact a colour category.", 0 },
   { ID_PPL_SEARCH,   "Search Contacts",           0,   CS_IC_FIND,     "Finds a contact.", 0 },
+  /* ---- Meeting */
+  { ID_MEET_ACCEPT,  "Accept",                    0,   IC_FLAGDONE,    "Accepts the meeting: it goes in your calendar and the organizer is told.", 0 },
+  { ID_MEET_TENTATIVE, "Tentative",               0,   IC_NEWAPPT,     "Accepts the meeting for now: it shows as tentative.", 0 },
+  { ID_MEET_DECLINE, "Decline",                   0,   CS_IC_CROSS,    "Declines the meeting and tells the organizer.", 0 },
   /* ---- Tasks */
   { ID_TASK_DELETE,  "Delete Task",               0,   CS_IC_DELETE,   "Deletes the task.", 0 },
   { ID_TASK_COMPLETE, "Mark Task Complete",       0,   IC_FLAGDONE,    "Marks the task done.", 0 },
@@ -407,6 +411,7 @@ const CsMenuItem dispatch_menus[] = {
   CS_SUBITEM(ID_CAT_DELETE),
   CS_SUB("Rules"), CS_SUBITEM(ID_RULE_CREATE), CS_SUBITEM(ID_RULE_ALWAYS), CS_SUBBAR, CS_SUBITEM(ID_RULE_ENABLE),
   CS_SUBITEM(ID_RULE_DELETE),
+  CS_SUB("Meeting"), CS_SUBITEM(ID_MEET_ACCEPT), CS_SUBITEM(ID_MEET_TENTATIVE), CS_SUBITEM(ID_MEET_DECLINE),
   CS_BAR, CS_ITEM(ID_FINDRELATED), CS_ITEM(ID_FROMSENDER), CS_ITEM(ID_ADDSENDER), CS_ITEM(ID_VIEWSOURCE),
   CS_MENU("Folder"),
   CS_ITEM(ID_FOLDER_NEW), CS_ITEM(ID_FOLDER_RENAME), CS_ITEM(ID_FOLDER_MOVE), CS_ITEM(ID_FOLDER_DELETE), CS_ITEM(ID_FOLDER_GOTO), CS_BAR,
@@ -555,7 +560,7 @@ static CsRbItem h_resp[] = { BL(ID_REPLY), BL(ID_REPLYALL), BL(ID_FORWARD), B(ID
 static CsRbItem h_move[] = { DL(ID_MOVELIST), B(ID_COPYTO), D(ID_RULESLIST) };
 static CsRbItem h_tags[] = { B(ID_TOGGLEREAD), D(ID_CATLIST), S(ID_FOLLOWLIST), BN(ID_PIN), D(ID_SNOOZELIST) };
 static CsRbItem h_find[] = { B(ID_SEARCHPEOPLE), B(ID_ADDRBOOK), D(ID_FILTERLIST) };
-static CsRbItem h_act[] = { B(ID_VIEWSOURCE), B(ID_ADDSENDER), B(ID_RESEND) };
+static CsRbItem h_act[] = { B(ID_VIEWSOURCE), B(ID_ADDSENDER), B(ID_RESEND), BN(ID_MEET_ACCEPT), B(ID_MEET_TENTATIVE), B(ID_MEET_DECLINE) };
 static const CsRbGroup g_home[] = { G("New", h_new), G("Delete", h_del), G("Respond", h_resp), G("Move", h_move), G("Tags", h_tags),
                                     G("Find", h_find), G("Actions", h_act) };
 /* Send / Receive */
@@ -679,7 +684,7 @@ const int dc_nctx_message = (int)(sizeof dc_ctx_message / sizeof dc_ctx_message[
 const unsigned long dc_ctx_folder[] = { ID_FOLDER_NEW, ID_FOLDER_RENAME, ID_FOLDER_MOVE, ID_FOLDER_DELETE, 0, ID_FAVORITE, 0, ID_MARKALLREAD,
                                         ID_RUNRULES, ID_EMPTY, ID_COMPACT, 0, ID_IMPORT, ID_EXPORT_FOLDER, 0, ID_FOLDER_PROPS };
 const int dc_nctx_folder = (int)(sizeof dc_ctx_folder / sizeof dc_ctx_folder[0]);
-const unsigned long dc_ctx_reading[] = { ID_COPY, ID_SELECTALL, 0, ID_REPLY, ID_REPLYALL, ID_FORWARD, 0, ID_VIEWSOURCE, ID_SAVE_MSG,
+const unsigned long dc_ctx_reading[] = { ID_MEET_ACCEPT, ID_MEET_TENTATIVE, ID_MEET_DECLINE, 0, ID_COPY, ID_SELECTALL, 0, ID_REPLY, ID_REPLYALL, ID_FORWARD, 0, ID_VIEWSOURCE, ID_SAVE_MSG,
                                          ID_SAVE_ATTACH, 0, ID_ZOOM_SMALL, ID_ZOOM_NORMAL, ID_ZOOM_LARGE };
 const int dc_nctx_reading = (int)(sizeof dc_ctx_reading / sizeof dc_ctx_reading[0]);
 const unsigned long dc_ctx_attach[] = { ID_OPENMSG, ID_SAVE_ATTACH };

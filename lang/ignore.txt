@@ -124,3 +124,25 @@ Dispatch
 >OUTDENT
 >WRAP
 >PANE
+Local
+window: rail %p fpane %p list %p read %p status %p ribbon %p pim %p %p %p scroll %p
+window: groups %p %p %p %p %p %p
+window: pages %p %p %p
+window: no Balance class: the panes keep their sizes
+store open: %s, %d folders (%d arguments)
+classes: kit %d rail %p fpane %p list %p read %p pim %p edit %p
+app %p win %p strip %p
+start: notifies
+start: list
+start: folders
+start: opening
+start: open
+start: layout
+start: folder %lu shown, %d rows
+draw: %s
+minmax: %s
+list
+folders
+rail
+reading
+pim

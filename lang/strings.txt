@@ -984,3 +984,29 @@ Incoming (IMAP): logged in, folders listed.\n	Posteingang (IMAP): angemeldet, Or
 Incoming (POP3): tried at the next Send/Receive.\n	Posteingang (POP3): wird beim nächsten Senden/Empfangen versucht.\n	Entrant (POP3) : essayé au prochain envoi/réception.\n	Entrante (POP3): se probará en el próximo Enviar y recibir.\n	In arrivo (POP3): provato al prossimo Invio/Ricezione.\n
 Outgoing (SMTP): %s	Postausgang (SMTP): %s	Sortant (SMTP) : %s	Saliente (SMTP): %s	In uscita (SMTP): %s
 Outgoing (SMTP): logged in.%s	Postausgang (SMTP): angemeldet.%s	Sortant (SMTP) : connecté.%s	Saliente (SMTP): sesión iniciada.%s	In uscita (SMTP): accesso eseguito.%s
+## calendar, contacts and tasks wired to the core (main.c, pim_core.c)
+Accept	Zusagen	Accepter	Aceptar	Accetta
+Accepts the meeting: it goes in your calendar and the organizer is told.	Sagt die Besprechung zu: Sie kommt in Ihren Kalender, und der Organisator erfährt es.	Accepte la réunion : elle va dans votre calendrier et l'organisateur est averti.	Acepta la reunión: va a su calendario y se avisa al organizador.	Accetta la riunione: va nel calendario e l'organizzatore viene avvisato.
+Tentative	Mit Vorbehalt	Provisoire	Provisional	Provvisorio
+Accepts the meeting for now: it shows as tentative.	Sagt die Besprechung vorläufig zu: Sie erscheint als mit Vorbehalt.	Accepte la réunion pour l'instant : elle apparaît comme provisoire.	Acepta la reunión de momento: aparece como provisional.	Accetta la riunione per ora: appare come provvisoria.
+Decline	Ablehnen	Refuser	Rechazar	Rifiuta
+Declines the meeting and tells the organizer.	Lehnt die Besprechung ab und teilt es dem Organisator mit.	Refuse la réunion et avertit l'organisateur.	Rechaza la reunión y avisa al organizador.	Rifiuta la riunione e avvisa l'organizzatore.
+Meeting request: %s, %s. Accept, Tentative or Decline (Home > Actions, right-click).	Besprechungsanfrage: %s, %s. Zusagen, Mit Vorbehalt oder Ablehnen (Start > Aktionen, Rechtsklick).	Demande de réunion : %s, %s. Accepter, Provisoire ou Refuser (Accueil > Actions, clic droit).	Convocatoria: %s, %s. Aceptar, Provisional o Rechazar (Inicio > Acciones, clic derecho).	Richiesta di riunione: %s, %s. Accetta, Provvisorio o Rifiuta (Home > Azioni, clic destro).
+Meeting: %s, %s.	Besprechung: %s, %s.	Réunion : %s, %s.	Reunión: %s, %s.	Riunione: %s, %s.
+Subject:	Betreff:	Objet :	Asunto:	Oggetto:
+The appointment could not be added.	Der Termin konnte nicht hinzugefügt werden.	Impossible d'ajouter le rendez-vous.	No se pudo agregar la cita.	Impossibile aggiungere l'appuntamento.
+The appointment is in the calendar.	Der Termin ist im Kalender.	Le rendez-vous est dans le calendrier.	La cita está en el calendario.	L'appuntamento è nel calendario.
+Not in this version yet: the calendar shows and adds appointments.	Noch nicht in dieser Version: Der Kalender zeigt Termine und fügt sie hinzu.	Pas encore dans cette version : le calendrier affiche et ajoute des rendez-vous.	Aún no en esta versión: el calendario muestra y agrega citas.	Non ancora in questa versione: il calendario mostra e aggiunge appuntamenti.
+The contact could not be added.	Der Kontakt konnte nicht hinzugefügt werden.	Impossible d'ajouter le contact.	No se pudo agregar el contacto.	Impossibile aggiungere il contatto.
+The contact is added.	Der Kontakt ist hinzugefügt.	Le contact est ajouté.	El contacto está agregado.	Il contatto è aggiunto.
+Not in this version yet: the contacts are listed and added.	Noch nicht in dieser Version: Kontakte werden angezeigt und hinzugefügt.	Pas encore dans cette version : les contacts sont listés et ajoutés.	Aún no en esta versión: los contactos se listan y agregan.	Non ancora in questa versione: i contatti si elencano e aggiungono.
+The task could not be added.	Die Aufgabe konnte nicht hinzugefügt werden.	Impossible d'ajouter la tâche.	No se pudo agregar la tarea.	Impossibile aggiungere l'attività.
+The task could not be made.	Die Aufgabe konnte nicht erstellt werden.	Impossible de créer la tâche.	No se pudo crear la tarea.	Impossibile creare l'attività.
+The message is flagged and in Tasks.	Die Nachricht ist gekennzeichnet und in Aufgaben.	Le message est signalé et dans Tâches.	El mensaje está marcado y en Tareas.	Il messaggio è contrassegnato e in Attività.
+Not in this version yet: the tasks are listed and added.	Noch nicht in dieser Version: Aufgaben werden angezeigt und hinzugefügt.	Pas encore dans cette version : les tâches sont listées et ajoutées.	Aún no en esta versión: las tareas se listan y agregan.	Non ancora in questa versione: le attività si elencano e aggiungono.
+Declined: the organizer is told (the answer waits in the Outbox).	Abgelehnt: Der Organisator erfährt es (die Antwort wartet im Postausgang).	Refusé : l'organisateur est averti (la réponse attend dans la Boîte d'envoi).	Rechazada: se avisa al organizador (la respuesta espera en la Bandeja de salida).	Rifiutata: l'organizzatore viene avvisato (la risposta attende in Posta in uscita).
+In your calendar; the answer to the organizer waits in the Outbox.	Im Kalender; die Antwort an den Organisator wartet im Postausgang.	Dans votre calendrier ; la réponse à l'organisateur attend dans la Boîte d'envoi.	En su calendario; la respuesta al organizador espera en la Bandeja de salida.	Nel calendario; la risposta all'organizzatore attende in Posta in uscita.
+_Dismiss All|_Close	Alle _schließen|_Schließen	_Tout ignorer|_Fermer	_Descartar todos|_Cerrar	_Ignora tutto|_Chiudi
+Accepted	Zugesagt	Accepté	Aceptado	Accettato
+Declined	Abgelehnt	Refusé	Rechazado	Rifiutato
+This message holds no meeting to answer.	Diese Nachricht enthält keine Besprechung zum Beantworten.	Ce message ne contient aucune réunion à laquelle répondre.	Este mensaje no contiene ninguna reunión que responder.	Questo messaggio non contiene una riunione a cui rispondere.

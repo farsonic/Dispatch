@@ -11,6 +11,7 @@
 #define DISPATCH_PIM_H
 
 #include "../core/store.h"
+#include "../core/compose.h"
 
 /* ---- the calendar */
 typedef struct PimEvent {
@@ -52,6 +53,32 @@ int  pim_tasks(DnStore *s, int filter, PimTask *out, int max);
 int  pim_task_add(DnStore *s, const char *title, DnTime due, u32 *id);
 int  pim_task_done(DnStore *s, u32 id, int done);
 int  pim_task_delete(DnStore *s, u32 id);
+
+/* ---- what the core needs to be told: the user's zone (minutes east of UTC; the Amiga knows only
+   the offset), and the end (everything saved and freed) */
+void pim_set_zone(int minutes);
+void pim_close(void);
+
+/* ---- reminders due between from and to (the Reminders Window), and dismissing them all up to then */
+typedef struct PimReminder { const char *title; DnTime when, start; } PimReminder;
+int  pim_reminders(DnStore *s, DnTime from, DnTime to, PimReminder *out, int max);
+void pim_reminders_dismiss(DnStore *s, DnTime upto);
+
+/* ---- a meeting invitation in a message: what it is, and answering it (Accept 0, Tentative 1,
+   Decline 2: the answer mailed to the organizer through the account's Outbox, the meeting put in
+   (or taken out of) the calendar) */
+typedef struct PimInvite { int method; char title[160]; DnTime start, end; char organizer[160]; int me; } PimInvite;
+int  pim_invite(DnStore *s, const char *raw, size_t n, PimInvite *out);   /* DN_ENOTFOUND: no invitation */
+int  pim_invite_respond(DnStore *s, u32 account, const char *raw, size_t n, int answer, char *err, int cap);
+
+/* ---- a flagged message as a task (Add to Tasks) */
+int  pim_task_from_message(DnStore *s, DnFolder *f, u32 msg);
+
+/* ---- after sending: the people written to counted, for completion */
+void pim_note_sent(DnStore *s, const DnCompose *c);
+/* Check Names: text (a name or part of one) to addresses; DN_OK one person (or list), DN_ENOTFOUND
+   none, DN_EINVAL several */
+int  pim_resolve(DnStore *s, const char *text, DnAddrList *out);
 
 /* ---- address completion (To, Cc, Bcc as one types): "Name <address>" lines (UTF-8) for prefix,
    the people one writes to most first; how many (at most max, each < 128 bytes) */

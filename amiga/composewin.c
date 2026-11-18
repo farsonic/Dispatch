@@ -365,6 +365,7 @@ static void send(int slot)
   if (build(k, 1, &copy, 1)) { dn_buf_free(&copy); return; }
   dn_buf_free(&copy);
   if (!a || (r = dn_outbox_add(ui.store, a->id, &k->c, &nid))) { dp_status("The message could not be kept."); return; }
+  pim_note_sent(ui.store, &k->c);                      /* who was written to, for completion */
   if (k->followup) { DnFolder *ob = dn_folder_of_kind(ui.store, a->id, FK_OUTBOX); if (ob) dn_msg_set_flags(ui.store, ob, nid, MF_FLAGGED, 0); }
   /* the draft it was goes; the message answered is marked */
   if (k->draft_id) { DnFolder *d = kind_folder(k, FK_DRAFTS); if (d && dn_msg_get(d, k->draft_id)) mc_del(ui.store, d, k->draft_id); }
@@ -521,10 +522,23 @@ static void check_names(Composer *k)
       while (n && part[n - 1] == ' ') part[--n] = 0;
       if (n) {
         if (!strchr(part, '@')) {
+          /* the contacts first (dn_people_resolve: one person or list), then who the folders show */
           char *u = to_utf8(part);
-          m = pim_complete(ui.store, u ? u : "", c8, 2);
+          DnAddrList l;
+          memset(&l, 0, sizeof l);
+          if (u && pim_resolve(ui.store, u, &l) == DN_OK && l.n) {
+            DnBuf b;
+            int j;
+            dn_buf_init(&b);
+            for (j = 0; j < l.n; j++) { if (j) dn_buf_adds(&b, ", "); dn_addr_display(&l.a[j], &b); }
+            to_l1(dn_buf_str(&b), part, sizeof part);
+            dn_buf_free(&b);
+          } else {
+            m = pim_complete(ui.store, u ? u : "", c8, 2);
+            if (m == 1) to_l1(c8[0], part, sizeof part); else bad++;
+          }
+          dn_addrlist_free(&l);
           dn_free(u);
-          if (m == 1) to_l1(c8[0], part, sizeof part); else bad++;
         }
         snprintf(out + strlen(out), sizeof out - strlen(out), "%s%s", out[0] ? ", " : "", part);
       }
@@ -554,7 +568,6 @@ int compose_state(unsigned long id)
   /* rich text: the composer writes plain text for now */
   case ID_C_HTML: case ID_C_BOLD: case ID_C_ITALIC: case ID_C_UNDERLINE: case ID_C_CLEARFMT: case ID_C_PICTURE: case ID_C_BUSINESSCARD:
   case ID_C_CALENDAR: case ID_C_POPOUT: en = 0; break;
-  case ID_C_ADDRBOOK: en = 0; break;                  /* (contacts: the pim branch) */
   }
   return en | (ck ? CSS_CHECKED : 0);
 }
@@ -608,6 +621,26 @@ int compose_event(ULONG id, LONG value)
     break;
   case ID_C_CLOSE: close_one(slot, 1); return 1;
   case ID_C_CHECKNAMES: check_names(k); break;
+  case ID_C_ADDRBOOK: {
+    /* the contacts as a list; the one chosen goes into To */
+    static PimContact pc[40];
+    static char lab[40][128];
+    static const char *labs[41];
+    int n = pim_contacts(ui.store, NULL, pc, 40), i;
+    struct Window *w = _window(k->to);
+    if (!n) { dp_status("No contacts yet"); break; }
+    for (i = 0; i < n; i++) {
+      DnAddr a; DnBuf b;
+      a.name = (char *)pc[i].name; a.addr = (char *)pc[i].email;
+      dn_buf_init(&b); dn_addr_display(&a, &b); to_l1(dn_buf_str(&b), lab[i], sizeof lab[i]); dn_buf_free(&b);
+      cs_strlcpy(k->completing[i < 8 ? i : 7], lab[i], 128);
+      labs[i] = lab[i];
+    }
+    labs[n > 8 ? 8 : n] = NULL;
+    k->ncomp = n > 8 ? 8 : n; k->field = 0;
+    if (w) cs_popup(k->body, w->LeftEdge + _mleft(k->to), w->TopEdge + _mbottom(k->to) + 1, _mwidth(k->to), labs, NULL, k->ncomp, -1, MUIA_View_Pick);
+    break;
+  }
   case ID_C_ATTACH: attach_file(k); break;
   case ID_C_ATTACHITEM: attach_item(k); break;
   case ID_C_REMOVEATT: {

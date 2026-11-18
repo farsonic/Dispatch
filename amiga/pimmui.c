@@ -24,6 +24,7 @@
 #include "cs_common.h"
 #include "cs_lang.h"
 #include "../core/datetime.h"
+#include "../core/calendar.h"
 
 typedef struct { CS_CLASS_HEAD; int mode, view; long day; DnStore *s; } VData;
 static struct MUI_CustomClass *vcls;
@@ -55,34 +56,36 @@ static void calendar(VData *d, Object *obj, struct RastPort *rp)
   long first, start, t0 = today();
   char b[96];
   LONG top = _mtop(obj) + fh() + 10, cw, ch;
+  long days[42];
+  int nd;
   dn_civil_from_days(d->day, &y, &m, &dd);
+  /* the days the view shows, from the core (calendar.c dn_view_days: Locale's first day, Monday to Friday at work) */
+  nd = dn_view_days(d->view, d->day, ws, 0x3E, days);
+  if (nd <= 0) { days[0] = d->day; nd = 1; }
+  start = days[0];
   if (d->view == 3) {
     snprintf(b, sizeof b, "%s %d", tr(dp_month_names[m - 1]), y);
-    first = dn_days_from_civil(y, m, 1);
-    start = first - ((first + 4 - ws) % 7 + 7) % 7;      /* 1970-01-01 was a Thursday */
-    cols = 7; rows = 6;
+    cols = 7; rows = (nd + 6) / 7;
   } else {
-    int len = d->view == 0 ? 1 : d->view == 1 ? 5 : 7;
-    start = d->view == 0 ? d->day : d->day - ((d->day + 4 - (d->view == 1 ? 1 : ws)) % 7 + 7) % 7;
-    {
-      int y2, m2, d2;
-      dn_civil_from_days(start, &y2, &m2, &d2);
-      if (len == 1) snprintf(b, sizeof b, "%s %d %s %d", tr(wdn[(start + 4) % 7]), d2, tr(dp_month_names[m2 - 1]), y2);
-      else { int y3, m3, d3; dn_civil_from_days(start + len - 1, &y3, &m3, &d3); snprintf(b, sizeof b, "%d %s - %d %s %d", d2, tr(dp_month_names[m2 - 1]), d3, tr(dp_month_names[m3 - 1]), y3); }
-    }
-    cols = len; rows = 1;
+    int y2, m2, d2, y3, m3, d3;
+    dn_civil_from_days(days[0], &y2, &m2, &d2);
+    dn_civil_from_days(days[nd - 1], &y3, &m3, &d3);
+    if (nd == 1) snprintf(b, sizeof b, "%s %d %s %d", tr(wdn[(days[0] + 4) % 7]), d2, tr(dp_month_names[m2 - 1]), y2);
+    else snprintf(b, sizeof b, "%d %s - %d %s %d", d2, tr(dp_month_names[m2 - 1]), d3, tr(dp_month_names[m3 - 1]), y3);
+    cols = nd; rows = 1;
   }
+  first = start;
   title(rp, obj, b);
   cs_fill(rp, _mleft(obj), top, _mright(obj), _mbottom(obj), cs_pen(CS_T_WHITE));
-  n = pim_events(d->s, (DnTime)(start * 86400L - tz * 60L), (DnTime)((start + cols * rows) * 86400L - tz * 60L), ev, MAXEV);
+  n = pim_events(d->s, (DnTime)(days[0] * 86400L - tz * 60L), (DnTime)((days[nd - 1] + 1) * 86400L - tz * 60L), ev, MAXEV);
   cw = _mwidth(obj) / cols;
   /* the weekdays' names along the top */
-  for (c = 0; c < cols; c++) cs_text_fit(rp, cs_small(), _mleft(obj) + c * cw + 4, top + 2, wdn[(start + c + 4) % 7], cw - 6, cs_pen(CS_T_DIM));
+  for (c = 0; c < cols; c++) cs_text_fit(rp, cs_small(), _mleft(obj) + c * cw + 4, top + 2, wdn[(days[c] + 4) % 7], cw - 6, cs_pen(CS_T_DIM));
   top += cs_small()->tf_YSize + 4;
   ch = (_mbottom(obj) - top) / rows;
   for (r = 0; r < rows; r++)
     for (c = 0; c < cols; c++) {
-      long day = start + r * 7 + c;
+      long day = r * cols + c < nd ? days[r * cols + c] : start + r * 7 + c;
       LONG x0 = _mleft(obj) + c * cw, y0 = top + r * ch, ly;
       int yy, mm, dday;
       dn_civil_from_days(day, &yy, &mm, &dday);
@@ -183,11 +186,13 @@ CS_DISPATCHER(vdispatch)
     break;
   }
   case MUIM_AskMinMax:
+    CS_LOG("minmax: %s", "pim");
     DoSuperMethodA(cl, obj, msg);
     CS_MINMAX(msg, 200, 400, MUI_MAXMAX, 120, 300, MUI_MAXMAX);
     return 0;
   CS_CLASS_COMMON(VData);
   case MUIM_Draw:
+    CS_LOG("draw: %s", "pim");
     DoSuperMethodA(cl, obj, msg);
     d = INST_DATA(cl, obj);
     if (!(((struct MUIP_Draw *)msg)->flags & (MADF_DRAWOBJECT | MADF_DRAWUPDATE))) return 0;

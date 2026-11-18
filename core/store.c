@@ -309,7 +309,17 @@ static int read_store(DnStore *s, const char *text)
     else if (l[0] == '[') {
       char t[32];
       unsigned long id = 0;
-      int k = sscanf(l, "[%31[a-z0-9.-] %lu]", t, &id);
+      /* "[type id]" read by hand: vbcc's sscanf takes no ranges in a scan set ("%[a-z]"), so on the
+         Amiga that read nothing and every store looked empty */
+      int k = 0, j = 0;
+      const char *q = l + 1;
+      while (j < 31 && ((*q >= 'a' && *q <= 'z') || (*q >= '0' && *q <= '9') || *q == '.' || *q == '-')) t[j++] = *q++;
+      t[j] = 0;
+      if (j) {
+        k = 1;
+        while (*q == ' ') q++;
+        if (*q >= '0' && *q <= '9') { while (*q >= '0' && *q <= '9') id = id * 10 + (unsigned long)(*q++ - '0'); if (*q == ']') k = 2; }
+      }
       obj = NULL;
       type[0] = 0;
       if (k >= 1) {

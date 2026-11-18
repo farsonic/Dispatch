@@ -298,6 +298,7 @@ CS_DISPATCHER(rdispatch)
     break;
   }
   case MUIM_AskMinMax:
+    CS_LOG("minmax: %s", "reading");
     DoSuperMethodA(cl, obj, msg);
     CS_MINMAX(msg, 100, 300, MUI_MAXMAX, 60, 200, MUI_MAXMAX);
     return 0;
@@ -320,6 +321,7 @@ CS_DISPATCHER(rdispatch)
   case MUIM_Show: ((RData *)INST_DATA(cl, obj))->shown = 1; break;
   case MUIM_Hide: d = INST_DATA(cl, obj); d->shown = 0; cs_buf_free(&d->buf); break;
   case MUIM_Draw:
+    CS_LOG("draw: %s", "reading");
     DoSuperMethodA(cl, obj, msg);
     if (((struct MUIP_Draw *)msg)->flags & (MADF_DRAWOBJECT | MADF_DRAWUPDATE)) draw_all(INST_DATA(cl, obj), obj);
     return 0;

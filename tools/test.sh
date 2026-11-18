@@ -62,7 +62,7 @@ ${PIM_PYTHON:-python3} tests/check_pim.py "$T/dispatch_pimtool" | tail -4
 # the interface's portable parts (the amiga/ files with no AmigaOS calls): commands, menus, ribbons
 # fitting 640 pixels in every language, the message list, folder pane, reading pane layout, undo
 UI="amiga/cs_cmd.c amiga/cs_ribbon.c amiga/cs_util.c amiga/cs_iconset.c amiga/cs_lang.c amiga/lang.c amiga/dcmd.c amiga/mlist.c
-    amiga/fpane.c amiga/rlayout.c amiga/undo.c amiga/pim_stub.c amiga/etext.c tests/proto_stub.c"
+    amiga/fpane.c amiga/rlayout.c amiga/undo.c amiga/etext.c tests/proto_stub.c tests/pim_stub.c"
 cc $FLAGS $CORE $UI tests/uitest.c -o "$T/dispatch_uitest"
 echo "uitest:"; TMP="$T" "$T/dispatch_uitest" | tail -1
 python3 tools/mklang.py --check

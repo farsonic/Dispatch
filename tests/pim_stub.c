@@ -1,13 +1,12 @@
 /*
- * pim_stub.c - pim.h until the pim branch's core is merged: no calendars, contacts or tasks
- * (adding one says DN_ENOTFOUND, so the interface tells the user it isn't there yet), and address
- * completion from the senders and recipients of the folders the interface has loaded, the most
- * frequent first. Replace this file with the real calls (CLAUDE.md "The interface").
+ * pim_stub.c - amiga/pim.h for the native tests of the interface (the Amiga build uses
+ * amiga/pim_core.c on the calendar, contacts and tasks core): no calendars, contacts or tasks, and
+ * address completion from the senders and recipients of the folders loaded, the most frequent first.
  * SPDX-License-Identifier: GPL-2.0-only
  */
 #include <string.h>
 #include <stdlib.h>
-#include "pim.h"
+#include "../amiga/pim.h"
 #include "../core/header.h"
 #include "../core/charset.h"
 
@@ -90,3 +89,12 @@ int pim_complete(DnStore *s, const char *prefix, char (*out)[128], int max)
   }
   return k;
 }
+void pim_set_zone(int minutes) { }
+void pim_close(void) { }
+int pim_resolve(DnStore *s, const char *text, DnAddrList *out) { return DN_ENOTFOUND; }
+void pim_note_sent(DnStore *s, const DnCompose *c) { }
+int pim_task_from_message(DnStore *s, DnFolder *f, u32 msg) { return DN_ENOTFOUND; }
+int pim_reminders(DnStore *s, DnTime from, DnTime to, PimReminder *out, int max) { return 0; }
+void pim_reminders_dismiss(DnStore *s, DnTime upto) { }
+int pim_invite(DnStore *s, const char *raw, size_t n, PimInvite *out) { return DN_ENOTFOUND; }
+int pim_invite_respond(DnStore *s, u32 account, const char *raw, size_t n, int answer, char *err, int cap) { return DN_ENOTFOUND; }
