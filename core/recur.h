@@ -68,6 +68,13 @@ DnWall dn_zone_wall(const DnZone *z, DnTime t);
 long dn_zone_rule_day(const DnZoneRule *r, int y);
 /* a fixed-offset zone made into z (name kept as given, e.g. "UTC+05:30") */
 void dn_zone_fixed(DnZone *z, const char *name, int minutes);
+/* a zone a file defines (a VTIMEZONE), kept for as long as the program runs so that the events
+   using it can point at it: the built-in zone when one of that name has the same rules, else a
+   copy (the same copy for the same name and rules). At most 256 copies; past that, or when
+   memory runs out, the built-in zone of that name or one with the same offsets. Never NULL */
+const DnZone *dn_zone_intern(const DnZone *z);
+int  dn_zone_same(const DnZone *a, const DnZone *b);   /* same offsets and rules */
+void dn_zones_release(void);                           /* frees the copies (at the end) */
 
 /* ---- recurrence rules */
 enum { DN_FREQ_NONE, DN_FREQ_SECONDLY, DN_FREQ_MINUTELY, DN_FREQ_HOURLY, DN_FREQ_DAILY,

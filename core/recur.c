@@ -138,6 +138,45 @@ const DnZone *dn_zone_find(const char *name)
   return NULL;
 }
 
+int dn_zone_same(const DnZone *a, const DnZone *b)
+{
+  if (a->std != b->std) return 0;
+  if (!dn_zone_has_dst(a) || !dn_zone_has_dst(b)) return !dn_zone_has_dst(a) && !dn_zone_has_dst(b);
+  return a->dst == b->dst && !memcmp(&a->to_dst, &b->to_dst, sizeof a->to_dst) && !memcmp(&a->to_std, &b->to_std, sizeof a->to_std);
+}
+#define MAX_INTERN 256
+static DnZone *interned[MAX_INTERN];
+static int ninterned;
+const DnZone *dn_zone_intern(const DnZone *z)
+{
+  const DnZone *b = dn_zone_find(z->name);
+  DnZone *c;
+  char *name;
+  int i;
+  if (b && dn_zone_same(b, z)) return b;
+  for (i = 0; i < ninterned; i++)
+    if (!strcmp(interned[i]->name, z->name ? z->name : "") && dn_zone_same(interned[i], z)) return interned[i];
+  if (ninterned < MAX_INTERN && (c = (DnZone *)dn_alloc(sizeof *c))) {
+    if ((name = dn_strdup(z->name ? z->name : ""))) {
+      *c = *z;
+      c->name = name;
+      interned[ninterned++] = c;
+      return c;
+    }
+    dn_free(c);
+  }
+  if (b) return b;
+  for (i = 0; i < dn_tz_count; i++) if (dn_zone_same(&dn_tz_table[i], z)) return &dn_tz_table[i];
+  for (i = 0; i < dn_tz_count; i++) if (dn_tz_table[i].std == z->std && !dn_zone_has_dst(&dn_tz_table[i])) return &dn_tz_table[i];
+  return &utc_zone;
+}
+void dn_zones_release(void)
+{
+  int i;
+  for (i = 0; i < ninterned; i++) { dn_free((char *)interned[i]->name); dn_free(interned[i]); }
+  ninterned = 0;
+}
+
 long dn_zone_rule_day(const DnZoneRule *r, int y)
 {
   long d;
