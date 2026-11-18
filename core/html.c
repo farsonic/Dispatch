@@ -226,6 +226,10 @@ typedef struct P {
   int gap;              /* the next block gets space above it */
   int *curcol;          /* per table: the next column in its current row */
   int oom;
+  /* (round 4) the rules of its <style> sheets with simple selectors (tag, .class, #id and those
+     joined: "p.note"), applied before an element's own style attribute */
+  struct CssRule { int tag; char cls[40], id[40]; char *decl; size_t dn; } *rules;
+  int nrules;
 } P;
 
 static Ctx *top(P *p) { return &p->st[p->sp - 1]; }
@@ -613,6 +617,94 @@ static void add_image(P *p, const Attr *at, int nat)
   d->nimages++;
 }
 
+/* (round 4) a <style> sheet's simple rules kept (at most 300, 64 KB of sheet); @media and the like,
+   and selectors with descendants, children, attributes or pseudo-classes, are passed over */
+#define CSS_MAX_RULES 300
+static void parse_sheet(P *p, const char *s, size_t n)
+{
+  size_t i = 0;
+  if (n > 65536) n = 65536;
+  while (i < n && p->nrules < CSS_MAX_RULES && !p->oom) {
+    size_t sel, se, b, e, k;
+    int depth;
+    /* comments and white space */
+    while (i < n && (dn_is_space((u8)s[i]) || s[i] == '<' || s[i] == '>' || s[i] == '!' || s[i] == '-')) i++;
+    if (i + 1 < n && s[i] == '/' && s[i + 1] == '*') { const char *c = dn_memcasemem(s + i + 2, n - i - 2, "*/", 2); i = c ? (size_t)(c - s) + 2 : n; continue; }
+    if (i >= n) break;
+    sel = i;
+    while (i < n && s[i] != '{' && s[i] != ';') i++;
+    if (i >= n) break;
+    if (s[i] == ';') { i++; continue; }                  /* @import ...; */
+    se = i;
+    b = ++i;
+    for (depth = 1, e = b; e < n && depth; e++) { if (s[e] == '{') depth++; else if (s[e] == '}') depth--; }
+    i = e;
+    if (depth || s[sel] == '@') continue;                /* @media { ... } and broken blocks: passed over */
+    e--;                                                 /* the closing brace */
+    /* each selector of the list */
+    for (k = sel; k < se;) {
+      size_t a = k, z;
+      while (k < se && s[k] != ',') k++;
+      z = k;
+      k++;
+      while (a < z && dn_is_space((u8)s[a])) a++;
+      while (z > a && dn_is_space((u8)s[z - 1])) z--;
+      if (z <= a || z - a > 60) continue;
+      {
+        struct CssRule r, *nv;
+        size_t q = a;
+        char tag[16];
+        int tl = 0, ok = 1;
+        memset(&r, 0, sizeof r);
+        while (q < z && tl < 15 && (((s[q] | 32) >= 'a' && (s[q] | 32) <= 'z') || (s[q] >= '0' && s[q] <= '9'))) tag[tl++] = (char)(s[q++] | 32);
+        tag[tl] = 0;
+        if (tl) { r.tag = tag_id(tag); if (r.tag < 0) ok = 0; } else { r.tag = -1; if (q < z && s[q] == '*') q++; }
+        while (ok && q < z) {
+          char *dst; size_t dl = 0;
+          if (s[q] == '.') dst = r.cls; else if (s[q] == '#') dst = r.id; else { ok = 0; break; }
+          if (dst[0]) { ok = 0; break; }                 /* two classes: passed over */
+          q++;
+          while (q < z && dl < 39 && (((s[q] | 32) >= 'a' && (s[q] | 32) <= 'z') || (s[q] >= '0' && s[q] <= '9') || s[q] == '-' || s[q] == '_')) dst[dl++] = s[q++];
+          dst[dl] = 0;
+          if (!dl) ok = 0;
+        }
+        if (!ok || (r.tag == -1 && !r.cls[0] && !r.id[0] && !(z - a == 1 && s[a] == '*'))) continue;
+        if (!(r.decl = dn_strndup(s + b, e - b))) { p->oom = 1; return; }
+        r.dn = e - b;
+        if (!(nv = (struct CssRule *)dn_realloc(p->rules, (size_t)(p->nrules + 1) * sizeof *nv))) { dn_free(r.decl); p->oom = 1; return; }
+        p->rules = nv;
+        p->rules[p->nrules++] = r;
+        if (p->nrules >= CSS_MAX_RULES) return;
+      }
+    }
+  }
+}
+static int has_class(const Attr *a, const char *cls)
+{
+  size_t i = 0, cl = strlen(cls);
+  if (!a) return 0;
+  while (i < a->vl) {
+    size_t j;
+    while (i < a->vl && dn_is_space((u8)a->v[i])) i++;
+    j = i;
+    while (j < a->vl && !dn_is_space((u8)a->v[j])) j++;
+    if (j - i == cl && !memcmp(a->v + i, cls, cl)) return 1;
+    i = j;
+  }
+  return 0;
+}
+static void apply_sheet(P *p, Ctx *nc, int t, const Attr *at, int nat, u32 *bbg)
+{
+  int i;
+  const Attr *ca = p->nrules ? attr(at, nat, "class") : NULL, *ia = p->nrules ? attr(at, nat, "id") : NULL;
+  for (i = 0; i < p->nrules; i++) {
+    const struct CssRule *r = &p->rules[i];
+    if (r->tag >= 0 && r->tag != t) continue;
+    if (r->cls[0] && !has_class(ca, r->cls)) continue;
+    if (r->id[0] && !(ia && ia->vl == strlen(r->id) && !memcmp(ia->v, r->id, ia->vl))) continue;
+    apply_style(nc, r->decl, r->dn, bbg);
+  }
+}
 static void start_tag(P *p, int t, const Attr *at, int nat, int selfclose)
 {
   static const int stop_p[] = { T_TABLE, T_TD, T_TH, T_LI, T_BLOCKQUOTE, T_DIV, T_BUTTON, 0 };
@@ -770,9 +862,10 @@ static void start_tag(P *p, int t, const Attr *at, int nat, int selfclose)
   }
   if ((a = attr(at, nat, "bgcolor"))) { u32 x = dn_html_color(a->v, a->vl); if (x) { nc.blockbg = x; if (t == T_BODY) p->d->bgcolor = x; } }
   if (attr(at, nat, "hidden")) nc.hidden = 1;
-  if ((a = attr(at, nat, "style"))) {
+  if (p->nrules || (a = attr(at, nat, "style"))) {
     u32 bbg = 0;
-    apply_style(&nc, a->v, a->vl, &bbg);
+    if (p->nrules) apply_sheet(p, &nc, t, at, nat, &bbg);
+    if ((a = attr(at, nat, "style"))) apply_style(&nc, a->v, a->vl, &bbg);
     if (bbg && (tags[t].flags & F_BLOCK)) { nc.blockbg = bbg; if (t == T_BODY) p->d->bgcolor = bbg; }
     if (bbg && (tags[t].flags & F_BLOCK)) nc.bg = 0;   /* a block's background is the block's, not its text's */
   }
@@ -895,7 +988,8 @@ int dn_html_parse(const char *s, size_t n, DnDoc **out)
               }
               p->d->title = dn_buf_take(&tb);
               if (p->d->title) { char *tt = dn_trim(p->d->title); memmove(p->d->title, tt, strlen(tt) + 1); }
-            } else if (!(tags[t].flags & F_DROP)) text(p, s + i + len, e - (i + len), t != T_TEXTAREA);
+            } else if (t == T_STYLE) parse_sheet(p, s + i + len, e - (i + len));
+            else if (!(tags[t].flags & F_DROP)) text(p, s + i + len, e - (i + len), t != T_TEXTAREA);
             end_tag(p, t);
             i = after;
             run = i;
@@ -913,6 +1007,7 @@ int dn_html_parse(const char *s, size_t n, DnDoc **out)
   flush(p);
   if (p->oom || p->d->text.oom) r = DN_ENOMEM;
   dn_free(p->curcol);
+  { int k; for (k = 0; k < p->nrules; k++) dn_free(p->rules[k].decl); dn_free(p->rules); }
   if (r) dn_doc_free(p->d);
   else *out = p->d;
   dn_free(p);

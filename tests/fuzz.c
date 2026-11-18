@@ -95,6 +95,7 @@ static const char *const seeds[] = {
   "\"SASL\" \"PLAIN\"\r\n\"SIEVE\" \"vacation\"\r\nOK\r\nOK\r\n\"dispatch-vacation\" ACTIVE\r\n{5}\r\nabcde\r\nOK\r\nOK\r\nNO \"x\"\r\nBYE\r\n",
   "Content-Type: multipart/signed; protocol=\"application/pkcs7-signature\"; boundary=s\r\n\r\n--s\r\nContent-Type: text/plain\r\n\r\nx\r\n--s\r\n"
   "Content-Type: application/pkcs7-signature\r\nContent-Transfer-Encoding: base64\r\n\r\nMIIBAgYJKoZIhvcNAQcCoIH0MIHxAgEBMQ0wCwYJYIZIAWUDBAIBMAsGCSqGSIb3DQEHATGB0TCBzgIBATAmMA4xDDAKBgNVBAMMA0FkYQIU\r\n--s--\r\n",
+  "<html><head><style>/*x*/ .a{color:red;display:none} p.b,#c{font-weight:bold;font-size:20px} @media x{p{color:blue}} *{} div p{x:y}</style></head><body><p class=\"a b\" id=c>t</p></body></html>",
 };
 static const char *const tokens[] = {
   "\r\n", "\n", "--", "--outer", "--alt--", "=?", "?=", "=?utf-8?b?", "=?utf-8?q?", "boundary=", "charset=", "name*0*=",

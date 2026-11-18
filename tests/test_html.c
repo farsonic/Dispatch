@@ -228,8 +228,31 @@ TEST(html_body_inner)
   dn_buf_free(&b);
 }
 
+/* (round 4) <style> sheets: simple selectors applied, the element's own style after them */
+TEST(html_style_sheets)
+{
+  const char *h = "<html><head><style type=\"text/css\"><!-- /* c */ .hide{display:none} p.note, #warn {color:#C00000;font-weight:bold}"
+                  " @media screen { p { color: blue } } div p { color: green } b { font-style: italic } --></style></head>"
+                  "<body><p class=\"x note\">red</p><p class=\"hide\">gone</p><p id=\"warn\" style=\"color:#0000FF\">blue</p><b>it</b><p>plain</p></body></html>";
+  DnDoc *d = NULL;
+  int i;
+  CHECK_INT(dn_html_parse(h, strlen(h), &d), DN_OK);
+  if (!d) return;
+  CHECK(!strstr(dn_buf_str(&d->text), "gone"));
+  for (i = 0; i < d->nruns; i++) {
+    const DnRun *r = &d->runs[i];
+    const char *t = d->text.p + r->off;
+    if (!strncmp(t, "red", 3)) CHECK((r->color & 0xFFFFFF) == 0xC00000 && (r->style & DN_ST_BOLD));
+    if (!strncmp(t, "blue", 4)) CHECK((r->color & 0xFFFFFF) == 0x0000FF && (r->style & DN_ST_BOLD));
+    if (!strncmp(t, "it", 2)) CHECK((r->style & DN_ST_ITALIC) && (r->style & DN_ST_BOLD));
+    if (!strncmp(t, "plain", 5)) CHECK(!(r->color & DN_COLOR_SET));
+  }
+  dn_doc_free(d);
+}
+
 static void html_tests(void)
 {
+  RUN(html_style_sheets);
   RUN(html_body_inner);
   RUN(html_fonts);
   RUN(html_entities_colors);
