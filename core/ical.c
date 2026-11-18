@@ -377,7 +377,7 @@ int dn_ic_put(DnBuf *out, const char *name, const char *value)
   dn_buf_add(&l, name, n);
   dn_buf_addc(&l, ':');
   dn_buf_add(&l, value, vn);
-  if (l.oom) { out->oom = 1; return DN_ENOMEM; }
+  if (l.oom) { dn_buf_free(&l); out->oom = 1; return DN_ENOMEM; }
   while (i < l.n) {
     size_t room = col ? 74 : 75, take = l.n - i;
     if (take > room) {
@@ -409,7 +409,7 @@ int dn_ic_put_text(DnBuf *out, const char *name, const char *text)
   int r;
   dn_buf_init(&v);
   dn_ic_escape(&v, text ? text : "");
-  if (v.oom) { out->oom = 1; return DN_ENOMEM; }
+  if (v.oom) { dn_buf_free(&v); out->oom = 1; return DN_ENOMEM; }
   r = dn_ic_put(out, name, dn_buf_str(&v));
   dn_buf_free(&v);
   return r;
@@ -439,7 +439,7 @@ int dn_ic_prop_write(DnBuf *out, const DnIcProp *p)
     if (strchr(p->param[i].value, ',') && !strchr(p->param[i].value, ':') && !strchr(p->param[i].value, ';')) dn_buf_adds(&n, p->param[i].value);
     else dn_ic_paramval(&n, p->param[i].value);
   }
-  if (n.oom) { out->oom = 1; return DN_ENOMEM; }
+  if (n.oom) { dn_buf_free(&n); out->oom = 1; return DN_ENOMEM; }
   {
     /* a value that came quoted-printable may hold line ends: escaped, so it stays one line */
     DnBuf v;

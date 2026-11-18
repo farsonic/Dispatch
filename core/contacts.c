@@ -163,7 +163,7 @@ static int save_seen(DnPeople *p)
   int i, r;
   dn_buf_init(&b);
   for (i = 0; i < p->nseen; i++) dn_buf_printf(&b, "%u\t%u\t%s\t%s\n", p->seen[i].count, p->seen[i].last, p->seen[i].addr, p->seen[i].name);
-  if (b.oom) return DN_ENOMEM;
+  if (b.oom) { dn_buf_free(&b); return DN_ENOMEM; }
   r = dn_pim_file_write(p->store, "people", "txt", b.p ? b.p : "", b.n);
   dn_buf_free(&b);
   if (!r) p->seen_dirty = 0;

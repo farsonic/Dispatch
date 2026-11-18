@@ -98,6 +98,7 @@ char *t_slurp(const char *path, size_t *n)
 #include "test_itip.c"
 #include "test_contacts.c"
 #include "test_tasks.c"
+#include "test_pimoom.c"
 
 int main(int argc, char **argv)
 {
@@ -123,6 +124,7 @@ int main(int argc, char **argv)
   GROUP("itip", itip_tests);
   GROUP("contacts", contacts_tests);
   GROUP("tasks", tasks_tests);
+  GROUP("pimoom", pimoom_tests);
 #undef GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);
   return t_fail ? 1 : 0;

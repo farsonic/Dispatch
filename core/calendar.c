@@ -832,9 +832,13 @@ int dn_cal_export(const DnCalSet *set, const DnCal *c, DnTime from, DnTime to, D
     if (!any) continue;
     pick[k++] = it;
     {
-      int j;
-      for (j = 0; j < c->n; j++)
-        if (c->item[j]->rid.kind != DN_CT_NONE && c->item[j]->uid && it->uid && !strcmp(c->item[j]->uid, it->uid)) pick[k++] = c->item[j];
+      /* its exceptions, each once (two series may share a UID in a file made badly) */
+      int j, q;
+      for (j = 0; j < c->n && k < c->n; j++)
+        if (c->item[j]->rid.kind != DN_CT_NONE && c->item[j]->uid && it->uid && !strcmp(c->item[j]->uid, it->uid)) {
+          for (q = 0; q < k; q++) if (pick[q] == c->item[j]) break;
+          if (q == k) pick[k++] = c->item[j];
+        }
     }
   }
   r = dn_ical_write(pick, k, NULL, c->name, out);
