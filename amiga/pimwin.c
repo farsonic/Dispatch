@@ -46,12 +46,15 @@ static Object *note(const char *english)
   cs_wrap(tr(english), b, sizeof w[0], 66);
   return TextObject, MUIA_Text_Contents, (ULONG)b, MUIA_Font, MUIV_Font_Tiny, End;
 }
+/* a list: as many lines high as height has, and wide enough for a line of 56 characters (the
+   dialogs' lists show names with addresses, times with titles) */
 static Object *list_object(Object **list, const char *height)
 {
   return ListviewObject, MUIA_Listview_List, *list = ListObject, InputListFrame,
     MUIA_List_ConstructHook, MUIV_List_ConstructHook_String, MUIA_List_DestructHook, MUIV_List_DestructHook_String, End,
     MUIA_CycleChain, 1, MUIA_FixHeightTxt, (ULONG)height, End;
 }
+static Object *width_of(void) { return RectangleObject, MUIA_FixWidthTxt, (ULONG)"MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM", MUIA_FixHeight, 1, End; }   /* lang: as is */
 static Object *button_id(const char *label, ULONG id)
 {
   Object *b = CsButton(tr(label));
@@ -498,7 +501,7 @@ void pw_tracking(u32 id)
   Object *w, *list;
   int n = pim_event_attendees(ui.store, id, a, 40), i;
   if (!n) { bad("No one is invited to this appointment."); return; }
-  w = cs_dialog_window("Tracking", VGroup, Child, CsLabel(tr("Name, attendance and response:"), MUIO_Label_LeftAligned), Child, list_object(&list, "\n\n\n\n\n\n\n\n"), End, NULL);
+  w = cs_dialog_window("Tracking", VGroup, Child, CsLabel(tr("Name, attendance and response:"), MUIO_Label_LeftAligned), Child, list_object(&list, "\n\n\n\n\n\n\n\n"), Child, width_of(), End, NULL);
   if (!w) return;
   for (i = 0; i < n; i++) {
     char row[300], nm[100], ad[120];
@@ -711,7 +714,7 @@ int pw_reminders(void)
   ULONG r;
   rem_changed = 0;
   w = cs_dialog_window("Reminders", VGroup,
-    Child, lv = list_object(&rlist, "\n\n\n\n\n\n\n"),
+    Child, lv = list_object(&rlist, "\n\n\n\n\n\n\n"), Child, width_of(),
     Child, HGroup, Child, button_id("_Dismiss All", W_DISMISSALL), Child, HSpace(0), Child, button_id("_Open Item", W_OPEN), Child, button_id("D_ismiss", W_DISMISS), End,
     Child, HGroup, Child, CsLabel(tr("Click Snooze to be reminded again in:"), 0), Child, rsnooze = cs_cycle(snzlab), Child, button_id("_Snooze", W_SNOOZE), End,
   End, "_Close");
@@ -741,10 +744,10 @@ static void book_fill(void)
   DoMethod(alist, MUIM_List_Clear);
   set(alist, MUIA_List_Quiet, TRUE);
   for (i = 0; i < nacon; i++) {
-    char n[100], e[120];
-    l1(acon[i].name, n, sizeof n); l1(acon[i].email, e, sizeof e);
+    char n[100], e[120], co[100];
+    l1(acon[i].name, n, sizeof n); l1(acon[i].email, e, sizeof e); l1(acon[i].company, co, sizeof co);
     if (acon[i].group) snprintf(row, sizeof row, "%s  (%s)", n, tr("Contact group"));
-    else snprintf(row, sizeof row, "%s  <%s>%s%s", n, e, acon[i].company[0] ? "  " : "", acon[i].company[0] ? dp_l1(acon[i].company, e, sizeof e) : "");
+    else snprintf(row, sizeof row, "%s  <%s>%s%s", n, e, co[0] ? "  " : "", co);
     list_add(alist, row);
   }
   set(alist, MUIA_List_Quiet, FALSE);
@@ -774,7 +777,7 @@ int pw_address_book(char *to, char *cc, char *bcc, int cap)
   int ok = 0;
   w = cs_dialog_window("Address Book: Contacts", VGroup,
     Child, HGroup, Child, CsLabel(tr("Search:"), 0), Child, afind = cs_string("", 60), End,
-    Child, lv = list_object(&alist, "\n\n\n\n\n\n\n\n\n"),
+    Child, lv = list_object(&alist, "\n\n\n\n\n\n\n\n\n"), Child, width_of(),
     Child, ColGroup(2),
       Child, button_id("_To ->", W_TO), Child, ato = cs_string(to, cap - 1),
       Child, button_id("_Cc ->", W_CC), Child, acc = cs_string(cc, cap - 1),
@@ -868,7 +871,7 @@ int pw_pick_event(const char *title, PimEvent *e, int n)
 {
   Object *w, *list, *lv;
   int i, r = -1;
-  w = cs_dialog_window(title, VGroup, Child, lv = list_object(&list, "\n\n\n\n\n\n\n\n\n\n"), End, "_Open");
+  w = cs_dialog_window(title, VGroup, Child, lv = list_object(&list, "\n\n\n\n\n\n\n\n\n\n"), Child, width_of(), End, "_Open");
   if (!w) return -1;
   for (i = 0; i < n; i++) {
     char row[300], t[160], wtx[60], loc[100];

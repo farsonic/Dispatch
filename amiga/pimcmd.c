@@ -294,10 +294,15 @@ static int fetch(const char *url, DnBuf *out)
 }
 static void subscribe(void)
 {
-  char url[300] = "https://";
+  char url[300] = "", host[120], path[400];
   DnBuf b;
   u32 id;
-  if (!cs_ask_string("Internet Calendars", "The calendar's address (https):", url, sizeof url) || strlen(url) < 9) return;
+  if (!cs_ask_string("Internet Calendars", "The calendar's address (https):", url, sizeof url) || !url[0]) return;
+  if (!strstr(url, "://")) { char t[300]; snprintf(t, sizeof t, "https://%s", url); cs_strlcpy(url, t, sizeof url); }   /* (an address without its scheme) */
+  if (!pim_url_split(url, host, sizeof host, path, sizeof path)) {
+    cs_ask("_OK", "%s", tr("Dispatch fetches calendars only over https: give an address that starts https:// (or webcal://)."));
+    return;
+  }
   if (cs_ask("_Subscribe|_Cancel", "Dispatch will fetch this calendar from the web now, and again when you Refresh it:\n%s", url) != 1) return;
   dn_buf_init(&b);
   if (!fetch(url, &b)) {
