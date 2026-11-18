@@ -26,6 +26,7 @@ void dn_compose_free(DnCompose *c)
   dn_free(c->att);
   dn_free(c->in_reply_to); dn_free(c->references); dn_free(c->message_id);
   dn_kv_free(&c->extra);
+  dn_free(c->calendar); dn_free(c->calendar_method);
   dn_compose_init(c);
 }
 
@@ -320,16 +321,37 @@ static void related(DnCompose *c, DnBuf *out)
   dn_buf_printf(out, "--%s--\r\n", bd);
 }
 
+/* an iMIP calendar part (RFC 6047): 7bit when it is ASCII, else base64 */
+static void calendar_part(DnCompose *c, DnBuf *out)
+{
+  size_t n = strlen(c->calendar), longest;
+  int ascii = all_ascii(c->calendar, n, &longest);
+  dn_buf_printf(out, "Content-Type: text/calendar; charset=UTF-8; method=%s\r\n", c->calendar_method ? c->calendar_method : "PUBLISH");
+  if (ascii && longest <= 998) {
+    dn_buf_adds(out, "Content-Transfer-Encoding: 7bit\r\n\r\n");
+    dn_buf_add(out, c->calendar, n);
+    if (n && c->calendar[n - 1] != '\n') dn_buf_adds(out, "\r\n");
+  } else {
+    dn_buf_adds(out, "Content-Transfer-Encoding: base64\r\n\r\n");
+    dn_base64_encode(c->calendar, n, 76, "\r\n", out);
+  }
+}
 static void body_part(DnCompose *c, const char *text, DnBuf *out)
 {
   char bd[48];
-  if (!c->html) { text_part(c, text, out); return; }
+  if (!c->html && !c->calendar) { text_part(c, text, out); return; }
   boundary(bd, 2);
   dn_buf_printf(out, "Content-Type: multipart/alternative;\r\n boundary=\"%s\"\r\n\r\n", bd);
   dn_buf_printf(out, "--%s\r\n", bd);
   text_part(c, text, out);
-  dn_buf_printf(out, "--%s\r\n", bd);
-  related(c, out);
+  if (c->html) {
+    dn_buf_printf(out, "--%s\r\n", bd);
+    related(c, out);
+  }
+  if (c->calendar) {
+    dn_buf_printf(out, "--%s\r\n", bd);
+    calendar_part(c, out);
+  }
   dn_buf_printf(out, "--%s--\r\n", bd);
 }
 

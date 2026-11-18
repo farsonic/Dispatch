@@ -28,6 +28,13 @@
 #include "../core/pop3.h"
 #include "../core/autoconf.h"
 #include "../core/http.h"
+/* calendar, contacts, tasks (phase 2b) */
+#include "../core/recur.h"
+#include "../core/ical.h"
+#include "../core/calendar.h"
+#include "../core/itip.h"
+#include "../core/contacts.h"
+#include "../core/tasks.h"
 
 int t_run, t_fail;
 /* built for the Amiga (vbcc; run under vamos or on a real machine) with -DT_AMIGA: files go in T:
@@ -112,6 +119,14 @@ char *t_slurp(const char *path, size_t *n)
 #include "test_send.c"
 #include "test_setup.c"
 #include "test_oom.c"
+/* calendar, contacts, tasks (phase 2b) */
+#include "test_recur.c"
+#include "test_ical.c"
+#include "test_calendar.c"
+#include "test_itip.c"
+#include "test_contacts.c"
+#include "test_tasks.c"
+#include "test_pimoom.c"
 
 int main(int argc, char **argv)
 {
@@ -132,6 +147,13 @@ int main(int argc, char **argv)
   GROUP("send", send_tests);
   GROUP("setup", setup_tests);
   GROUP("oom", oom_tests);
+  GROUP("recur", recur_tests);
+  GROUP("ical", ical_tests);
+  GROUP("calendar", calendar_tests);
+  GROUP("itip", itip_tests);
+  GROUP("contacts", contacts_tests);
+  GROUP("tasks", tasks_tests);
+  GROUP("pimoom", pimoom_tests);
 #undef GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);
   return t_fail ? 1 : 0;
