@@ -974,8 +974,9 @@ class Pop3:
                 await self.send("-ERR what")
 
 
-async def serve(srv, profile="condstore"):
-    """start every server on 127.0.0.1; returns {name: port} and the asyncio servers"""
+async def serve(srv, profile="condstore", host="127.0.0.1", fixed=None):
+    """start every server on host (127.0.0.1; an emulator's side of a veth pair), on the ports in
+    fixed ({name: port}) or any free one; returns {name: port} and the asyncio servers"""
     ports, servers = {}, []
 
     def handler(kind, implicit):
@@ -999,7 +1000,7 @@ async def serve(srv, profile="condstore"):
         return h
     for name, kind, implicit in (("imap", "imap", False), ("imaps", "imap", True), ("smtp", "smtp", False),
                                  ("smtps", "smtp", True), ("pop3s", "pop3", True), ("pop3", "pop3", False)):
-        s = await asyncio.start_server(handler(kind, implicit), "127.0.0.1", 0, ssl=srv.ctx if implicit else None)
+        s = await asyncio.start_server(handler(kind, implicit), host, (fixed or {}).get(name, 0), ssl=srv.ctx if implicit else None)
         ports[name] = s.sockets[0].getsockname()[1]
         servers.append(s)
     return ports, servers

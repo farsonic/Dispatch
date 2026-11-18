@@ -158,6 +158,9 @@ are, so later versions' settings survive older ones. Keys in use or reserved:
 | `imap.whole` `imap.subscribed` `imap.delim` `imap.pending` | account | messages up to this size come whole (65536); only subscribed folders; the server's hierarchy delimiter; folder renames/deletions to send (`R id oldname`, `X name`) |
 | `pop3.auth` `pop3.days` `pop3.whole` | account | `apop`/`user`/`plain`; with leave, delete from the server after N days; bigger messages come as headers only |
 | `auth.oauth` | account | the provider wants OAuth 2.0 (XOAUTH2: the token is the caller's) |
+| `junk.blocked` `junk.safe` | store | Junk E-mail Options' lists, an address or `@domain` a line (core/junk.c) |
+| `autoreply.on` `autoreply.text` `autoreply.start` `autoreply.end` `autoreply.sent` | store | Automatic Replies kept on this computer; who was answered (core/autoreply.c) |
+| `compose.format` | store | `plain`: new mail is written as plain text (else HTML) |
 
 Passwords are never written to store.txt; the protocols take them per session in a `DnAuth` and wipe
 their own copies. POP3 keeps the UIDLs it has fetched, with when they first came, in `pop<account>.uidl`. Messages whose body is still on the server carry
@@ -280,6 +283,18 @@ screenshots are the first record. Not yet: real AmigaOS with MUI, a server reach
 emulator, the composer's rich text (HTML), pictures in HTML mail drawn, dragging messages to
 folders, a progress panel for Send/Receive, timed draft saving, editing appointments, contacts and
 tasks in place (they are listed and added).
+
+**Round 3, mail (branch `r3-mail`, 2026-11-18):** the composer's rich text (`amiga/etext.c` keeps an
+attribute per letter, TA_ bits, and a list kind per line, with undo; `amiga/rich.c` writes it as HTML and
+its plain alternative and reads HTML back; `amiga/editmui.c` draws it, rows as tall as their fonts);
+`core/junk.c` (blocked and safe senders sorting mail as it comes, from `amiga/proto_ui.c` after each
+download), `core/autoreply.c` (Automatic Replies while Dispatch runs, RFC 3834), Delay Delivery in
+`core/smtp.c` (`DnSmtpOpts.now`, `dn_outbox_released`), `core/mailtools.c` (Remove Attachment, Save
+Mailbox As), `DN_IMAP_SEARCH` in `core/imap.c` (More Results on the Server), `amiga/progresswin.c`
+(Send/Receive Progress, `ui_sync_jobs`). Tests: `coretest mail2`, `imap_server_search`, uitest
+`rich_text`. `THEN=n` start arguments run more commands after `CMD=n` (emulator tests). Not done: the
+pictures themselves drawn in the composer (their names are), HTML replies quoting the original's HTML,
+Sieve for server-side automatic replies, .pst import (left out).
 
 ## Issues
 

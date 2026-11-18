@@ -90,6 +90,25 @@ and 32-bit):
   memory only); the Calendar (month, week, work week, day), People and Tasks views on the phase 2b
   core, and meeting invitations answered from the reading pane.
 
+- **Round 3, mail (branch `r3-mail`):** the composer writes **HTML** (new mail by default; replies
+  in the format they answer; Format Text > Plain Text asks before it drops the formatting): Font
+  (drawn in QuillSans, QuillSerif, QuillMono or QuillSansC, sent as Arial, Times New Roman, Courier
+  New, Arial Narrow), Font Size (8 to 36 points, each line as tall as its tallest letters), Bold,
+  Italic, Underline, Font Color, Text Highlight Color, Clear All Formatting, Format Painter, real
+  bulleted and numbered lists, pictures put in the text (sent inline as `cid:` in a
+  multipart/related; shown in the composer as their names), your own Business Card (.vcf) and your
+  free times from the calendar; the HTML sent is small and plain (`<div>`, `<ul>`/`<ol>`, `<b>`,
+  `<i>`, `<u>`, one `<span style>`, links for the web addresses typed) with its text/plain
+  alternative. **Junk E-mail Options' lists now sort mail** as it arrives (and the Inbox again on
+  request). **Delay Delivery** holds a message in the Outbox until its time and then sends it.
+  **Send/Receive Progress** is a window of its own with a line per account and step, a gauge and
+  Cancel All. **Remove Attachment** on a received message, **Save Mailbox As** (every folder as
+  .mbox), **Automatic Replies** (answered from this computer while Dispatch runs and fetches mail,
+  once per sender, never to lists or robots), **More Results on the Server** (IMAP SEARCH; the
+  matches not here come down as headers). The window's title follows the module shown, and the File
+  page uses the interface's font. Tried in FS-UAE (AROS, Zune) with AmiSSL 5 against the test
+  servers: see the screenshots' notes in CLAUDE.md.
+
 The tests: 920 checks of the core (also built 32-bit, as the Amiga is), 27 of the network layer
 against a local TLS server, an end-to-end test of IMAP, SMTP, POP3 and account setup against
 strict test servers written in Python (two runs of 51 checks here, 42 on the servers' side), and a

@@ -1289,6 +1289,11 @@ int main(int argc, char **argv)
   if (!cs_fonts_ok()) dp_status("%s", cs_fonts_why());
   else dp_status("Ready.");
   if (args.cmd) dp_command(args.cmd, -1);
+  {
+    /* (testing in an emulator) THEN=n: more commands after CMD's, in order */
+    int i;
+    for (i = 0; i < args.nfiles; i++) if (!strncmp(args.files[i], "THEN=", 5)) dp_command(strtoul(args.files[i] + 5, NULL, 10), -1);
+  }
   while (running) {
     if (ui_sync_running()) {
       /* while Send/Receive runs: no Wait, the step itself waits a few ms on its socket */
