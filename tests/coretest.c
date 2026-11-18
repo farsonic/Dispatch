@@ -7,6 +7,7 @@
 #include <string.h>
 #include "../core/dn.h"
 #include "test.h"
+#include "../core/charset.h"
 
 int t_run, t_fail;
 const char *t_name = "";
@@ -44,6 +45,7 @@ char *t_slurp(const char *path, size_t *n)
 }
 
 #include "test_util.c"
+#include "test_charset.c"
 
 int main(int argc, char **argv)
 {
@@ -53,6 +55,7 @@ int main(int argc, char **argv)
   if (system(cmd) != 0) printf("could not make %s\n", t_tmpdir());
 #define GROUP(name, fn) if (!only || !strcmp(only, name)) fn()
   GROUP("util", util_tests);
+  GROUP("charset", charset_tests);
 #undef GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);
   return t_fail ? 1 : 0;
