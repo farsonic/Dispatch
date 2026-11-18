@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <libraries/mui.h>
 #include <proto/exec.h>
+#include <proto/dos.h>
 #include <proto/intuition.h>
 #include <proto/muimaster.h>
 #include <clib/alib_protos.h>
@@ -576,9 +577,36 @@ void dlg_folder_props(DnFolder *f)
   }
   MUI_DisposeObject(w);
 }
+/* (round 4) a text shown in a window: MUI's Floattext, or where there is none (Zune lacks it) a list of
+   its lines; t is Latin-1, lines separated by \n */
+static void text_window(const char *title, char *t, int fixed)
+{
+  Object *w, *ft, *lst = NULL;
+  ft = FloattextObject, ReadListFrame, MUIA_Floattext_Text, (ULONG)(t ? t : ""), MUIA_Font, fixed ? MUIV_Font_Fixed : MUIV_Font_List, End;
+  if (!ft) lst = ListObject, ReadListFrame, MUIA_List_ConstructHook, MUIV_List_ConstructHook_String, MUIA_List_DestructHook, MUIV_List_DestructHook_String,
+                 MUIA_Font, fixed ? MUIV_Font_Fixed : MUIV_Font_List, End;
+  if (!ft && !lst) return;
+  w = cs_dialog_window(title, ListviewObject, MUIA_Listview_Input, FALSE, MUIA_Listview_List, (ULONG)(ft ? ft : lst),
+        MUIA_FixHeightTxt, (ULONG)"\n\n\n\n\n\n\n\n\n\n\n\n\n\n", MUIA_FixWidthTxt, (ULONG)"MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM", End, "_Close");
+  if (!w) return;
+  if (lst && t) {
+    char *p = t, *e;
+    set(lst, MUIA_List_Quiet, TRUE);
+    for (;;) {
+      e = strchr(p, '\n');
+      if (e) *e = 0;
+      DoMethod(lst, MUIM_List_InsertSingle, (ULONG)p, MUIV_List_Insert_Bottom);
+      if (!e) break;
+      *e = '\n';
+      p = e + 1;
+    }
+    set(lst, MUIA_List_Quiet, FALSE);
+  }
+  cs_run_modal(w, ends_ok, NULL);
+  MUI_DisposeObject(w);
+}
 void dlg_source(const char *raw, size_t n)
 {
-  Object *w;
   char *t;
   DnBuf b;
   dn_buf_init(&b);
@@ -592,11 +620,41 @@ void dlg_source(const char *raw, size_t n)
     b.n = k; if (b.p) b.p[k] = 0;
   }
   t = dn_buf_take(&b);
-  w = cs_dialog_window("View Source", ListviewObject, MUIA_Listview_Input, FALSE,
-        MUIA_Listview_List, FloattextObject, ReadListFrame, MUIA_Floattext_Text, (ULONG)(t ? t : ""), MUIA_Font, MUIV_Font_Fixed, End,
-        MUIA_FixHeightTxt, (ULONG)"\n\n\n\n\n\n\n\n\n\n\n\n\n\n", MUIA_FixWidthTxt, (ULONG)"MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM", End, "_Close");
-  if (w) { cs_run_modal(w, ends_ok, NULL); MUI_DisposeObject(w); }
+  text_window("View Source", t, 1);
   dn_free(t);
+}
+/* (round 4) What's New: the README's newest round (from its last "**Round" paragraph to "**Next:**") */
+void dlg_whats_new(void)
+{
+  BPTR fh = Open((STRPTR)"PROGDIR:README.md", MODE_OLDFILE);
+  char *buf, *from, *to, *p;
+  LONG n;
+  DnBuf b;
+  if (!fh) { cs_ask("_OK", "%s", tr("PROGDIR:README.md isn't there.")); return; }
+  if (!(buf = (char *)dn_alloc(200 * 1024))) { Close(fh); return; }
+  n = Read(fh, buf, 200 * 1024 - 1);
+  Close(fh);
+  if (n < 0) n = 0;
+  buf[n] = 0;
+  from = NULL;
+  for (p = buf; (p = strstr(p, "\n**Round ")); p++) from = p + 1;
+  if (!from) from = buf;
+  to = strstr(from, "\n**Next:**");
+  if (to) *to = 0;
+  dn_buf_init(&b);
+  dn_utf8_to_latin1(from, strlen(from), &b);
+  {
+    /* Markdown's marks taken out: ** and ` */
+    size_t i, k = 0;
+    for (i = 0; i < b.n; i++) {
+      if (b.p[i] == '`' || (b.p[i] == '*' && i + 1 < b.n && b.p[i + 1] == '*')) { if (b.p[i] == '*') i++; continue; }
+      b.p[k++] = b.p[i];
+    }
+    b.n = k; if (b.p) b.p[k] = 0;
+  }
+  text_window("What's New", b.p, 0);
+  dn_buf_free(&b);
+  dn_free(buf);
 }
 
 /* ---------------------------------------------------------------- signatures: [signature N] sections (name, text) */

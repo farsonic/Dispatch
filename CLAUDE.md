@@ -323,6 +323,23 @@ it should). The protocols over TLS are covered natively by `e2e`; on real AmigaO
 installed, Send/Receive end to end is still to be checked, as are the rich text's fonts and colours
 on an 8-bit palette screen.
 
+
+**Round 4 (branch `r4`, 2026-11-18):** CalDAV/CardDAV (`core/dav.c` on `core/xml.c`; Send/Receive runs it
+after an account's mail, Account Settings has its server, Open Shared Calendar adds a server's calendar;
+tests: `coretest dav` with a fake server in memory and out-of-memory runs, `tests/dave2e.c` against
+`tests/servers/davserver.py`), Automatic Replies on the server (`core/sieve.c`, ManageSieve), pictures
+drawn in the reading pane and the composer (`amiga/picdt.c`, datatypes), HTML replies carrying the
+original's HTML (`rich_html_reply`), fonts kept in drafts (`DnRun.face/.pt`), `<style>` sheets' simple
+rules, TNEF (`core/tnef.c`), S/MIME signatures checked (`core/smime.c` on Folio's `core/pki.c`), a word
+index (`core/words.c`), GB18030's four-byte forms, rules on IMAP through the journal, timed draft saving,
+mailto: (SingleTask: a second start hands its address to the running Dispatch through
+`T:Dispatch.mailto`), Notes (Go > Notes), task reminders in the list, the invitation bar on two rows,
+DispatchConvert (`amiga/convert.c`), and the release: `tools/package.sh`, `tools/mkicons.py`,
+`tools/Install-Dispatch`. The gap document: 250 commands done, 3 partly; section 2: 67 done, 8 partly,
+none missing. Still open: OpenPGP, trusted authorities for S/MIME, DNS SRV/MX in account setup, OAuth
+sign-in, JIS X 0212, CSS beyond simple selectors; and everything that needs a server reached over TLS
+from an Amiga (see the emulator notes in README).
+
 ## Issues
 
 Bugs and requests come in as GitHub issues (templates in `.github/ISSUE_TEMPLATE/`). To work on them:

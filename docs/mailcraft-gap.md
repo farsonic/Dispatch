@@ -8,7 +8,7 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 
 ## Summary
 
-- **Ribbon and menu commands:** 333 in MailCraft's catalogue, 253 of them applicable to Dispatch. Dispatch has **250** (✅), **3** partly (🟨) and lacks **0** (⬜); 80 are ➖. So it covers 99% of the applicable commands fully and 100% at least in part.
+- **Ribbon and menu commands:** 333 in MailCraft's catalogue, 253 of them applicable to Dispatch. Dispatch has **251** (✅), **2** partly (🟨) and lacks **0** (⬜); 80 are ➖. So it covers 99% of the applicable commands fully and 100% at least in part.
 - **Beyond the ribbon (section 2):** 81 features: ✅ 67, 🟨 8, ⬜ 0, ➖ 6.
 - **Strongest:** reading hostile mail safely (headers, MIME, character sets, HTML), the store, composing, search, conversations, rules.
 - **Next** (after round 4: CalDAV/CardDAV, Sieve, pictures drawn, HTML replies, TNEF, S/MIME, Notes, DispatchConvert): OpenPGP checking and trusted authorities for S/MIME; and the checks only real AmigaOS 3.x with MUI 3.8 and AmiSSL 5 can make (servers over TLS from an Amiga).
@@ -34,8 +34,8 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 | Meeting | 5 | 5 | 0 | 0 | 0 |
 | People | 18 | 12 | 0 | 0 | 6 |
 | Tasks | 19 | 17 | 0 | 0 | 2 |
-| Help | 5 | 1 | 1 | 0 | 3 |
-| **All** | **333** | **250** | **3** | **0** | **80** |
+| Help | 5 | 2 | 0 | 0 | 3 |
+| **All** | **333** | **251** | **2** | **0** | **80** |
 
 | Area | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|
@@ -439,13 +439,13 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ✅ High Importance (Tags) `tasks.edit` — pimcmd.c ID_TASK_HIGH (a toggle): pim_task_save. tests/pimuitest.c tasks.
 - ✅ Low Importance (Tags) `tasks.edit` — pimcmd.c ID_TASK_LOW (a toggle): pim_task_save.
 
-### Help (5: ✅ 1 · 🟨 1 · ⬜ 0 · ➖ 3)
+### Help (5: ✅ 2 · 🟨 0 · ⬜ 0 · ➖ 3)
 
 - ✅ Help (Help) `help.help` — amiga/main.c ID_HELP: the README in MultiView
 - ➖ Contact Support (Help) `help.support` — it opens a web page of the vendor; Dispatch has no network features beyond mail
 - ➖ Feedback (Help) `help.feedback` — it sends to a web service; issues go to GitHub instead (README)
 - ➖ Show Training (Help) `help.training` — online training videos: a web service
-- 🟨 What's New (Help) `help.whatsNew` — amiga/main.c ID_WHATSNEW: the README (its version notes) in MultiView
+- ✅ What's New (Help) `help.whatsNew` — amiga/dialogs.c dlg_whats_new (round 4): the README's newest round (its notes, Markdown's marks taken out) in a window of its own, a list of lines where Zune has no Floattext; Help still opens the whole README in MultiView.
 
 ## 2. Beyond the ribbon
 

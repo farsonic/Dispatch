@@ -1024,7 +1024,8 @@ void dp_command(ULONG id, LONG value)
   case ID_REF_FLAGGED: refine("is:flagged"); break;
   case ID_REF_IMPORTANT: refine("is:important"); break;
   /* help */
-  case ID_HELP: case ID_WHATSNEW: {
+  case ID_WHATSNEW: dlg_whats_new(); break;
+  case ID_HELP: {
     BPTR in = Open((STRPTR)"NIL:", MODE_OLDFILE);
     if (in) {
       if (SystemTags((STRPTR)"Run >NIL: SYS:Utilities/MultiView PROGDIR:README.md", SYS_Input, in, SYS_Output, 0, TAG_DONE) == -1) Close(in);
