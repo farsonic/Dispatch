@@ -263,6 +263,12 @@ void dp_select_folder(u32 id)
   ui.lv.filter = ML_FILT_ALL;
   if (fpane && cs_get(fpane, MUIA_FPane_Folder) != id) set(fpane, MUIA_FPane_Folder, id);
   dp_refresh_list(1);
+  /* the newest message selected and shown, as Outlook opens a folder */
+  {
+    int r;
+    for (r = 0; r < ui.lv.nrow && ui.lv.row[r].kind == ML_GROUP; r++) ;
+    if (r < ui.lv.nrow) { ml_select(&ui.lv, r, ML_SEL_ONLY); if (mlist) DoMethod(mlist, MUIM_MList_Refresh); dp_show_message(); }
+  }
   {
     char t[100];
     fp_folder_title(f, t, sizeof t);
