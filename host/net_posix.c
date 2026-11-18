@@ -228,5 +228,5 @@ static int p_open(DnNet *net, const char *host, u16 port, const DnNetOpts *o, Dn
   return DN_OK;
 }
 
-static DnNet posix_net = { "POSIX sockets and OpenSSL", p_open, NULL };
+static DnNet posix_net = { "POSIX sockets and OpenSSL", p_open, NULL, 0 };
 DnNet *dn_posix_net(void) { return &posix_net; }

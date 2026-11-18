@@ -43,6 +43,8 @@ struct DnConn {
   char *in; size_t in_n, in_off, in_cap;   /* received, not yet taken (core/net.c) */
   DnBuf out;                  /* queued, not yet sent (core/net.c) */
   void *impl;                 /* the implementation's own */
+  long patience;              /* (round 4) from DnNet.patience: see there */
+  long waited;                /* ms waited in slices since the server last sent or took something */
 };
 
 enum { DN_TLS_NONE, DN_TLS_IMPLICIT, DN_TLS_STARTTLS };
@@ -59,6 +61,11 @@ typedef struct DnNet {
      (DN_ENOHOST, DN_ENONET, DN_ENOTLS ...) */
   int (*open)(struct DnNet *net, const char *host, u16 port, const DnNetOpts *o, DnConn **out);
   void *ctx;
+  /* (round 4) 0: a timeout given to dn_conn_* is the whole wait (DN_ETIMEDOUT when it runs out).
+     Else the front end steps its protocols with short slices (the Amiga: 20 ms between looks at
+     the interface): a slice running out is DN_EAGAIN, and only this many ms in slices with nothing
+     from the server is DN_ETIMEDOUT. Found in FS-UAE: a CalDAV answer 30 ms late failed Send/Receive. */
+  long patience;
 } DnNet;
 
 /* ---- for implementations: a DnConn's common part made and freed */

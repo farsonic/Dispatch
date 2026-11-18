@@ -82,6 +82,15 @@ TEST(memnet_off_script)
   dn_conn_open(net, "x.example.com", 1, NULL, &c);
   CHECK(dn_conn_line(c, &line, 100, 50) == DN_ETIMEDOUT && strstr(c->err, "did not answer"));
   dn_conn_close(c);
+  /* (round 4) stepped in slices (the Amiga's 20 ms): a slice running out is DN_EAGAIN, only the
+     network's patience used up is DN_ETIMEDOUT */
+  net->patience = 120;
+  dn_conn_open(net, "x.example.com", 1, NULL, &c);
+  CHECK(c->patience == 120);
+  CHECK(dn_conn_line(c, &line, 100, 50) == DN_EAGAIN && !c->err[0]);
+  CHECK(dn_conn_line(c, &line, 100, 50) == DN_EAGAIN);
+  CHECK(dn_conn_line(c, &line, 100, 50) == DN_ETIMEDOUT && strstr(c->err, "did not answer"));
+  dn_conn_close(c);
   dn_memnet_free(net);
   dn_buf_free(&line);
   CHECK(dn_conn_open(NULL, "x", 1, NULL, &c) == DN_EINVAL);

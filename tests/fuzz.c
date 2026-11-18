@@ -180,7 +180,7 @@ static int b_open(DnNet *net, const char *host, u16 port, const DnNetOpts *o, Dn
   *out = &b->c;
   return DN_OK;
 }
-static DnNet blob_net = { "fuzz", b_open, NULL };
+static DnNet blob_net = { "fuzz", b_open, NULL, 0 };
 static DnStore *fz_store;
 
 static void sessions(const char *d, size_t n)

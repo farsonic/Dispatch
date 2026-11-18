@@ -29,7 +29,11 @@ int dn_conn_open(DnNet *net, const char *host, u16 port, const DnNetOpts *o, DnC
   *out = NULL;
   if (!net || !net->open || !host || !*host || !port) return DN_EINVAL;
   if (!o) { memset(&def, 0, sizeof def); def.verify = 1; o = &def; }
-  return net->open(net, host, port, o, out);
+  {
+    int r = net->open(net, host, port, o, out);
+    if (!r && *out) { (*out)->patience = net->patience; (*out)->waited = 0; }
+    return r;
+  }
 }
 
 /* wait for the connection (or say DN_EAGAIN at once when timeout is 0) */
@@ -39,7 +43,12 @@ static int wait_for(DnConn *c, int want_write, int timeout_ms)
   if (timeout_ms == 0) return DN_EAGAIN;
   r = c->ops->wait(c, want_write, timeout_ms < 0 ? 60000 : timeout_ms);
   if (r < 0) return r;
-  if (r == 0 && timeout_ms > 0) { snprintf(c->err, sizeof c->err, "%s did not answer in time", c->host); return DN_ETIMEDOUT; }
+  if (r == 0 && timeout_ms > 0) {
+    /* a slice gone by: wait on at the next step, unless the server has been quiet too long */
+    if (c->patience > 0 && (c->waited += timeout_ms) < c->patience) return DN_EAGAIN;
+    snprintf(c->err, sizeof c->err, "%s did not answer in time", c->host);
+    return DN_ETIMEDOUT;
+  }
   return DN_OK;
 }
 
@@ -76,6 +85,7 @@ int dn_conn_flush(DnConn *c, int timeout_ms)
     if (k < 0) { r = k; break; }
     if (k == 0) { if ((r = wait_for(c, 1, timeout_ms))) break; continue; }
     done += (size_t)k;
+    c->waited = 0;
   }
   if (done) {
     memmove(c->out.p, c->out.p + done, c->out.n - done);
@@ -104,7 +114,7 @@ static int fill(DnConn *c, int timeout_ms)
       }
     }
     k = c->ops->recv(c, c->in + c->in_n, c->in_cap - c->in_n);
-    if (k > 0) { c->in_n += (size_t)k; return DN_OK; }
+    if (k > 0) { c->in_n += (size_t)k; c->waited = 0; return DN_OK; }
     if (k == 0) k = DN_ECLOSED;
     if (k != DN_EAGAIN) return k;
     if ((k = wait_for(c, 0, timeout_ms))) return k;

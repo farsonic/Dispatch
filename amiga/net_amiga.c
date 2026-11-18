@@ -226,7 +226,7 @@ static int a_open(DnNet *net, const char *host, u16 port, const DnNetOpts *o, Dn
   return DN_OK;
 }
 
-static DnNet amiga_net = { "bsdsocket.library", a_open, 0 };
+static DnNet amiga_net = { "bsdsocket.library", a_open, 0, 60000 };   /* steps of 20 ms; 60 s of quiet is a timeout */
 
 DnNet *dn_amiga_net(void)
 {
