@@ -28,7 +28,7 @@ test; CI runs them and they must stay green):
 
     sh tools/test.sh            # TMP=<dir> to build somewhere other than /tmp; FUZZ=<n> fuzzes n inputs
 
-It builds the core tests with ASan/UBSan and runs them (expected: `920 tests, 0 failed` or more), the
+It builds the core tests with ASan/UBSan and runs them (expected: `944 tests, 0 failed` or more), the
 same built `-m32` (the Amiga has 32-bit `long` and pointers; skipped where the compiler can't),
 `nettest` (`27 tests, 0 failed`), the end-to-end test (`e2e servers: 42 checks, 0 failed`, after two runs of
 `e2e: 51 checks, 0 failed`; needs Python's ssl), 1000 fuzzed inputs, then `mklang.py --check` and `langcheck.py`
@@ -55,11 +55,28 @@ into `Dispatch` (330 KB with the character set tables). It needs, at these defau
 The core tests also build with vbcc for the 68040 (`-DT_AMIGA`: files in T:, no shell) and run under
 vamos (amitools): `vc +tools/vbcc-aos68k-fpu -c99 -O2 -cpu=68040 -fpu=68040 -dontwarn=175 -DT_AMIGA
 -I. -I$NDK core/*.c tests/coretest.c -o coretest -lm040`, then `vamos -C 68040 -m 8000 -s 256 -V
-work:<dir> -a T:work:t --cwd work: coretest setup` (make `t/dispatch_test/<store>` drawers first).
-The `setup` group passes there; the groups that use the store (store, imap, send) crash vamos with a
-bad current-directory lock after some file calls (also at `-O0`, also phase 1's `store`): vamos or a
-real fault, to be found out on an emulator. vbcc says "this code is weird" (warning 175) about the
-protothreads' case labels inside loops; it is legal C, but check the protocols on a real 68040.
+work:<dir> -a T:work:t --cwd work: coretest` (make the `t/dispatch_test/<store>` drawers first: `store1`
+to `store7`, `store_oom`, `imapstore`, `imapstore2`, `imapstore3`, `popstore`, `smtpstore`, `setupstore`).
+vamos has no `ChangeMode()`, and vbcc's C library opens every update mode (`"r+b"`, `"ab"`, `"a+b"`)
+with `Open()` and then `ChangeMode()` to an exclusive lock, so under vamos those `fopen`s fail; the test
+finds that out at the start and skips the groups that change a store's files (store, mbox, find, imap,
+send, oom): 534 checks then pass. With a `ChangeMode` that says yes (a five-line wrapper that sets
+`amitools.vamos.lib.DosLibrary.DosLibrary.ChangeMode` and calls `amitools.tools.vamos.main`) every group
+runs, and all of them pass at `-O2` and `-O0` (944 checks, as natively). On FS-UAE with the AROS ROM (68040, files on
+a directory drive, `Set TMP DH0:<dir>/t` in the startup-sequence) the same two binaries pass all 944 too. (The "bad current-directory lock" crashes were what came after
+those failed opens: tests going on with what wasn't there and writing through bad pointers.) vamos also
+lets `Rename()` replace a file, which AmigaOS doesn't, and fails a path that starts with `/` from a
+volume's root instead of returning an error, so only an emulator or a real Amiga checks those. The 68k run found and fixed: vbcc's `sscanf` ran a `%[a-z0-9.-]` set on to the closing `]`, so
+`store.txt`'s sections were never read back (now `section_head` in store.c; don't use `%[` sets);
+vbcc's startup ran `main` on a 4 KB stack where the Shell's was smaller, too little for the MIME reader's
+nesting (now `__stack` in `amiga/main.c` and the test); one-at-a-time growth of the MIME part array
+broke the memory into pieces until 8 MB wasn't enough (now doubled). vbcc says "this code is weird"
+(warning 175) about the protothreads' case labels inside loops; it is legal C, but check the protocols
+on a real 68040.
+
+Files the store changes in place are opened with `"r+b"`, which on AmigaOS needs an exclusive lock:
+while another program has a folder's `.mbx` or `.idx` open, appends and mark changes fail with
+`DN_EIO` (and leave the files as they were; `append_file` never makes an existing file again).
 
 Release packages are `.lha`, not committed (attach them to GitHub releases). Before one ships, search
 it for certificate or key material (`BEGIN CERTIFICATE`, `PRIVATE KEY`, `*.crt`, `*.pem`, `*.key`) and

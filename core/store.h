@@ -56,6 +56,9 @@ int  dn_store_save_force(DnStore *s);
 void dn_store_close(DnStore *s);                /* saves if dirty, frees everything */
 int  dn_store_folder_count(const DnStore *s);
 char *dn_store_path(const DnStore *s, const char *name);   /* dir + name: new string */
+/* for tests: 1 makes opening an existing .mbx/.idx to change it fail (as under vamos, or on AmigaOS
+   while another program has the file open); appends and mark changes then fail with DN_EIO */
+void dn_store_test_update_fails(int on);
 
 /* ---- accounts. A new account gets the standard folders (Inbox, Drafts, Sent Items, Deleted
    Items, Junk Email, Archive, Outbox; English names: the front end shows them by kind) */

@@ -33,6 +33,7 @@ int t_run, t_fail;
 /* built for the Amiga (vbcc; run under vamos or on a real machine) with -DT_AMIGA: files go in T:
    and no shell is asked to make drawers (they must be there: tools/vamostest.sh makes them) */
 #ifdef T_AMIGA
+size_t __stack = 65536;      /* as amiga/main.c: vbcc's startup otherwise runs main on 4 KB here */
 #define T_TMP_DEFAULT "T:"
 #define T_NOSHELL
 #else
@@ -113,26 +114,50 @@ char *t_slurp(const char *path, size_t *n)
 #include "test_setup.c"
 #include "test_oom.c"
 
+/* can an existing file be opened to be changed ("r+b")? vbcc's C library does it with Open() and
+   ChangeMode(), which vamos hasn't got: there the groups that change a store's files are skipped */
+static int t_can_update(void)
+{
+  FILE *f = fopen(t_path("update.probe"), "wb");
+  int ok;
+  if (!f) return 0;
+  fputs("probe", f);
+  fclose(f);
+  f = fopen(t_path("update.probe"), "r+b");
+  ok = f != NULL;
+  if (f) fclose(f);
+  remove(t_path("update.probe"));
+  return ok;
+}
+
 int main(int argc, char **argv)
 {
   const char *only = argc > 1 ? argv[1] : NULL;
+  int update;
+#ifdef T_AMIGA
+  setvbuf(stdout, NULL, _IONBF, 0);   /* what was printed survives a crash */
+#endif
   if (t_mkdir(t_tmpdir()) != 0) printf("could not make %s\n", t_tmpdir());
+  update = t_can_update();
+  if (!update) printf("files can't be opened for update here (vamos has no ChangeMode): store, mbox, find, imap, send and oom skipped\n");
 #define GROUP(name, fn) if (!only || !strcmp(only, name)) fn()
+#define STORE_GROUP(name, fn) if ((!only || !strcmp(only, name)) && update) fn()
   GROUP("util", util_tests);
   GROUP("charset", charset_tests);
   GROUP("header", header_tests);
   GROUP("mime", mime_tests);
   GROUP("html", html_tests);
-  GROUP("store", store_tests);
-  GROUP("mbox", mbox_tests);
+  STORE_GROUP("store", store_tests);
+  STORE_GROUP("mbox", mbox_tests);
   GROUP("compose", compose_tests);
-  GROUP("find", find_tests);
+  STORE_GROUP("find", find_tests);
   GROUP("net", net_tests);
-  GROUP("imap", imap_tests);
-  GROUP("send", send_tests);
+  STORE_GROUP("imap", imap_tests);
+  STORE_GROUP("send", send_tests);
   GROUP("setup", setup_tests);
-  GROUP("oom", oom_tests);
+  STORE_GROUP("oom", oom_tests);
 #undef GROUP
+#undef STORE_GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);
   return t_fail ? 1 : 0;
 }

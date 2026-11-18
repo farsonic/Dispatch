@@ -2,14 +2,19 @@
 
 static char store_dir[600];
 
-/* a fresh, empty drawer for a store */
+/* a fresh, empty drawer for a store: the files a store makes removed by name (never a recursive
+   delete, and no shell, so it works the same on the Amiga) */
 static const char *fresh_dir(const char *name)
 {
-  char cmd[2600];
+  static const char *const fixed[] = { "store.txt", "store.new", "store.old" };
+  static const char *const ext[] = { "mbx", "idx", "mbx.new", "idx.new" };
+  char p[700];
+  int i, k;
   snprintf(store_dir, sizeof store_dir, "%s/%s", t_tmpdir(), name);
-  /* the files a store makes, by name (never a recursive delete) */
-  snprintf(cmd, sizeof cmd, "mkdir -p '%s' && cd '%s' && rm -f store.txt store.new store.old f*.mbx f*.idx f*.new", store_dir, store_dir);
-  if (system(cmd) != 0) printf("could not make %s\n", store_dir);
+  if (t_mkdir(store_dir) != 0) printf("could not make %s\n", store_dir);
+  for (i = 0; i < 3; i++) { snprintf(p, sizeof p, "%s/%s", store_dir, fixed[i]); remove(p); }
+  for (i = 0; i < 40; i++)
+    for (k = 0; k < 4; k++) { snprintf(p, sizeof p, "%s/f%d.%s", store_dir, i, ext[k]); remove(p); }
   return store_dir;
 }
 
@@ -253,8 +258,8 @@ TEST(store_recovery)
   dn_free(ip);
   dn_free(dp);
   dn_store_close(s);
-  /* a drawer that isn't there */
-  CHECK(dn_store_open("/nonexistent/dispatch/x", &s) == DN_EIO);
+  /* a drawer that isn't there (in the test drawer: "/x" is the parent drawer on the Amiga) */
+  CHECK(dn_store_open(t_path("nonexistent/x"), &s) == DN_EIO);
 }
 
 TEST(store_categories_and_many)
@@ -290,6 +295,93 @@ TEST(store_categories_and_many)
   dn_store_close(s);
 }
 
+/* a folder's files that can't be opened for update (another program has them, or vamos) are left as
+   they are: adding and marking fail, nothing is made again empty */
+TEST(store_update_fails)
+{
+  DnStore *s = NULL;
+  DnAccount *a;
+  DnFolder *in;
+  u32 id1 = 0, id2 = 0;
+  char *m, *dpath, *ipath;
+  long dsize, isize;
+  const char *dir = fresh_dir("store6");
+  CHECK(dn_store_open(dir, &s) == DN_OK);
+  if (!s) return;
+  a = dn_account_add(s, DN_ACC_LOCAL, "Local", "");
+  in = a ? dn_folder_of_kind(s, a->id, FK_INBOX) : NULL;
+  CHECK(in != NULL);
+  if (!in) { dn_store_close(s); return; }
+  m = mkmsg(1, NULL); CHECK(dn_msg_add(s, in, m, strlen(m), 0, 1000, &id1) == DN_OK); dn_free(m);
+  dpath = fpath(s, in, "mbx");
+  ipath = fpath(s, in, "idx");
+  dsize = file_size(dpath);
+  isize = file_size(ipath);
+  CHECK(dsize > 0 && isize > 0);
+  dn_store_test_update_fails(1);
+  m = mkmsg(2, NULL); CHECK_INT(dn_msg_add(s, in, m, strlen(m), 0, 2000, &id2), DN_EIO); dn_free(m);
+  CHECK(dn_msg_set_flags(s, in, id1, MF_READ, 0) == DN_EIO);
+  dn_store_test_update_fails(0);
+  CHECK_INT(file_size(dpath), dsize);
+  CHECK_INT(file_size(ipath), isize);
+  CHECK(in->total == 1 && in->nmsg == 1 && dn_msg_get(in, id1) && !(dn_msg_get(in, id1)->flags & MF_READ));
+  dn_store_close(s);
+  s = NULL;
+  /* from the files again: the first message is still there */
+  CHECK(dn_store_open(dir, &s) == DN_OK);
+  if (s) {
+    in = s->nacc ? dn_folder_of_kind(s, s->acc[0]->id, FK_INBOX) : NULL;
+    CHECK(in && dn_folder_load(s, in) == DN_OK && in->nmsg == 1 && dn_msg_get(in, id1) && !strcmp(dn_msg_get(in, id1)->subject, "Message number 1"));
+    dn_store_close(s);
+  }
+  dn_free(dpath);
+  dn_free(ipath);
+}
+
+/* section heads read by hand: types with digits, dots and hyphens, ids, and heads that aren't ones */
+TEST(store_section_heads)
+{
+  DnStore *s = NULL;
+  FILE *fp;
+  DnSection *x;
+  const char *dir = fresh_dir("store7");
+  char path[700];
+  snprintf(path, sizeof path, "%s/store.txt", dir);
+  fp = fopen(path, "wb");
+  CHECK(fp != NULL);
+  if (!fp) return;
+  fputs("[store]\nnext.account=5\nfuture.key=kept\n"
+        "[account 4]\nkind=pop3\nname=Home\n"
+        "[folder 9]\naccount=4\nkind=inbox\nname=Inbox\n"
+        "[category 2]\nname=Two\ncolor=00ff00\n"
+        "[x-cal.v2 17]\nurl=file\n"
+        "[rule\t3]\nname=tabbed\n"
+        "[Upper 1]\nname=not a head\n"
+        "[]\nname=nothing\n"
+        "[folder]\nname=no id\n", fp);
+  fclose(fp);
+  CHECK(dn_store_open(dir, &s) == DN_OK);
+  if (!s) return;
+  CHECK(s->nacc == 1 && s->acc[0]->id == 4 && s->acc[0]->kind == DN_ACC_POP3 && !strcmp(s->acc[0]->name, "Home"));
+  CHECK(s->nfold == 1 && s->fold[0]->id == 9 && s->fold[0]->account == 4 && !strcmp(s->fold[0]->name, "Inbox"));
+  CHECK_STR(s->cat[2].name, "Two");
+  CHECK_STR(dn_kv_get(&s->kv, "future.key"), "kept");
+  CHECK(s->next_account == 5 && s->next_folder == 10);
+  x = dn_section_get(s, "x-cal.v2", 17);
+  CHECK(x && !strcmp(dn_kv_get(&x->kv, "url"), "file"));
+  x = dn_section_get(s, "rule", 3);
+  CHECK(x && !strcmp(dn_kv_get(&x->kv, "name"), "tabbed"));
+  CHECK_INT(s->nsec, 2);
+  /* written and read again the same */
+  CHECK(dn_store_save_force(s) == DN_OK);
+  dn_store_close(s);
+  s = NULL;
+  CHECK(dn_store_open(dir, &s) == DN_OK);
+  if (!s) return;
+  CHECK(s->nacc == 1 && s->nfold == 1 && s->nsec == 2 && dn_section_get(s, "x-cal.v2", 17));
+  dn_store_close(s);
+}
+
 static void store_tests(void)
 {
   RUN(kv_and_kinds);
@@ -297,4 +389,6 @@ static void store_tests(void)
   RUN(store_basics);
   RUN(store_recovery);
   RUN(store_categories_and_many);
+  RUN(store_update_fails);
+  RUN(store_section_heads);
 }
