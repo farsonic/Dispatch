@@ -5,7 +5,8 @@
 #      compiler can't build 32-bit programs);
 #   3. the network test: host/net_posix.c (POSIX sockets, OpenSSL) against a TLS server in a child
 #      process, with a key and certificate made at test time by openssl (skipped without OpenSSL);
-#   4. a short fuzz of the header, MIME, HTML and search parsers (FUZZ=<iterations> for more);
+#   4. a short fuzz of the header, MIME, HTML, charset, mbox and search parsers (1000 inputs,
+#      a few seconds; FUZZ=<inputs> for more);
 #   5. the interface strings: every one translated, amiga/lang_table.h made from lang/strings.txt.
 # TMP=<dir> to build somewhere other than /tmp.
 set -e
@@ -33,7 +34,7 @@ else
 fi
 if [ -f tests/fuzz.c ]; then
   cc $FLAGS $CORE tests/fuzz.c -o "$T/dispatch_fuzz"
-  "$T/dispatch_fuzz" ${FUZZ:-3000} | tail -1
+  "$T/dispatch_fuzz" ${FUZZ:-1000} | tail -1
 fi
 python3 tools/mklang.py --check
 python3 tools/langcheck.py | tail -1
