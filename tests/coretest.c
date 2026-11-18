@@ -14,6 +14,9 @@
 #include "../core/flowed.h"
 #include "../core/mime.h"
 #include "../core/html.h"
+#include "../core/model.h"
+#include "../core/summary.h"
+#include "../core/store.h"
 
 int t_run, t_fail;
 const char *t_name = "";
@@ -69,6 +72,7 @@ char *t_slurp(const char *path, size_t *n)
 #include "test_header.c"
 #include "test_mime.c"
 #include "test_html.c"
+#include "test_store.c"
 
 int main(int argc, char **argv)
 {
@@ -82,6 +86,7 @@ int main(int argc, char **argv)
   GROUP("header", header_tests);
   GROUP("mime", mime_tests);
   GROUP("html", html_tests);
+  GROUP("store", store_tests);
 #undef GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);
   return t_fail ? 1 : 0;
