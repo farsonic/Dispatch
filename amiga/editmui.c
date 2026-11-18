@@ -29,6 +29,7 @@
 #include "cs_util.h"
 #include "draw.h"
 #include "rich.h"
+#include "picdt.h"
 #include <stdio.h>
 
 /* a row: a piece of a line (Word Wrap), its height and baseline (the tallest font in it), and for
@@ -53,6 +54,9 @@ typedef struct {
   int nfc;
   LONG pens[NPENS]; int havepens;
   const RichPic *pics; int *npics;
+  /* (round 4) the pictures drawn: each one's bitmap once it was made (tried: a datatype couldn't read it) */
+  struct { const char *data; PicImg img; int tried; } pc[8];
+  struct Screen *scr;
 } VData;
 static struct MUI_CustomClass *vcls;
 #define PAD 4                                   /* pixels round the text */
@@ -114,11 +118,38 @@ static void pic_label(VData *d, unsigned int a, char *out, int cap)
   if (d->pics && d->npics && i < *d->npics) { char l1[80]; dp_l1(d->pics[i].name, l1, sizeof l1); snprintf(out, (size_t)cap, "[%s]", l1); }
   else cs_strlcpy(out, "[?]", (size_t)cap);
 }
+/* picture i drawn (made the first time from its bytes), or NULL: then its name in brackets */
+#define PICMAXH 160
+static PicImg *pic_of(VData *d, int i)
+{
+  int k;
+  const RichPic *p;
+  if (!d->pics || !d->npics || i >= *d->npics || i < 0 || !d->scr) return NULL;
+  p = &d->pics[i];
+  if (!p->data || !p->n) return NULL;
+  for (k = 0; k < 8; k++) if (d->pc[k].data == p->data) return d->pc[k].img.bm ? &d->pc[k].img : NULL;
+  for (k = 0; k < 8 && d->pc[k].data; k++) ;
+  if (k == 8) { pic_image_free(&d->pc[7].img); d->pc[7].data = NULL; k = 7; }
+  d->pc[k].data = p->data;
+  d->pc[k].tried = 1;
+  pic_image(d->scr, p->data, p->n, d->width > 80 ? d->width - 2 * PAD - 24 : 320, PICMAXH, &d->pc[k].img);
+  return d->pc[k].img.bm ? &d->pc[k].img : NULL;
+}
+static void pics_free(VData *d)
+{
+  int k;
+  for (k = 0; k < 8; k++) { pic_image_free(&d->pc[k].img); d->pc[k].data = NULL; d->pc[k].tried = 0; }
+}
 /* the width of letters k..e of line l (one run) */
 static LONG run_w(VData *d, struct RastPort *rp, const TLine *l, long k, long e)
 {
   if (e <= k) return 0;
-  if (d->rich && (attr_at(l, k) & TA_PICTURE)) { char b[90]; use_font(d, rp); pic_label(d, attr_at(l, k), b, sizeof b); return TextLength(rp, (STRPTR)b, (ULONG)strlen(b)) + 4; }
+  if (d->rich && (attr_at(l, k) & TA_PICTURE)) {
+    char b[90];
+    PicImg *pi = pic_of(d, (int)TA_PIC(attr_at(l, k)));
+    if (pi) return pi->w + 4;
+    use_font(d, rp); pic_label(d, attr_at(l, k), b, sizeof b); return TextLength(rp, (STRPTR)b, (ULONG)strlen(b)) + 4;
+  }
   use_run(d, rp, attr_at(l, k));
   return TextLength(rp, (STRPTR)l->s + k, (ULONG)(e - k));
 }
@@ -161,6 +192,8 @@ static void row_metrics(VData *d, Row *r)
       UBYTE soft;
       long e = run_end(d, l, k, end);
       struct TextFont *f = font_of(d, attr_at(l, k), &soft);
+      PicImg *pi = attr_at(l, k) & TA_PICTURE ? pic_of(d, (int)TA_PIC(attr_at(l, k))) : NULL;
+      if (pi && pi->h + 2 > asc) asc = pi->h + 2;           /* a picture stands on the baseline */
       if (f) { if (f->tf_Baseline > asc) asc = f->tf_Baseline; if (f->tf_YSize - f->tf_Baseline > desc) desc = f->tf_YSize - f->tf_Baseline; }
       k = e;
     }
@@ -341,7 +374,10 @@ static void draw_row(VData *d, Object *obj, struct RastPort *rp, long r, LONG y)
       long e = run_end(d, l, k, end);
       unsigned int at = d->rich ? attr_at(l, k) : 0;
       LONG w = run_w(d, rp, l, k, e);
-      if (at & TA_PICTURE) {
+      PicImg *pi = at & TA_PICTURE ? pic_of(d, (int)TA_PIC(at)) : NULL;
+      if (pi) {
+        BltBitMapRastPort(pi->bm, 0, 0, rp, x + 2, y + row->base - pi->h, pi->w, pi->h, 0xC0);
+      } else if (at & TA_PICTURE) {
         char lb[90];
         pic_label(d, at, lb, sizeof lb);
         use_font(d, rp);
@@ -559,9 +595,12 @@ static ULONG vdispatch(__reg("a0") struct IClass *cl, __reg("a2") Object *obj, _
     d->tf = cs_open_font("QuillMono.font", (UWORD)(d->size == 0 ? 11 : d->size == 2 ? 17 : 14));
     d->dirty = 1;
     d->havepens = 0;
+    d->scr = _screen(obj);
     return TRUE;
   case MUIM_Cleanup:
     d = INST_DATA(cl, obj);
+    pics_free(d);
+    d->scr = NULL;
     cs_buf_free(&d->buf);
     free_pens(d, obj);
     close_fonts(d);

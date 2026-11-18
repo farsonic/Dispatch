@@ -33,12 +33,16 @@ extern const char *const rich_hilite_names[RICH_NHILITES + 2];   /* "No Color", 
 #define RICH_DEFAULT_PT 11                                   /* what an attribute's size 0 means */
 
 /* a picture put in the message: pics[i] for TA_MK_PIC(i), with the Content-ID it is sent with */
-typedef struct RichPic { const char *name, *cid; } RichPic;
+typedef struct RichPic { const char *name, *cid; const char *data; unsigned long n; } RichPic;   /* (round 4) its bytes, for drawing it */
 
 /* any formatting at all (attributes, lists, pictures)? */
 int  rich_has_format(const EText *t);
 /* the text as HTML (UTF-8), malloc'd (dn_alloc); NULL without memory */
 char *rich_html(const EText *t, const RichPic *pics, int npics);
+/* (round 4) an HTML reply: the lines above qline (where Outlook's rule is) as rich_html writes
+   them, then the header lines below the rule and the original message's HTML (inner, UTF-8: what
+   was inside its <body>, from dn_html_body_inner) */
+char *rich_html_reply(const EText *t, const RichPic *pics, int npics, long qline, const char *inner);
 /* the text/plain alternative (UTF-8): "* " before bullets, "1. " before numbers, [name] for pictures */
 char *rich_plain(const EText *t, const RichPic *pics, int npics);
 /* a document (dn_html_parse's) into t (replaced; undo cleared): paragraphs, list items, bold,

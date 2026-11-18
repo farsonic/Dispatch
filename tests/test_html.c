@@ -194,8 +194,44 @@ TEST(text_docs)
   dn_doc_free(d);
 }
 
+/* (round 4) the font a run asks for: face by the first family, size in points */
+TEST(html_fonts)
+{
+  const char *h = "<div style=\"font-family:'Times New Roman',serif;font-size:18pt\">a<span style=\"font-size:16px\">b</span></div>"
+                  "<font face=\"Courier New\" size=\"5\">c</font><p style=\"font-family:Arial Narrow\">d</p><p>e</p>";
+  DnDoc *d = NULL;
+  CHECK_INT(dn_html_parse(h, strlen(h), &d), DN_OK);
+  if (!d) return;
+  CHECK(d->nruns >= 5);
+  if (d->nruns >= 5) {
+    CHECK(d->runs[0].face == DN_FACE_SERIF && d->runs[0].pt == 18);
+    CHECK(d->runs[1].face == DN_FACE_SERIF && d->runs[1].pt == 12);
+    CHECK(d->runs[2].face == DN_FACE_MONO && d->runs[2].pt == 18);
+    CHECK(d->runs[3].face == DN_FACE_NARROW && d->runs[3].pt == 0);
+    CHECK(d->runs[4].face == DN_FACE_NONE && d->runs[4].pt == 0);
+  }
+  dn_doc_free(d);
+  CHECK_INT(dn_html_face("\"Segoe UI\", sans-serif", 22), DN_FACE_SANS);
+  CHECK_INT(dn_html_face("Georgia", 7), DN_FACE_SERIF);
+}
+
+TEST(html_body_inner)
+{
+  const char *h = "<!DOCTYPE html><html><head><title>x</title><style>p{color:red}</style></head><BODY bgcolor=white><p>Hi <b>there</b></p>"
+                  "<script>alert(1)</script><!-- c --><img src=\"cid:a@b\"><iframe src=x></iframe></body></html>";
+  DnBuf b;
+  dn_buf_init(&b);
+  CHECK_INT(dn_html_body_inner(h, strlen(h), &b), DN_OK);
+  CHECK_STR(dn_buf_str(&b), "<p>Hi <b>there</b></p><img src=\"cid:a@b\">");
+  CHECK_INT(dn_html_body_inner("<p>no body<script>x", 19, &b), DN_OK);
+  CHECK_STR(dn_buf_str(&b), "<p>no body");
+  dn_buf_free(&b);
+}
+
 static void html_tests(void)
 {
+  RUN(html_body_inner);
+  RUN(html_fonts);
   RUN(html_entities_colors);
   RUN(html_structure);
   RUN(html_safety);

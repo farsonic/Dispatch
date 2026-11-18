@@ -67,6 +67,10 @@ typedef struct Composer {
   u32 src_folder, src_id, draft_id;
   char completing[8][128]; int ncomp;
   char title[120];
+  /* (round 4) an HTML reply or forward: the original's HTML (inside its <body>), the line Outlook's
+     rule starts on and the quoted text as it was put in (while it is unchanged, the original's own
+     HTML goes out below what was written), and the original (for its pictures, cid:) */
+  char *qhtml, *qtext; long qline; char *qraw; size_t qrawn;
 } Composer;
 static Composer *cw[NCW];
 static int active = -1;
@@ -182,6 +186,7 @@ static void dispose(int slot)
   text_free(&k->text);
   dn_compose_free(&k->c);
   { int i; for (i = 0; i < k->npic; i++) dn_free(k->picdata[i]); }
+  dn_free(k->qhtml); dn_free(k->qtext); dn_free(k->qraw);
   dn_free(k);
   cw[slot] = NULL;
   if (active == slot) active = -1;
@@ -198,6 +203,66 @@ static void set_text(Composer *k, const char *utf8)
   dn_buf_free(&b);
 }
 /* the account's signature (for new mail, or replies), "" if none */
+/* (round 4) an HTML reply: the original's HTML kept to go out below what is written, while the
+   quoted text isn't changed (see build) */
+static void quote_html_keep(Composer *k, const char *raw, size_t n)
+{
+  DnMime m;
+  long i, off = 0, len;
+  char *all;
+  if (dn_mime_parse(raw, n, &m)) return;
+  if (m.html >= 0) {
+    DnBuf h, in;
+    dn_buf_init(&h); dn_buf_init(&in);
+    dn_part_text(&m, m.html, &h);
+    if (!h.oom && !dn_html_body_inner(dn_buf_str(&h), h.n, &in) && in.n) k->qhtml = dn_buf_take(&in);
+    dn_buf_free(&h); dn_buf_free(&in);
+  }
+  dn_mime_free(&m);
+  if (!k->qhtml) return;
+  k->qline = -1;
+  for (i = 0; i < k->text.nlines; i++) {
+    if (k->text.lines[i].len >= 32 && !strncmp(k->text.lines[i].s, "________________________________", 32)) { k->qline = i; break; }
+    off += k->text.lines[i].len + 1;
+  }
+  all = text_get(&k->text, &len);
+  if (k->qline < 0 || !all || off > len || !(k->qtext = dn_strdup(all + off)) || !(k->qraw = (char *)dn_alloc(n ? n : 1))) {
+    dn_free(k->qhtml); k->qhtml = NULL; dn_free(k->qtext); k->qtext = NULL;
+  } else { memcpy(k->qraw, raw, n); k->qrawn = n; }
+  free(all);
+}
+/* the quoted part as it was put in? */
+static int quote_unchanged(Composer *k)
+{
+  long i, off = 0, len;
+  char *all;
+  int same;
+  if (!k->qhtml || !k->qtext || k->qline < 0 || k->qline >= k->text.nlines) return 0;
+  for (i = 0; i < k->qline; i++) off += k->text.lines[i].len + 1;
+  if (strncmp(k->text.lines[k->qline].s, "________________________________", 32)) return 0;
+  all = text_get(&k->text, &len);
+  same = all && off <= len && !strcmp(all + off, k->qtext);
+  free(all);
+  return same;
+}
+/* the original's pictures its HTML shows (cid:), sent along with it */
+static void quote_pictures(Composer *k)
+{
+  DnMime m;
+  int i;
+  if (!k->qraw || dn_mime_parse(k->qraw, k->qrawn, &m)) return;
+  for (i = 0; i < m.np; i++) {
+    DnBuf b;
+    char ref[300];
+    if (!m.p[i].cid || strncmp(m.p[i].type, "image/", 6)) continue;
+    snprintf(ref, sizeof ref, "cid:%s", m.p[i].cid);
+    if (!strstr(k->qhtml, ref)) continue;
+    dn_buf_init(&b);
+    if (!dn_part_bytes(&m, i, &b)) { char *fn = dn_part_filename(&m, i); dn_compose_attach(&k->c, fn ? fn : "picture", m.p[i].type, b.p ? b.p : "", b.n, m.p[i].cid); dn_free(fn); }
+    dn_buf_free(&b);
+  }
+  dn_mime_free(&m);
+}
 static const char *signature(DnAccount *a, int reply)
 {
   const char *id = a ? dn_kv_get(&a->kv, reply ? "signature.reply" : "signature.new") : NULL;
@@ -302,6 +367,7 @@ void compose_open(int mode, DnFolder *f, u32 id, const char *to)
         set_text(k, dn_buf_str(&t));
         dn_buf_free(&t);
       }
+      if (k->html && mode != CM_FWDATTACH) quote_html_keep(k, raw.p, raw.n);
     }
     fields_from_compose(k);
   } else {
@@ -391,7 +457,8 @@ static int build(Composer *k, int keep_bcc, DnBuf *out, int check)
         if ((at & TA_PICTURE) && (int)TA_PIC(at) < k->npic) used[TA_PIC(at)] = 1;
       }
     for (i = 0; i < k->npic; i++) if (used[i]) dn_compose_attach(&k->c, k->picname[i], dn_mime_type_for(k->picname[i]), k->picdata[i], k->picn[i], k->piccid[i]);
-    k->c.html = rich_html(&k->text, k->pic, k->npic);
+    if (quote_unchanged(k)) { k->c.html = rich_html_reply(&k->text, k->pic, k->npic, k->qline, k->qhtml); quote_pictures(k); }
+    else k->c.html = rich_html(&k->text, k->pic, k->npic);
     k->c.text = rich_plain(&k->text, k->pic, k->npic);
     if (!k->c.html || !k->c.text) return DN_ENOMEM;
   } else {
@@ -713,7 +780,7 @@ static void insert_picture(Composer *k)
   cs_strlcpy(k->picname[i], nm ? nm : "picture", sizeof k->picname[i]);
   snprintf(k->piccid[i], sizeof k->piccid[i], "image%03d.%08lx@dispatch.localhost", i + 1, (unsigned long)dp_now());
   k->picdata[i] = data; k->picn[i] = (size_t)len;
-  k->pic[i].name = k->picname[i]; k->pic[i].cid = k->piccid[i];
+  k->pic[i].name = k->picname[i]; k->pic[i].cid = k->piccid[i]; k->pic[i].data = k->picdata[i]; k->pic[i].n = (unsigned long)k->picn[i];
   k->npic++;
   dn_free(nm);
   /* the picture's place in the text: one letter standing for it */

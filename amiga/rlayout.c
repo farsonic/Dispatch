@@ -156,9 +156,12 @@ int rl_layout(RlLayout *l, const DnDoc *d, int width, const RlMetrics *m)
     case DN_BK_IMAGE:
       if ((ln = new_line(&s, RL_IMAGE, b->quote, x0, 0, 0))) {
         const DnImage *im = b->image >= 0 && b->image < d->nimages ? &d->images[b->image] : NULL;
-        int h = im && im->height > 0 ? im->height : 2 * lh + 4;
-        if (h < lh + 6) h = lh + 6;
-        if (h > 4 * lh) h = 4 * lh;                      /* a box for it, not its size: it isn't drawn */
+        int h = im && im->height > 0 ? im->height : 2 * lh + 4, pw = 0, ph = 0;
+        if (m->imgsize && m->imgsize(m->ctx, b->image, &pw, &ph) && ph > 0) h = ph + 4;   /* drawn: as tall as it is */
+        else {
+          if (h < lh + 6) h = lh + 6;
+          if (h > 4 * lh) h = 4 * lh;                    /* a box for it, not its size: it isn't drawn */
+        }
         ln->h = (short)h; ln->image = b->image;
         end_line(&s);
       }

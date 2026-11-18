@@ -40,7 +40,12 @@ typedef struct DnRun {
   u16 style;           /* DN_ST_ */
   s16 link;            /* index into DnDoc.links, -1 none */
   u32 color, bg;
+  u8 face;             /* (round 4) the font asked for: 0 none, DN_FACE_ */
+  u8 pt;               /* its size in points (font-size in pt or px, <font size>), 0 none */
 } DnRun;
+enum { DN_FACE_NONE, DN_FACE_SANS, DN_FACE_SERIF, DN_FACE_MONO, DN_FACE_NARROW };
+/* the face a CSS font-family list (or <font face>) means, by its first family */
+int dn_html_face(const char *v, size_t n);
 
 typedef struct DnBlock {
   u8  kind;            /* DN_BK_ */
@@ -86,6 +91,10 @@ void dn_doc_free(DnDoc *d);
    split by tabs, a rule as a line of dashes, pictures as [alt]; new string */
 char *dn_doc_text(const DnDoc *d);
 char *dn_html_to_text(const char *html, size_t n);     /* parse + dn_doc_text */
+/* (round 4) what is inside a message's <body> (all of it if it has none), for quoting it in an
+   HTML reply: <script>, <style>, <head>, <title>, <object>, <iframe> and comments left out; bounded
+   by DN_HTML_MAX_INPUT */
+int  dn_html_body_inner(const char *html, size_t n, DnBuf *out);
 /* a block's text (a pointer into d->text) and its length */
 const char *dn_block_text(const DnDoc *d, const DnBlock *b, size_t *len);
 

@@ -25,6 +25,7 @@
 #include "cs_common.h"
 #include "cs_ctx.h"
 #include "cs_lang.h"
+#include "picdt.h"
 
 #define MUIA_Read_AttPop DP_TAG(0x420)   /* (private) the entry chosen in an attachment's list */
 typedef struct {
@@ -38,7 +39,10 @@ typedef struct {
   CsBuffer buf;
   LONG chipx[16], chipy[16], chipw[16];
   LONG invx[4], invw[4], invy; int lastinv;   /* the invitation bar's buttons */
+  int invr[4], invrows;                        /* (round 4) each one's row: a narrow pane puts them on two */
   const char *empty;
+  struct { int image; PicImg img; } pc[8]; int npc;   /* (round 4) the message's pictures drawn */
+  struct Screen *scr;
 } RData;
 static struct MUI_CustomClass *rcls;
 static const char *const inv_labels[] = { "Accept", "Tentative", "Decline", "Propose New Time..." };
@@ -50,6 +54,29 @@ static struct TextFont *font_for(RData *d, int style)
   if (style & DN_ST_BIG) return d->f[3] ? d->f[3] : cs_bold();
   if (style & DN_ST_BOLD) return d->f[1] ? d->f[1] : cs_bold();
   return d->f[0] ? d->f[0] : cs_font();
+}
+/* (round 4) picture i of the message drawn: made from its bytes the first time, NULL if it can't be */
+static PicImg *rpic(RData *d, int image)
+{
+  int k;
+  DnBuf b;
+  if (!d->m || !d->m->img || !d->scr || image < 0) return NULL;
+  for (k = 0; k < d->npc; k++) if (d->pc[k].image == image) return d->pc[k].img.bm ? &d->pc[k].img : NULL;
+  if (d->npc == 8) return NULL;
+  k = d->npc++;
+  d->pc[k].image = image;
+  dn_buf_init(&b);
+  if (d->m->img(image, &b) && b.n) pic_image(d->scr, b.p, (unsigned long)b.n, d->width > 60 ? d->width - 40 : 300, 400, &d->pc[k].img);
+  dn_buf_free(&b);
+  return d->pc[k].img.bm ? &d->pc[k].img : NULL;
+}
+static void rpics_free(RData *d) { int k; for (k = 0; k < d->npc; k++) pic_image_free(&d->pc[k].img); d->npc = 0; }
+static int m_imgsize(void *ctx, int image, int *w, int *h)
+{
+  PicImg *p = rpic((RData *)ctx, image);
+  if (!p) return 0;
+  *w = (int)p->w; *h = (int)p->h;
+  return 1;
 }
 static struct RastPort *mrp;              /* the rastport the layout measures with */
 static long m_textw(void *ctx, int style, const char *s, int n) { RData *d = (RData *)ctx; SetFont(mrp, font_for(d, style)); return n > 0 ? TextLength(mrp, (STRPTR)s, (ULONG)n) : 0; }
@@ -83,8 +110,15 @@ static LONG header_layout(RData *d, Object *obj, struct RastPort *rp)
     /* Accept, Tentative, Decline, Propose New Time under the meeting's line */
     LONG bx = 16;
     d->invy = y;
-    for (i = 0; i < 4; i++) { d->invw[i] = dp_textlen(rp, cs_font(), tr(inv_labels[i])) + 16; d->invx[i] = bx; bx += d->invw[i] + 6; }
-    y += lh + 6;
+    d->invrows = 1;
+    for (i = 0; i < 4; i++) {
+      d->invw[i] = dp_textlen(rp, cs_font(), tr(inv_labels[i])) + 16;
+      if (d->invw[i] > w - 24) d->invw[i] = w - 24 > 40 ? w - 24 : 40;
+      if (bx + d->invw[i] > w - 8 && i > 0) { bx = 16; d->invrows++; }   /* what doesn't fit goes on a row of its own */
+      d->invx[i] = bx; d->invr[i] = d->invrows - 1;
+      bx += d->invw[i] + 6;
+    }
+    y += (lh + 6) * d->invrows;
   }
   if (d->m->remote) y += lh + 4;
   if (d->m->natt) {
@@ -106,7 +140,9 @@ static void relayout(RData *d, Object *obj)
   RlMetrics mt;
   mrp = _rp(obj);
   d->headh = header_layout(d, obj, _rp(obj));
-  mt.textw = m_textw; mt.fonth = m_fonth; mt.ctx = d;
+  mt.textw = m_textw; mt.fonth = m_fonth; mt.imgsize = m_imgsize; mt.ctx = d;
+  if (d->width != (int)_mwidth(obj)) rpics_free(d);      /* made again for the new width */
+  d->width = (int)_mwidth(obj);
   rl_layout(&d->l, d->m ? d->m->doc : NULL, (int)_mwidth(obj), &mt);
   d->width = (int)_mwidth(obj);
   d->laid = 1;
@@ -162,13 +198,13 @@ static void draw_header(RData *d, Object *obj, struct RastPort *rp)
   if (m->invite) {
     int k;
     for (k = 0; k < 4; k++) {
-      LONG bx = x0 + d->invx[k];
-      if (bx + d->invw[k] > x1 - 4) break;
-      cs_fill(rp, bx, y, bx + d->invw[k] - 1, y + lh + 2, cs_pen(k == 0 ? CS_T_ACCENT : CS_T_PANEL));
-      cs_rect(rp, bx, y, bx + d->invw[k] - 1, y + lh + 2, cs_pen(k == 0 ? CS_T_ACCENTDARK : CS_T_BORDER2));
-      dp_text(rp, cs_font(), bx + 8, y + 2, tr(inv_labels[k]), -1, d->invw[k] - 10, cs_pen(k == 0 ? CS_T_ONACCENT : CS_T_TEXT));
+      LONG bx = x0 + d->invx[k], by = y + d->invr[k] * (lh + 6);
+      if (bx + d->invw[k] > x1 - 2) continue;
+      cs_fill(rp, bx, by, bx + d->invw[k] - 1, by + lh + 2, cs_pen(k == 0 ? CS_T_ACCENT : CS_T_PANEL));
+      cs_rect(rp, bx, by, bx + d->invw[k] - 1, by + lh + 2, cs_pen(k == 0 ? CS_T_ACCENTDARK : CS_T_BORDER2));
+      dp_text(rp, cs_font(), bx + 8, by + 2, tr(inv_labels[k]), -1, d->invw[k] - 10, cs_pen(k == 0 ? CS_T_ONACCENT : CS_T_TEXT));
     }
-    y += lh + 6;
+    y += (lh + 6) * d->invrows;
   }
   if (m->remote) {
     snprintf(b, sizeof b, tr("To protect your privacy, %d pictures on the web were not downloaded."), m->remote);
@@ -199,6 +235,11 @@ static void draw_line(RData *d, Object *obj, struct RastPort *rp, int k, LONG y0
     cs_fill(rp, bx, y, bx + 1, y + ln->h - 1, cs_pen(q % 2 ? CS_T_DIM : CS_T_ACCENT));
   }
   if (ln->kind == RL_RULE) { cs_fill(rp, x0 + ln->x0, y + ln->h / 2, _mright(obj) - RL_MARGIN, y + ln->h / 2, cs_pen(CS_T_BORDER2)); return; }
+  if (ln->kind == RL_IMAGE && rpic(d, ln->image)) {
+    PicImg *p = rpic(d, ln->image);
+    BltBitMapRastPort(p->bm, 0, 0, rp, x0 + ln->x0, y + 2, p->w, p->h, 0xC0);
+    return;
+  }
   if (ln->kind == RL_IMAGE) {
     const DnImage *im = d->l.doc && ln->image >= 0 && ln->image < d->l.doc->nimages ? &d->l.doc->images[ln->image] : NULL;
     LONG w = 120, bx = x0 + ln->x0;
@@ -298,7 +339,7 @@ CS_DISPATCHER(rdispatch)
   case OM_SET: {
     struct TagItem *tags = ((struct opSet *)msg)->ops_AttrList, *t;
     d = INST_DATA(cl, obj);
-    if ((t = FindTagItem(MUIA_Read_Msg, tags))) { d->m = (ReadMsg *)t->ti_Data; d->top = 0; d->laid = 0; d->hover = -1; if (d->shown) MUI_Redraw(obj, MADF_DRAWOBJECT); }
+    if ((t = FindTagItem(MUIA_Read_Msg, tags))) { rpics_free(d); d->m = (ReadMsg *)t->ti_Data; d->top = 0; d->laid = 0; d->hover = -1; if (d->shown) MUI_Redraw(obj, MADF_DRAWOBJECT); }
     if ((t = FindTagItem(MUIA_Read_Top, tags))) scroll_to(d, obj, (LONG)t->ti_Data);
     if ((t = FindTagItem(MUIA_Read_Zoom, tags)) && (int)t->ti_Data != d->zoom) { d->zoom = (int)t->ti_Data; if (d->f[0]) open_fonts(d); if (d->shown) MUI_Redraw(obj, MADF_DRAWOBJECT); }
     if ((t = FindTagItem(MUIA_Read_Empty, tags))) { d->empty = (const char *)t->ti_Data; if (d->shown && !d->m) MUI_Redraw(obj, MADF_DRAWOBJECT); }
@@ -329,10 +370,13 @@ CS_DISPATCHER(rdispatch)
     cs_theme_handler(obj, &d->ehn);
     cs_ctx_attach(obj);
     open_fonts(d);
+    d->scr = _screen(obj);
     return TRUE;
   case MUIM_Cleanup: {
     int i;
     d = INST_DATA(cl, obj);
+    rpics_free(d);
+    d->scr = NULL;
     cs_buf_free(&d->buf);
     for (i = 0; i < 4; i++) if (d->f[i]) { cs_close_font(d->f[i]); d->f[i] = NULL; }
     cs_theme_cleanup(obj);
@@ -372,9 +416,10 @@ CS_DISPATCHER(rdispatch)
     if (im->Class == IDCMP_MOUSEBUTTONS && im->Code == SELECTDOWN && CS_INSIDE(obj, im)) {
       int c = chip_at(d, obj, im->MouseX, im->MouseY), k;
       struct Window *w = _window(obj);
-      if (d->m && d->m->invite && im->MouseY >= _mtop(obj) + d->invy && im->MouseY <= _mtop(obj) + d->invy + fh() + 5) {
+      if (d->m && d->m->invite && im->MouseY >= _mtop(obj) + d->invy && im->MouseY <= _mtop(obj) + d->invy + (fh() + 9) * d->invrows) {
         int k;
-        for (k = 0; k < 4; k++) if (im->MouseX >= _mleft(obj) + d->invx[k] && im->MouseX < _mleft(obj) + d->invx[k] + d->invw[k]) {
+        LONG row = (im->MouseY - _mtop(obj) - d->invy) / (fh() + 9);
+        for (k = 0; k < 4; k++) if (d->invr[k] == row && im->MouseX >= _mleft(obj) + d->invx[k] && im->MouseX < _mleft(obj) + d->invx[k] + d->invw[k]) {
           d->lastinv = k;
           SetAttrs(obj, MUIA_Read_Invite, k, TAG_DONE);
           return MUI_EventHandlerRC_Eat;

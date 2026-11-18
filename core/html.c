@@ -1,6 +1,7 @@
 /* html.c - see html.h
  * SPDX-License-Identifier: GPL-2.0-only */
 #include <string.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include "html.h"
 
@@ -132,6 +133,20 @@ size_t dn_html_entity(const char *s, size_t n, u32 *cp)
 }
 
 /* ---- colours */
+int dn_html_face(const char *v, size_t n)
+{
+  size_t e = 0;
+  const char *s = v;
+  while (n && (*s == ' ' || *s == '"' || *s == '\'')) { s++; n--; }
+  while (e < n && s[e] != ',') e++;
+  if (dn_memcasemem(s, e, "narrow", 6) || dn_memcasemem(s, e, "condensed", 9)) return DN_FACE_NARROW;
+  if (dn_memcasemem(s, e, "mono", 4) || dn_memcasemem(s, e, "courier", 7) || dn_memcasemem(s, e, "consolas", 8)) return DN_FACE_MONO;
+  if (dn_memcasemem(s, e, "sans", 4) || dn_memcasemem(s, e, "arial", 5) || dn_memcasemem(s, e, "helvetica", 9) || dn_memcasemem(s, e, "verdana", 7)
+      || dn_memcasemem(s, e, "calibri", 7) || dn_memcasemem(s, e, "tahoma", 6) || dn_memcasemem(s, e, "segoe", 5)) return DN_FACE_SANS;
+  if (dn_memcasemem(s, e, "serif", 5) || dn_memcasemem(s, e, "times", 5) || dn_memcasemem(s, e, "georgia", 7) || dn_memcasemem(s, e, "cambria", 7)
+      || dn_memcasemem(s, e, "garamond", 8)) return DN_FACE_SERIF;
+  return DN_FACE_NONE;
+}
 u32 dn_html_color(const char *s, size_t n)
 {
   static const struct { const char *n; u32 v; } names[] = {
@@ -199,6 +214,7 @@ typedef struct Ctx {
   s16 number;           /* an <li>'s own number */
   u8 li_used;
   u32 color, bg, blockbg;
+  u8 face, pt;
 } Ctx;
 
 typedef struct P {
@@ -311,7 +327,7 @@ static void add_text(P *p, const char *s, size_t n)
   if (!(b = ensure(p))) return;
   if (b->nrun) {
     r = &d->runs[b->run + b->nrun - 1];
-    if (r->style == c->style && r->link == c->link && r->color == c->color && r->bg == c->bg && r->off + r->len == d->text.n) {
+    if (r->style == c->style && r->link == c->link && r->color == c->color && r->bg == c->bg && r->face == c->face && r->pt == c->pt && r->off + r->len == d->text.n) {
       if (dn_buf_add(&d->text, s, n)) { p->oom = 1; return; }
       r->len += (u32)n;
       return;
@@ -328,6 +344,8 @@ static void add_text(P *p, const char *s, size_t n)
   r->link = c->link;
   r->color = c->color;
   r->bg = c->bg;
+  r->face = c->face;
+  r->pt = c->pt;
 }
 
 /* text as it is in the source: entities decoded, white space collapsed (except in <pre>) */
@@ -510,10 +528,11 @@ static void apply_style(Ctx *c, const char *s, size_t n, u32 *blockbg)
         else if (VIS("px") && x <= 11 && x > 2) c->style |= DN_ST_SMALL;
         else if (VIS("pt") && x >= 14) c->style |= DN_ST_BIG;
         else if (VIS("pt") && x <= 8 && x > 1.5) c->style |= DN_ST_SMALL;
+        if (!c->hidden && x > 0 && x < 100) { if (VIS("pt")) c->pt = (u8)(x + 0.5); else if (VIS("px")) c->pt = (u8)(x * 0.75 + 0.5); }
       }
       else if (!strcmp(prop, "max-height") || !strcmp(prop, "height")) { if (vl && v[0] == '0' && (vl == 1 || !(v[1] >= '0' && v[1] <= '9') ) && atof(v) == 0) mh0 = 1; }
       else if (!strcmp(prop, "overflow")) { if (VIS("hidden")) ovh = 1; }
-      else if (!strcmp(prop, "font-family")) { if (VIS("monospace") || VIS("courier") || VIS("consolas")) c->style |= DN_ST_MONO; }
+      else if (!strcmp(prop, "font-family")) { if (VIS("monospace") || VIS("courier") || VIS("consolas")) c->style |= DN_ST_MONO; c->face = (u8)dn_html_face(v, vl); }
 #undef VIS
     }
   }
@@ -692,8 +711,12 @@ static void start_tag(P *p, int t, const Attr *at, int nat, int selfclose)
     break;
   case T_FONT:
     if ((a = attr(at, nat, "color"))) { u32 x = dn_html_color(a->v, a->vl); if (x) nc.color = x; }
-    if ((a = attr(at, nat, "face")) && (dn_memcasemem(a->v, a->vl, "courier", 7) || dn_memcasemem(a->v, a->vl, "mono", 4))) nc.style |= DN_ST_MONO;
-    if ((a = attr(at, nat, "size")) && a->vl) { if (a->v[0] == '1') nc.style |= DN_ST_SMALL; else if (a->v[0] >= '5' || (a->v[0] == '+' && a->vl > 1 && a->v[1] >= '2')) nc.style |= DN_ST_BIG; }
+    if ((a = attr(at, nat, "face"))) { if (dn_memcasemem(a->v, a->vl, "courier", 7) || dn_memcasemem(a->v, a->vl, "mono", 4)) nc.style |= DN_ST_MONO; nc.face = (u8)dn_html_face(a->v, a->vl); }
+    if ((a = attr(at, nat, "size")) && a->vl) {
+      static const u8 fpt[8] = { 0, 8, 10, 12, 14, 18, 24, 36 };
+      if (a->v[0] == '1') nc.style |= DN_ST_SMALL; else if (a->v[0] >= '5' || (a->v[0] == '+' && a->vl > 1 && a->v[1] >= '2')) nc.style |= DN_ST_BIG;
+      if (a->v[0] >= '1' && a->v[0] <= '7') nc.pt = fpt[a->v[0] - '0'];
+    }
     break;
   case T_TABLE: {
     DnDoc *d = p->d;
@@ -1024,4 +1047,53 @@ char *dn_html_to_text(const char *html, size_t n)
   t = dn_doc_text(d);
   dn_doc_free(d);
   return t;
+}
+
+/* ---- (round 4) the inside of <body> for quoting */
+static const char *ci_find(const char *s, const char *e, const char *w)
+{
+  size_t n = strlen(w);
+  for (; s + n <= e; s++) if (!dn_ncasecmp(s, w, n)) return s;
+  return NULL;
+}
+int dn_html_body_inner(const char *html, size_t n, DnBuf *out)
+{
+  const char *s = html, *e = html + (n > DN_HTML_MAX_INPUT ? DN_HTML_MAX_INPUT : n), *b, *q;
+  static const char *const drop[] = { "script", "style", "head", "title", "object", "iframe", "applet", "noscript" };
+  dn_buf_clear(out);
+  if ((b = ci_find(s, e, "<body")) && (b[5] == '>' || dn_is_space((unsigned char)b[5]))) {
+    const char *gt = memchr(b, '>', (size_t)(e - b));
+    if (gt) s = gt + 1;
+    if ((q = ci_find(s, e, "</body"))) e = q;
+  }
+  while (s < e) {
+    const char *lt = memchr(s, '<', (size_t)(e - s));
+    int i, skipped = 0;
+    if (!lt) { dn_buf_add(out, s, (size_t)(e - s)); break; }
+    dn_buf_add(out, s, (size_t)(lt - s));
+    s = lt;
+    if (e - s >= 4 && !memcmp(s, "<!--", 4)) { const char *c = ci_find(s + 4, e, "-->"); s = c ? c + 3 : e; continue; }
+    for (i = 0; i < (int)(sizeof drop / sizeof drop[0]); i++) {
+      size_t k = strlen(drop[i]);
+      if ((size_t)(e - s) > k + 1 && !dn_ncasecmp(s + 1, drop[i], k) && (s[k + 1] == '>' || s[k + 1] == '/' || dn_is_space((unsigned char)s[k + 1]))) {
+        char close[24];
+        const char *c;
+        snprintf(close, sizeof close, "</%s", drop[i]);
+        c = ci_find(s, e, close);
+        if (c) { const char *gt = memchr(c, '>', (size_t)(e - c)); s = gt ? gt + 1 : e; }
+        else s = e;                     /* never closed: the rest is its */
+        skipped = 1;
+        break;
+      }
+    }
+    if (skipped) continue;
+    if ((size_t)(e - s) > 5 && (!dn_ncasecmp(s, "<html", 5) || !dn_ncasecmp(s, "</html", 6) || !dn_ncasecmp(s, "<meta", 5) || !dn_ncasecmp(s, "<base", 5) || !dn_ncasecmp(s, "<link", 5) || !dn_ncasecmp(s, "<embed", 6) || !dn_ncasecmp(s, "<!doctype", 9))) {
+      const char *gt = memchr(s, '>', (size_t)(e - s));
+      s = gt ? gt + 1 : e;
+      continue;
+    }
+    dn_buf_addc(out, '<');
+    s++;
+  }
+  return out->oom ? DN_ENOMEM : DN_OK;
 }

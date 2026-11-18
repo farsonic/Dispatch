@@ -36,6 +36,8 @@
 #include "pim.h"
 #include "proto_ui.h"
 #include "pimcmd.h"
+#include "../core/transfer.h"
+#include "picdt.h"
 #include "cs_app.h"
 #include "cs_theme.h"
 #include "cs_classes.h"
@@ -316,6 +318,25 @@ int dp_selection(DnMsg **out, u32 *folders, int max)
 
 /* ---------------------------------------------------------------- the reading pane */
 static void addr_line(const char *src, char *out, int cap) { dp_l1(src ? src : "", out, cap); }
+/* (round 4) a picture of the message shown: a cid: part of its own or a data: address (base64);
+   pictures on the web are never fetched */
+static int read_img(int image, DnBuf *out)
+{
+  const DnImage *im;
+  if (!ui.doc || image < 0 || image >= ui.doc->nimages || !ui.mime_ok) return 0;
+  im = &ui.doc->images[image];
+  if (!im->src) return 0;
+  if (im->kind == DN_IMG_CID) {
+    int p = dn_mime_by_cid(&ui.mime, im->src + (dn_casestarts(im->src, "cid:") ? 4 : 0));
+    return p >= 0 && !dn_part_bytes(&ui.mime, p, out) && out->n > 0;
+  }
+  if (im->kind == DN_IMG_DATA) {
+    const char *c = strchr(im->src, ',');
+    if (!c || !dn_casestarts(im->src, "data:image/") || !dn_memcasemem(im->src, (size_t)(c - im->src), ";base64", 7)) return 0;
+    return !dn_base64_decode(c + 1, strlen(c + 1), out) && out->n > 0;
+  }
+  return 0;
+}
 void dp_show_message(void)
 {
   DnMsg *m = ml_row_msg(&ui.lv, ui.lv.focus);
@@ -398,6 +419,7 @@ void dp_show_message(void)
     rm->info = info[0] ? info : NULL;
   }
   rm->doc = ui.doc;
+  rm->img = read_img;
   rm->remote = ui.doc ? ui.doc->remote : 0;
   ui.rfolder = fid; ui.rid = m->id;
   set(readp, MUIA_Read_Msg, (ULONG)rm);
@@ -1252,6 +1274,7 @@ done:
   ml_free(&ui.lv); fp_free(&ui.fv); un_free(&ui.undo);
   if (ui.q) dn_query_free(ui.q);
   ui_proto_exit();
+  pic_exit();
   pim_close();
   if (ui.store) dn_store_close(ui.store);
   cs_tellme_free();

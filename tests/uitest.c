@@ -533,6 +533,7 @@ static void folder_pane(void)
 }
 
 /* ---------------------------------------------------------------- the reading pane */
+static int test_imgsize(void *ctx, int image, int *w, int *h) { *w = 160; *h = 120; return 1; }
 static void reading_layout(void)
 {
   DnDoc *d = NULL;
@@ -541,7 +542,7 @@ static void reading_layout(void)
   const char *text = "Hello Ada,\n\nthe budget is at https://example.org/budget for you to see.\n\n> On Monday you wrote:\n> > Can we meet?\n> Yes.\n";
   int k, quoted = 0, link = -1, deep = 0;
   char *t;
-  m.textw = textwn; m.fonth = fonth; m.ctx = NULL;
+  m.textw = textwn; m.fonth = fonth; m.imgsize = NULL; m.ctx = NULL;
   CHECK_INT(dn_text_doc(text, strlen(text), &d), DN_OK);
   rl_init(&l);
   CHECK_INT(rl_layout(&l, d, 200, &m), DN_OK);
@@ -592,6 +593,11 @@ static void reading_layout(void)
     CHECK(strstr(l.text, "\"quoted\"") != NULL);
     for (k = 0; k < l.nline; k++) if (l.line[k].mark[0] && l.line[k].mark[0] == '1') break;
     CHECK(k < l.nline && !strcmp(l.line[k].mark, "1."));
+    /* (round 4) a picture that is drawn is as tall as it is */
+    m.imgsize = test_imgsize;
+    rl_layout(&l, d, 300, &m);
+    for (k = 0; k < l.nline; k++) if (l.line[k].kind == RL_IMAGE) CHECK_INT(l.line[k].h, 124);
+    m.imgsize = NULL;
     dn_doc_free(d);
   }
   /* an empty document, and a long one */

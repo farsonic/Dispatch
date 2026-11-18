@@ -61,6 +61,7 @@ static void rich_text(void)
   text_append_attr(&t, "See https://example.org/a. ", 27, TA_MK_SIZE(5) | TA_MK_FACE(2));
   text_append_attr(&t, "\032", 1, TA_MK_PIC(0));
   text_append_attr(&t, " <&> caf\351", 10, TA_UNDER | TA_MK_HILITE(1));
+  memset(pics, 0, sizeof pics);
   pics[0].name = "photo.png"; pics[0].cid = "p1@dispatch";
   h = rich_html(&t, pics, 1);
   CHECK(h != NULL);
@@ -83,6 +84,9 @@ static void rich_text(void)
         CHECK(u.lines[0].at[6] & TA_BOLD);
         CHECK(TA_COLOR(u.lines[0].at[13]) == 2);
         CHECK(u.lines[1].para == TP_BULLET && u.lines[3].para == TP_BULLET && u.lines[4].para == TP_NONE);
+        /* (round 4) the face and size come back too (a draft opened again), the body's Arial 11 as no attribute */
+        CHECK(TA_FACE(u.lines[4].at[0]) == 2 && TA_SIZE(u.lines[4].at[0]) == 5);
+        CHECK(TA_FACE(u.lines[0].at[0]) == 0 && TA_SIZE(u.lines[0].at[0]) == 0);
       }
       text_free(&u);
       dn_doc_free(d);
@@ -117,6 +121,20 @@ static void rich_text(void)
     CHECK_INT(rich_nearest(rich_colors, RICH_NCOLORS, 0xFE0101), 2);
   }
   text_free(&t);
+  /* (round 4) an HTML reply: what was written, Outlook's header, the original's own HTML */
+  {
+    EText r;
+    char *x;
+    text_init(&r);
+    text_insert(&r, "Thanks!\n\n________________________________\nFrom: Bob <bob@example.org>\nSubject: Caf\351\n\nHello there", 96);
+    x = rich_html_reply(&r, NULL, 0, 2, "<p style=\"color:red\">Hello <b>there</b></p>");
+    CHECK(x && strstr(x, "<div>Thanks!</div>"));
+    CHECK(x && strstr(x, "<b>From:</b> Bob &lt;bob@example.org&gt;<br>") && strstr(x, "<b>Subject:</b> Caf\303\251<br>"));
+    CHECK(x && strstr(x, "<div><p style=\"color:red\">Hello <b>there</b></p></div>\r\n</body></html>"));
+    CHECK(x && !strstr(x, "<div>Hello there</div>"));      /* the text of the quote isn't written twice */
+    dn_free(x);
+    text_free(&r);
+  }
   {
     /* Insert > Business Card and Calendar */
     DnBuf b;

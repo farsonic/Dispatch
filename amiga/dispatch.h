@@ -66,6 +66,8 @@ typedef struct ReadMsg {
   ReadAtt att[16]; int natt, moreatt;
   int invite;                               /* a meeting request: the info line has Accept, Tentative, Decline, Propose (ID_READINVITE: 0-3) */
   DnDoc *doc;                               /* owned by main.c */
+  /* (round 4) picture i's bytes (a cid: part or a data: address of the message; never the web's): 1 */
+  int (*img)(int image, DnBuf *out);
 } ReadMsg;
 struct MUI_CustomClass *read_class(void);
 #define MUIA_Read_Msg       DP_TAG(0x400)   /* (set) ReadMsg * or NULL (nothing selected) */

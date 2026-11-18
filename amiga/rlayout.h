@@ -16,6 +16,9 @@
 typedef struct RlMetrics {
   long (*textw)(void *ctx, int style, const char *s, int n);   /* Latin-1 text's width in a style (DN_ST_) */
   int (*fonth)(void *ctx, int style);                          /* a line's height in that style */
+  /* (round 4, may be NULL) the size picture i (DnDoc.images) is drawn at: 1, or 0 when it isn't
+     drawn (on the web, or no datatype reads it): then a framed box with its alt text */
+  int (*imgsize)(void *ctx, int image, int *w, int *h);
   void *ctx;
 } RlMetrics;
 

@@ -161,6 +161,39 @@ char *rich_html(const EText *t, const RichPic *pics, int npics)
   dn_buf_adds(&b, "</body></html>\r\n");
   return b.oom ? NULL : dn_buf_take(&b);
 }
+/* (round 4) an HTML reply: what was written above line qline as rich_html has it, then Outlook's
+   header (the rule and the From/Sent/To/Cc/Subject lines from qline on) and the original's own
+   HTML (inner: what was inside its <body>, UTF-8) */
+char *rich_html_reply(const EText *t, const RichPic *pics, int npics, long qline, const char *inner)
+{
+  EText head = *t;
+  char *h, *end;
+  DnBuf b;
+  long i;
+  if (qline < 0 || qline >= t->nlines) return rich_html(t, pics, npics);
+  head.nlines = qline;
+  if (!(h = rich_html(&head, pics, npics))) return NULL;
+  end = strstr(h, "</body></html>");
+  dn_buf_init(&b);
+  dn_buf_add(&b, h, end ? (size_t)(end - h) : strlen(h));
+  dn_free(h);
+  dn_buf_adds(&b, "<div style=\"border:none;border-top:solid #E1E1E1 1.0pt;padding:3.0pt 0 0 0\">\r\n<div>");
+  for (i = qline + 1; i < t->nlines && t->lines[i].len; i++) {
+    const TLine *l = &t->lines[i];
+    const char *colon = memchr(l->s, ':', (size_t)l->len);
+    if (colon) {
+      dn_buf_adds(&b, "<b>");
+      esc(&b, l->s, (long)(colon - l->s) + 1);
+      dn_buf_adds(&b, "</b>");
+      esc2(&b, colon + 1, l->len - (long)(colon - l->s) - 1, 0);
+    } else esc(&b, l->s, l->len);
+    dn_buf_adds(&b, "<br>\r\n");
+  }
+  dn_buf_adds(&b, "</div></div>\r\n<div><br></div>\r\n<div>");
+  dn_buf_adds(&b, inner ? inner : "");
+  dn_buf_adds(&b, "</div>\r\n</body></html>\r\n");
+  return b.oom ? NULL : dn_buf_take(&b);
+}
 char *rich_plain(const EText *t, const RichPic *pics, int npics)
 {
   DnBuf b, l1;
@@ -208,9 +241,15 @@ static unsigned int attr_of_run(const DnRun *r)
   if (r->style & DN_ST_BOLD) a |= TA_BOLD;
   if (r->style & DN_ST_ITALIC) a |= TA_ITALIC;
   if (r->style & DN_ST_UNDER) a |= TA_UNDER;
-  if (r->style & DN_ST_MONO) a |= TA_MK_FACE(3);
-  if (r->style & DN_ST_BIG) a |= TA_MK_SIZE(7);                 /* 16 pt */
-  else if (r->style & DN_ST_SMALL) a |= TA_MK_SIZE(2);          /* 9 pt */
+  /* the face and size asked for (Arial at 11 points is the default: nothing) */
+  if (r->face > DN_FACE_SANS && r->face <= DN_FACE_NARROW) a |= TA_MK_FACE(r->face);
+  else if (r->style & DN_ST_MONO) a |= TA_MK_FACE(3);
+  if (r->pt && r->pt != RICH_DEFAULT_PT) {
+    int i, best = 0;
+    for (i = 1; i < RICH_NSIZES; i++) if (abs(rich_sizes[i] - r->pt) < abs(rich_sizes[best] - r->pt)) best = i;
+    if (rich_sizes[best] != RICH_DEFAULT_PT) a |= TA_MK_SIZE(best + 1);
+  } else if (!r->pt && (r->style & DN_ST_BIG)) a |= TA_MK_SIZE(7);   /* 16 pt */
+  else if (!r->pt && (r->style & DN_ST_SMALL)) a |= TA_MK_SIZE(2);   /* 9 pt */
   if ((r->color & DN_COLOR_SET) && (r->color & 0xFFFFFF) != 0) a |= TA_MK_COLOR(rich_nearest(rich_colors, RICH_NCOLORS, r->color & 0xFFFFFF));
   if ((r->bg & DN_COLOR_SET) && (r->bg & 0xFFFFFF) != 0xFFFFFF) a |= TA_MK_HILITE(rich_nearest(rich_hilites, RICH_NHILITES, r->bg & 0xFFFFFF));
   return a;
