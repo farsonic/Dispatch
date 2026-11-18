@@ -49,7 +49,7 @@ static Object *note(const char *english)
   static int k;
   char *b = w[k++ & 7];
   cs_wrap(tr(english), b, sizeof w[0], 66);
-  return TextObject, MUIA_Text_Contents, (ULONG)b, MUIA_Font, MUIV_Font_Tiny, End;
+  return TextObject, MUIA_Text_Contents, (ULONG)b, MUIA_Font, cs_dialog_font() ? (ULONG)cs_dialog_font() : (ULONG)MUIV_Font_Tiny, End;
 }
 static Object *string_l1(const char *utf8, int max) { char b[400]; to_l1(utf8, b, sizeof b); return cs_string(b, max); }
 static Object *list_object(Object **list, const char *height)

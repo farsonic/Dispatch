@@ -150,7 +150,7 @@ TEST(html_broken)
   HT("x<br/>y</br>z", "x\ny\nz\n");
   HT("<q>said</q>", "\"said\"\n");
   HT("  lots   of\n\n spaces  ", "lots of spaces\n");
-  HT("<div>Gmail</div><div>lines</div><div><br></div><div>next</div>", "Gmail\nlines\nnext\n");
+  HT("<div>Gmail</div><div>lines</div><div><br></div><div>next</div>", "Gmail\nlines\n\nnext\n");   /* (round 3) a <div><br></div> is the blank line a browser shows */
   HT("<dl><dt>Term<dd>Meaning</dl>", "Term\n  Meaning\n");
   HT("<textarea>a &lt; b</textarea><xmp><b>raw</b></xmp>", "a < b\n\n<b>raw</b>\n");
   HT("", "");

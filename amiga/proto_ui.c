@@ -42,8 +42,8 @@ static const char *password(DnStore *s, u32 acc, int kind)
   int i;
   DnAccount *a = dn_account_get(s, acc);
   for (i = 0; i < npw; i++) if (pw[i].acc == acc && pw[i].kind == kind) return pw[i].pass;
-  /* the outgoing server usually takes the incoming one's password */
-  if (kind == 1) for (i = 0; i < npw; i++) if (pw[i].acc == acc && pw[i].kind == 0) return pw[i].pass;
+  /* the outgoing server usually takes the incoming one's password, and the other way round */
+  for (i = 0; i < npw; i++) if (pw[i].acc == acc && pw[i].kind != kind) return pw[i].pass;
   if (!a || !ask || npw == NPASS) return NULL;
   pw[npw].acc = acc; pw[npw].kind = kind; pw[npw].pass[0] = 0;
   if (!ask(askctx, a, kind ? "outgoing mail" : "incoming mail", pw[npw].pass, sizeof pw[npw].pass)) return NULL;

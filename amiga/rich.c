@@ -228,6 +228,8 @@ int rich_from_doc(EText *t, const DnDoc *d)
     int para = bk->kind == DN_BK_ITEM ? (bk->number ? TP_NUMBER : TP_BULLET) : TP_NONE;
     if (bk->kind == DN_BK_IMAGE || bk->kind == DN_BK_RULE) continue;
     if (!first) text_append_attr(&n, "\n", 1, 0);
+    /* an empty paragraph between two (<div><br></div>, <p>s): a line of its own */
+    if (!first && bk->space && bk->kind == DN_BK_PARA && i > 0 && d->blocks[i - 1].kind == DN_BK_PARA) { n.lines[n.nlines - 1].para = TP_NONE; text_append_attr(&n, "\n", 1, 0); }
     first = 0;
     n.lines[n.nlines - 1].para = para;
     for (r = bk->run; r < bk->run + bk->nrun && r < (u32)d->nruns; r++) {

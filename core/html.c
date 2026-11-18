@@ -232,20 +232,21 @@ static void flush(P *p)
 {
   DnDoc *d = p->d;
   DnBlock *b;
+  int br = 0;
   if (!p->open) return;
   p->open = 0;
   if (!d->text.p || d->text.oom) return;    /* out of memory: the parse is failing anyway */
   b = &d->blocks[d->nblocks - 1];
   while (b->nrun) {
     DnRun *r = &d->runs[b->run + b->nrun - 1];
-    while (r->len && (d->text.p[r->off + r->len - 1] == ' ' || d->text.p[r->off + r->len - 1] == '\n')) r->len--;
+    while (r->len && (d->text.p[r->off + r->len - 1] == ' ' || d->text.p[r->off + r->len - 1] == '\n')) { if (d->text.p[r->off + r->len - 1] == '\n') br = 1; r->len--; }
     if (r->len) break;
     b->nrun--;
     d->nruns--;
   }
   if (!b->nrun && b->kind != DN_BK_RULE && b->kind != DN_BK_IMAGE) {
     d->nblocks--;
-    if (b->space) p->gap = 1;
+    if (b->space || br) p->gap = 1;          /* a block of a <br> alone (<div><br></div>): a blank line */
   }
   /* text after the last run kept belongs to nothing: take it back */
   if (d->nruns) {
@@ -507,6 +508,8 @@ static void apply_style(Ctx *c, const char *s, size_t n, u32 *blockbg)
         if (vl && (v[0] >= '0' && v[0] <= '9') && ((VIS("px") && x <= 2) || (VIS("pt") && x <= 1.5) || (VIS("em") && x <= 0.15) || x == 0)) c->hidden = 1;
         else if (VIS("px") && x >= 20) c->style |= DN_ST_BIG;
         else if (VIS("px") && x <= 11 && x > 2) c->style |= DN_ST_SMALL;
+        else if (VIS("pt") && x >= 14) c->style |= DN_ST_BIG;
+        else if (VIS("pt") && x <= 8 && x > 1.5) c->style |= DN_ST_SMALL;
       }
       else if (!strcmp(prop, "max-height") || !strcmp(prop, "height")) { if (vl && v[0] == '0' && (vl == 1 || !(v[1] >= '0' && v[1] <= '9') ) && atof(v) == 0) mh0 = 1; }
       else if (!strcmp(prop, "overflow")) { if (VIS("hidden")) ovh = 1; }
