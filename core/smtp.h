@@ -31,6 +31,7 @@ typedef struct DnSmtpOpts {
   const char *ehlo;           /* the name given in EHLO (NULL: "dispatch.localhost") */
   int dsn;                    /* ask for delivery status notifications of failures and delays */
   const char *ca_file;        /* extra certificates to trust (tests) */
+  DnTime (*now)(void);        /* the clock: Outbox messages held (X-Dispatch-Send-After) until then; NULL: none held */
 } DnSmtpOpts;
 
 typedef struct DnSmtp DnSmtp;
@@ -54,6 +55,11 @@ int  dn_smtp_result(const DnSmtp *sm, int i, const char **text);
 int  dn_smtp_envelope(const char *raw, size_t n, DnBuf *from, DnAddrList *rcpt);   /* From; To, Cc, Bcc (no repeats) */
 int  dn_smtp_strip_bcc(const char *raw, size_t n, DnBuf *out);
 int  dn_smtp_dotstuff(const char *raw, size_t n, DnBuf *out);  /* CRLF lines, leading dots doubled, ".\r\n" at the end */
+/* Delay Delivery: a message whose X-Dispatch-Send-After (ISO 8601) is later than the clock waits in
+   the Outbox; the field is taken out of what is sent, like Bcc. Its time (0 if none) */
+DnTime dn_outbox_send_after(const char *raw, size_t n);
+/* how many of the account's Outbox messages (0: every account's) became due in (from, to] */
+int  dn_outbox_released(DnStore *st, u32 account, DnTime from, DnTime to);
 /* a composed message into the account's Outbox; *id its id there */
 int  dn_outbox_add(DnStore *st, u32 account, DnCompose *c, u32 *id);
 

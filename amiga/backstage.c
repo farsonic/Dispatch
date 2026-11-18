@@ -20,6 +20,7 @@
 #include "draw.h"
 #include "lang.h"
 #include "cs_classes.h"
+#include "cs_theme.h"
 #include "cs_dialog.h"
 #include "cs_util.h"
 #include "cs_lang.h"
@@ -42,7 +43,7 @@ Object *backstage_make(void)
 {
   column = (Object *)NewObject(cs_backstage_class()->mcc_Class, NULL, MUIA_CsBackstage_Ids, (ULONG)dc_filepage, TAG_DONE);
   if (!column) return NULL;
-  pages = PageGroup,
+  pages = PageGroup, CS_DLG,
     /* Info */
     Child, VGroup, InnerSpacing(12, 8),
       Child, CsTitle(tr("Account Information")),

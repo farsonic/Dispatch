@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "smtp.h"
+#include "datetime.h"
 #include "pt.h"
 #include "header.h"
 #include "imap.h"
@@ -90,7 +91,7 @@ int dn_smtp_strip_bcc(const char *raw, size_t n, DnBuf *out)
     i = e;
     if (e - s <= 2 && (raw[s] == '\n' || raw[s] == '\r')) { dn_buf_add(out, raw + s, n - s); break; }   /* the body */
     if (raw[s] == ' ' || raw[s] == '\t') { if (!skipping) dn_buf_add(out, raw + s, e - s); continue; }
-    skipping = e - s >= 4 && !dn_ncasecmp(raw + s, "Bcc:", 4);
+    skipping = (e - s >= 4 && !dn_ncasecmp(raw + s, "Bcc:", 4)) || (e - s >= 22 && !dn_ncasecmp(raw + s, "X-Dispatch-Send-After:", 22));
     if (!skipping) dn_buf_add(out, raw + s, e - s);
   }
   return out->oom ? DN_ENOMEM : DN_OK;
@@ -205,6 +206,45 @@ int dn_smtp_queue(DnSmtp *sm, const char *from, const char *const *rcpt, int nrc
   return add_msg(sm, from, rcpt, nrcpt, raw, n, 0);
 }
 
+DnTime dn_outbox_send_after(const char *raw, size_t n)
+{
+  size_t i = 0;
+  while (i < n) {
+    size_t s = i, e;
+    while (i < n && raw[i] != '\n') i++;
+    e = i;
+    if (i < n) i++;
+    if (e - s <= 1 && (e == s || raw[s] == '\r')) break;                /* the body */
+    if (e - s > 22 && !dn_ncasecmp(raw + s, "X-Dispatch-Send-After:", 22)) {
+      char v[48];
+      size_t k = s + 22, l = 0;
+      DnTime t = 0;
+      while (k < e && (raw[k] == ' ' || raw[k] == '\t')) k++;
+      while (k < e && raw[k] != '\r' && l + 1 < sizeof v) v[l++] = raw[k++];
+      v[l] = 0;
+      return dn_date_iso_parse(v, &t) ? 0 : t;
+    }
+  }
+  return 0;
+}
+int dn_outbox_released(DnStore *st, u32 account, DnTime from, DnTime to)
+{
+  int a, i, n = 0;
+  for (a = 0; a < st->nacc; a++) {
+    DnFolder *ob;
+    if (account && st->acc[a]->id != account) continue;
+    if (!(ob = dn_folder_of_kind(st, st->acc[a]->id, FK_OUTBOX)) || dn_folder_load(st, ob)) continue;
+    for (i = 0; i < ob->nmsg; i++) {
+      DnBuf raw;
+      DnTime t;
+      if (ob->msg[i].flags & MF_GONE) continue;
+      dn_buf_init(&raw);
+      if (!dn_msg_read(st, ob, ob->msg[i].id, &raw) && (t = dn_outbox_send_after(raw.p, raw.n)) && t > from && t <= to) n++;
+      dn_buf_free(&raw);
+    }
+  }
+  return n;
+}
 int dn_smtp_queue_outbox(DnSmtp *sm)
 {
   DnFolder *ob = dn_folder_of_kind(sm->st, sm->acc, FK_OUTBOX);
@@ -222,6 +262,11 @@ int dn_smtp_queue_outbox(DnSmtp *sm)
     dn_buf_init(&from);
     dn_buf_init(&sendable);
     r = dn_msg_read(sm->st, ob, ob->msg[i].id, &raw);
+    if (!r && sm->o.now) {
+      /* Delay Delivery: held until its time */
+      DnTime t = dn_outbox_send_after(raw.p, raw.n);
+      if (t && t > sm->o.now()) { dn_buf_free(&raw); dn_buf_free(&from); dn_buf_free(&sendable); continue; }
+    }
     if (!r) r = dn_smtp_envelope(raw.p, raw.n, &from, &rc);
     if (!r) r = dn_smtp_strip_bcc(raw.p, raw.n, &sendable);
     if (!r && rc.n && (list = (const char **)dn_alloc((size_t)rc.n * sizeof *list)) != NULL) {

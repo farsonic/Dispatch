@@ -277,11 +277,21 @@ void dp_select_folder(u32 id)
     for (r = 0; r < ui.lv.nrow && ui.lv.row[r].kind == ML_GROUP; r++) ;
     if (r < ui.lv.nrow) { ml_select(&ui.lv, r, ML_SEL_ONLY); if (mlist) DoMethod(mlist, MUIM_MList_Refresh); dp_show_message(); }
   }
-  {
-    char t[100];
-    fp_folder_title(f, t, sizeof t);
-    if (win) { static char title[140]; snprintf(title, sizeof title, "%s - Dispatch", t); set(win, MUIA_Window_Title, (ULONG)title); }
-  }
+  dp_window_title();
+}
+/* the window's title: the folder shown, or the module (Calendar, People, Tasks) */
+void dp_window_title(void)
+{
+  static char title[140];
+  static const char *const mods[] = { "Calendar", "People", "Tasks" };
+  char t[100];
+  DnFolder *f = dn_folder_get(ui.store, ui.folder);
+  if (!win) return;
+  if (ui.module >= 1 && ui.module <= 3) cs_strlcpy(t, tr(mods[ui.module - 1]), sizeof t);
+  else if (f) fp_folder_title(f, t, sizeof t);
+  else cs_strlcpy(t, tr("Mail"), sizeof t);
+  snprintf(title, sizeof title, "%s - Dispatch", t);
+  set(win, MUIA_Window_Title, (ULONG)title);
 }
 int dp_selection(DnMsg **out, u32 *folders, int max)
 {
@@ -506,6 +516,7 @@ static void show_module(int m)
   set(ribbonpage, MUIA_Group_ActivePage, m);
   if (cs_get(rail, MUIA_Rail_Active) != (ULONG)m) set(rail, MUIA_Rail_Active, m);
   if (m && pimv[m]) DoMethod(pimv[m], MUIM_Pim_Refresh);
+  dp_window_title();
   dp_refresh_states();
 }
 

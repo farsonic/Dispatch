@@ -28,6 +28,9 @@
 #include "../core/mime.h"
 #include "../core/html.h"
 #include "../core/summary.h"
+#include "../core/mailtools.h"
+#include "../core/autoreply.h"
+#include "../core/smtp.h"
 #include "../core/mbox.h"
 #include "../core/search.h"
 #include "../core/imap.h"
@@ -298,10 +301,25 @@ static void exercise(const char *d, size_t n)
     }
     na = dn_mime_attachments(&m, idx, inl, 64);
     for (i = 0; i < na; i++) { char *fn = dn_part_filename(&m, idx[i]); dn_free(fn); }
+    /* Remove Attachment (round 3): the message without each of its first attachments, read again */
+    for (i = 0; i < na && i < 3; i++) {
+      DnBuf o;
+      DnMime m2;
+      dn_buf_init(&o);
+      if (dn_mime_remove_part(d, n, idx[i], &o) == DN_OK && dn_mime_parse(o.p ? o.p : "", o.n, &m2) == DN_OK) dn_mime_free(&m2);
+      dn_buf_free(&o);
+    }
     dn_mime_by_cid(&m, "cid:x@y");
     dn_mime_free(&m);
   }
   if (dn_summarize(d, n, &s) == DN_OK) dn_summary_free(&s);
+  {
+    /* Automatic Replies' and Delay Delivery's readers of a header (round 3), on an empty store */
+    static DnStore none;
+    char who[100];
+    dn_autoreply_wants(&none, d, n, who, sizeof who);
+    dn_outbox_send_after(d, n);
+  }
   {
     DnDoc *doc;
     if (dn_html_parse(d, n, &doc) == DN_OK) { char *t = dn_doc_text(doc); dn_free(t); dn_doc_free(doc); }

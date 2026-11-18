@@ -141,6 +141,7 @@ void dp_refresh_states(void);               /* ribbons and menus' enabled and ti
 void dp_show_message(void);                 /* the list's focus in the reading pane */
 void dp_clear_message(void);               /* the reading pane emptied (before folders change) */
 void dp_select_folder(u32 id);
+void dp_window_title(void);                  /* the folder (or module) shown, in the title */
 DnFolder *dp_folder(void);                  /* the folder shown (NULL while searching every folder) */
 DnAccount *dp_account(void);                /* its account */
 int  dp_selection(DnMsg **out, u32 *folders, int max);   /* the messages selected (conversations whole) */
