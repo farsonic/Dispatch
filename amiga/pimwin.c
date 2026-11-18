@@ -278,7 +278,7 @@ int pw_event(PimEventForm *f)
         Child, orgline ? orgline : (Object *)note(ro ? "This calendar is only read here: Copy to My Calendar to change the appointment." :
                                                   f->occ ? "You are changing this occurrence only; Edit Series changes them all." :
                                                   "Attendees: the people to invite, separated by semicolons; Send mails them the invitation."),
-      End, ro ? "_Close" : "_Save && Close");
+      End, ro ? "_Close" : "_Save & Close");
   if (!w) return PW_CANCEL;
   set(ew.show, MUIA_Cycle_Active, f->busy);
   set(ew.rem, MUIA_Cycle_Active, rem_index(f->reminder));
@@ -525,7 +525,7 @@ int pw_contact(PimContactForm *f)
       Child, CsLabel(tr("Name:"), 0), Child, name = str_u8(f->name, 110),
       Child, CsLabel(tr("Members:"), 0), Child, HGroup, Child, mem = str_u8(f->members, 990), Child, button_id("_Address Book...", W_BOOK), End,
       Child, CsLabel(tr("Notes:"), 0), Child, notes = str_u8(f->notes, 990), End,
-      Child, note("Members: names or addresses separated by semicolons; a contact's details come from the contact."), End, "_Save && Close");
+      Child, note("Members: names or addresses separated by semicolons; a contact's details come from the contact."), End, "_Save & Close");
   else
     w = cs_dialog_window(title, VGroup, Child, ColGroup(4),
       Child, CsLabel(tr("Full name:"), 0), Child, name = str_u8(f->name, 110), Child, CsLabel(tr("Company:"), 0), Child, comp = str_u8(f->company, 110),
@@ -540,7 +540,7 @@ int pw_contact(PimContactForm *f)
       Child, CsLabel(tr("Categories:"), 0), Child, HGroup, Child, cats = str_u8(f->categories, 190), Child, button_id("Categori_ze...", W_CATS), End,
       Child, CsLabel(tr("Notes:"), 0), Child, notes = str_u8(f->notes, 990),
       End,
-      Child, cs_check("Favorite", f->favorite, &fav), End, "_Save && Close");
+      Child, cs_check("Favorite", f->favorite, &fav), End, "_Save & Close");
   if (!w) return 0;
   set(w, MUIA_Window_ActiveObject, (ULONG)name);
   {
@@ -605,7 +605,7 @@ int pw_task(PimTaskForm *f)
     Child, CsLabel(tr("Categories:"), 0), Child, HGroup, Child, cats = str_u8(f->categories, 190), Child, button_id("Categori_ze...", W_CATS), End,
     Child, CsLabel(tr("Notes:"), 0), Child, notes = str_u8(f->notes, 990), End,
     Child, note(f->frommsg ? "This task stands for a flagged message: completing it completes the message's flag." : "Dates as 2026-11-20; leave the due date empty for none."),
-  End, "_Save && Close");
+  End, "_Save & Close");
   if (!w) return 0;
   set(st, MUIA_Cycle_Active, f->status); set(imp, MUIA_Cycle_Active, imp_index(f->importance));
   set(pct, MUIA_String_Accept, (ULONG)"0123456789");
@@ -694,16 +694,19 @@ static void rem_each(ULONG id)
   static const long snz[] = { 5, 10, 15, 30, 60, 120, 240, 1440, 10080 };
   LONG a = list_active(rlist);
   int i;
-  if (id == W_DISMISSALL) { for (i = 0; i < nrems; i++) rem_done(&rems[i], 0); rem_changed = 1; rem_fill(); return; }
+  if (id == W_DISMISSALL) { for (i = 0; i < nrems; i++) rem_done(&rems[i], 0); rem_changed = 1; rem_fill(); }
+  if (id == W_DISMISSALL || id == W_DISMISS || id == W_SNOOZE) {
+    if (id != W_DISMISSALL && a >= 0 && a < nrems) { if (id == W_DISMISS) rem_done(&rems[a], 0); else rem_done(&rems[a], dp_now() + (DnTime)snz[cs_get(rsnooze, MUIA_Cycle_Active)] * 60); rem_changed = 1; rem_fill(); }
+    if (!nrems) DoMethod(app, MUIM_Application_ReturnID, CS_ID_OK);      /* nothing left: the window goes */
+    return;
+  }
   if (a < 0 || a >= nrems) return;
-  if (id == W_DISMISS) { rem_done(&rems[a], 0); rem_changed = 1; rem_fill(); }
-  if (id == W_SNOOZE) { rem_done(&rems[a], dp_now() + (DnTime)snz[cs_get(rsnooze, MUIA_Cycle_Active)] * 60); rem_changed = 1; rem_fill(); }
 }
 static PimReminder rem_open;
 int pw_reminders(void)
 {
   static const char *const snzlab[] = { "5 minutes", "10 minutes", "15 minutes", "30 minutes", "1 hour", "2 hours", "4 hours", "1 day", "1 week", NULL };
-  static const ULONG ends[] = { W_OPEN, 0 };
+  static const ULONG ends[] = { CS_ID_OK, W_OPEN, 0 };
   Object *w, *lv;
   ULONG r;
   rem_changed = 0;

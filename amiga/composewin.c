@@ -25,6 +25,7 @@
 #include "dispatch.h"
 #include "draw.h"
 #include "pim.h"
+#include "pimwin.h"
 #include "proto_ui.h"
 #include "cs_classes.h"
 #include "cs_dialog.h"
@@ -652,23 +653,16 @@ int compose_event(ULONG id, LONG value)
   case ID_C_CLOSE: close_one(slot, 1); return 1;
   case ID_C_CHECKNAMES: check_names(k); break;
   case ID_C_ADDRBOOK: {
-    /* the contacts as a list; the one chosen goes into To */
-    static PimContact pc[40];
-    static char lab[40][128];
-    static const char *labs[41];
-    int n = pim_contacts(ui.store, NULL, pc, 40), i;
-    struct Window *w = _window(k->to);
-    if (!n) { dp_status("No contacts yet"); break; }
-    for (i = 0; i < n; i++) {
-      DnAddr a; DnBuf b;
-      a.name = (char *)pc[i].name; a.addr = (char *)pc[i].email;
-      dn_buf_init(&b); dn_addr_display(&a, &b); to_l1(dn_buf_str(&b), lab[i], sizeof lab[i]); dn_buf_free(&b);
-      cs_strlcpy(k->completing[i < 8 ? i : 7], lab[i], 128);
-      labs[i] = lab[i];
+    /* the Address Book (pimwin.c): contacts picked into To, Cc and Bcc */
+    char to[2000], cc[2000], bcc[2000];
+    cs_strlcpy(to, (const char *)cs_get(k->to, MUIA_String_Contents), sizeof to);
+    cs_strlcpy(cc, (const char *)cs_get(k->cc, MUIA_String_Contents), sizeof cc);
+    cs_strlcpy(bcc, (const char *)cs_get(k->bcc, MUIA_String_Contents), sizeof bcc);
+    if (pw_address_book(to, cc, bcc, sizeof to)) {
+      set(k->to, MUIA_String_Contents, (ULONG)to); set(k->cc, MUIA_String_Contents, (ULONG)cc); set(k->bcc, MUIA_String_Contents, (ULONG)bcc);
+      if (bcc[0] && !k->showbcc) { k->showbcc = 1; show_fields(k); }
+      k->dirty = 1;
     }
-    labs[n > 8 ? 8 : n] = NULL;
-    k->ncomp = n > 8 ? 8 : n; k->field = 0;
-    if (w) cs_popup(k->body, w->LeftEdge + _mleft(k->to), w->TopEdge + _mbottom(k->to) + 1, _mwidth(k->to), labs, NULL, k->ncomp, -1, MUIA_View_Pick);
     break;
   }
   case ID_C_ATTACH: attach_file(k); break;

@@ -983,7 +983,7 @@ Tentative	Mit Vorbehalt	Provisoire	Provisional	Provvisorio
 Accepts the meeting for now: it shows as tentative.	Sagt die Besprechung vorläufig zu: Sie erscheint als mit Vorbehalt.	Accepte la réunion pour l'instant : elle apparaît comme provisoire.	Acepta la reunión de momento: aparece como provisional.	Accetta la riunione per ora: appare come provvisoria.
 Decline	Ablehnen	Refuser	Rechazar	Rifiuta
 Declines the meeting and tells the organizer.	Lehnt die Besprechung ab und teilt es dem Organisator mit.	Refuse la réunion et avertit l'organisateur.	Rechaza la reunión y avisa al organizador.	Rifiuta la riunione e avvisa l'organizzatore.
-Meeting request: %s, %s. Accept, Tentative or Decline (Home > Actions, right-click).	Besprechungsanfrage: %s, %s. Zusagen, Mit Vorbehalt oder Ablehnen (Start > Aktionen, Rechtsklick).	Demande de réunion : %s, %s. Accepter, Provisoire ou Refuser (Accueil > Actions, clic droit).	Convocatoria: %s, %s. Aceptar, Provisional o Rechazar (Inicio > Acciones, clic derecho).	Richiesta di riunione: %s, %s. Accetta, Provvisorio o Rifiuta (Home > Azioni, clic destro).
+Meeting request: %s, %s.	Besprechungsanfrage: %s, %s.	Demande de réunion : %s, %s.	Convocatoria: %s, %s.	Richiesta di riunione: %s, %s.
 Meeting: %s, %s.	Besprechung: %s, %s.	Réunion : %s, %s.	Reunión: %s, %s.	Riunione: %s, %s.
 Subject:	Betreff:	Objet :	Asunto:	Oggetto:
 The appointment is in the calendar.	Der Termin ist im Kalender.	Le rendez-vous est dans le calendrier.	La cita está en el calendario.	L'appuntamento è nel calendario.
@@ -1245,7 +1245,7 @@ Respond with _Email	Mit _E-Mail antworten	Répondre par _courrier	Responder con 
 _Send	_Senden	_Envoyer	_Enviar	_Invia
 You are changing this occurrence only; Edit Series changes them all.	Sie ändern nur dieses Vorkommen; Serie bearbeiten ändert alle.	Vous modifiez seulement cette occurrence ; Modifier la série les change toutes.	Solo cambia esta repetición; Editar serie las cambia todas.	Si modifica solo questa occorrenza; Modifica serie le cambia tutte.
 Attendees: the people to invite, separated by semicolons; Send mails them the invitation.	Teilnehmer: die Einzuladenden, durch Semikolons getrennt; Senden schickt ihnen die Einladung.	Participants : les personnes à inviter, séparées par des points-virgules ; Envoyer leur adresse l'invitation.	Asistentes: las personas a invitar, separadas por punto y coma; Enviar les manda la invitación.	Partecipanti: le persone da invitare, separate da punto e virgola; Invia spedisce loro l'invito.
-_Save && Close	_Speichern && schließen	_Enregistrer && fermer	_Guardar && cerrar	_Salva && chiudi
+_Save & Close	_Speichern & schließen	_Enregistrer & fermer	_Guardar & cerrar	_Salva & chiudi
 Add the people to invite: their addresses go in Attendees.	Fügen Sie die Einzuladenden hinzu: ihre Adressen gehören unter Teilnehmer.	Ajoutez les personnes à inviter : leurs adresses vont dans Participants.	Agregue a las personas a invitar: sus direcciones van en Asistentes.	Aggiungere le persone da invitare: i loro indirizzi vanno in Partecipanti.
 Daily	Täglich	Quotidienne	Diaria	Giornaliera
 Weekly	Wöchentlich	Hebdomadaire	Semanal	Settimanale
@@ -1332,3 +1332,11 @@ Delete the calendar %s and everything in it?	Den Kalender %s und alles darin lö
 _Show/Hide	_Anzeigen/Ausblenden	_Afficher/Masquer	_Mostrar u ocultar	_Mostra/Nascondi
 _Add Calendar...	Kalender _hinzufügen...	_Ajouter un calendrier...	_Agregar calendario...	_Aggiungi calendario...
 _Open	Ö_ffnen	_Ouvrir	_Abrir	_Apri
+Meeting canceled: %s, %s.	Besprechung abgesagt: %s, %s.	Réunion annulée : %s, %s.	Reunión cancelada: %s, %s.	Riunione annullata: %s, %s.
+ You accepted.	 Sie haben zugesagt.	 Vous avez accepté.	 Usted aceptó.	 Ha accettato.
+ You answered tentatively.	 Sie haben mit Vorbehalt zugesagt.	 Vous avez répondu provisoirement.	 Usted respondió provisionalmente.	 Ha risposto in modo provvisorio.
+ You declined.	 Sie haben abgelehnt.	 Vous avez refusé.	 Usted rechazó.	 Ha rifiutato.
+%s proposes a new time for %s.	%s schlägt eine neue Zeit für %s vor.	%s propose un nouvel horaire pour %s.	%s propone una nueva hora para %s.	%s propone un nuovo orario per %s.
+%s accepted: %s.	%s hat zugesagt: %s.	%s a accepté : %s.	%s aceptó: %s.	%s ha accettato: %s.
+%s declined: %s.	%s hat abgelehnt: %s.	%s a refusé : %s.	%s rechazó: %s.	%s ha rifiutato: %s.
+%s answered tentatively: %s.	%s hat mit Vorbehalt zugesagt: %s.	%s a répondu provisoirement : %s.	%s respondió provisionalmente: %s.	%s ha risposto in modo provvisorio: %s.

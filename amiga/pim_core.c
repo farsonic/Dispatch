@@ -794,6 +794,9 @@ int pim_find_time(DnStore *s, const PimEventForm *f, long day, int days, DnTime 
     }
   }
   dn_addrlist_free(&l);
+  /* the meeting being moved doesn't count against itself */
+  if (f->id) for (i = j = 0; i < lists[0].n; i++) if (!(lists[0].v[i].start >= f->start && lists[0].v[i].end <= f->end)) lists[0].v[j++] = lists[0].v[i];
+  if (f->id) lists[0].n = j;
   k = dn_find_times(lists, n, from, to, len, 0, 0x3E, 8 * 60, 18 * 60, 30, &zone, out, max);
   dn_busy_free(&lists[0]);
   return k;
@@ -960,6 +963,10 @@ int pim_reminders(DnStore *s, DnTime from, DnTime to, PimReminder *out, int max)
   int i, n = 0;
   if (!ensure(s) || dn_cal_reminders(&cals, from, to, &l)) return 0;
   for (i = 0; i < l.n && n < max; i++) {
+    int k;
+    /* one line an item (a series' latest occurrence), as Outlook's window has it */
+    for (k = 0; k < n; k++) if (out[k].id == KEY(l.v[i].cal->id, l.v[i].item->id)) break;
+    if (k < n) { out[k].when = l.v[i].when; out[k].start = l.v[i].start; continue; }
     memset(&out[n], 0, sizeof out[n]);
     out[n].title = l.v[i].item->summary ? l.v[i].item->summary : "";
     out[n].location = l.v[i].item->location ? l.v[i].item->location : "";
@@ -1471,7 +1478,15 @@ int pim_invite(DnStore *s, const char *raw, size_t n, PimInvite *out)
   out->end = inv.ev->end.kind != DN_CT_NONE ? dn_ct_time(&inv.ev->end, &zone) : out->start;
   {
     int i;
-    for (i = 0; i < cals.ncal && !out->incal; i++) if (cals.cal[i]->kind == DN_CAL_EVENTS && inv.ev->uid && dn_cal_find(cals.cal[i], inv.ev->uid, NULL)) out->incal = 1;
+    DnItem *mine;
+    for (i = 0; i < cals.ncal && !out->incal; i++)
+      if (cals.cal[i]->kind == DN_CAL_EVENTS && inv.ev->uid && (mine = dn_cal_find(cals.cal[i], inv.ev->uid, NULL))) { out->incal = 1; out->partstat = my_response(s, mine); }
+    if (inv.method == DN_ITIP_REPLY || inv.method == DN_ITIP_COUNTER) {
+      if (inv.ev->natt) {
+        out->partstat = inv.ev->att[0].partstat;
+        dn_strlcpy(out->attendee, inv.ev->att[0].name && inv.ev->att[0].name[0] ? inv.ev->att[0].name : inv.ev->att[0].addr, sizeof out->attendee);
+      }
+    }
   }
   dn_invite_free(&inv);
   return DN_OK;
@@ -1513,7 +1528,7 @@ int pim_invite_apply(DnStore *s, const char *raw, size_t n, int *what)
   int nme = my_addrs(s, me, 16), r;
   *what = DN_ITIP_NONE;
   if (!ensure(s) || dn_invite_read(raw, n, me, nme, &inv)) return DN_ENOTFOUND;
-  if (inv.method == DN_ITIP_REQUEST) { dn_invite_free(&inv); return DN_EINVAL; }   /* (that one is answered) */
+  if (inv.method != DN_ITIP_REPLY && inv.method != DN_ITIP_CANCEL) { dn_invite_free(&inv); return DN_EINVAL; }   /* (a request is answered) */
   r = dn_itip_apply(&cals, dn_cal_default(&cals, DN_CAL_EVENTS), &inv, me, nme, DN_PS_NEEDS_ACTION, dp_now(), what);
   dn_invite_free(&inv);
   save();

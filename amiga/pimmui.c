@@ -125,7 +125,7 @@ static void draw_box(VData *d, struct RastPort *rp, const PimEvent *e, const CvB
   if (e->recurring && w > 30) { cs_icon_pen(rp, IC_SNOOZE, b->r.x1 - 10, b->r.y0 + 1, 9, fg); w -= 11; }
   if (e->isprivate && w > 30) { cs_icon_pen(rp, IC_PIN, b->r.x1 - (e->recurring ? 21 : 10), b->r.y0 + 1, 9, fg); w -= 11; }
   dp_l1(e->title, a, sizeof a);
-  if (bar || e->allday) snprintf(t, sizeof t, "%s%s%s", e->cancelled ? tr("Canceled: ") : "", b->cont_before ? "< " : "", a);
+  if (e->allday || (bar && (b->cont_before || e->end - e->start >= 86400))) snprintf(t, sizeof t, "%s%s%s", e->cancelled ? tr("Canceled: ") : "", b->cont_before ? "< " : "", a);
   else { hm(e->start, tm, sizeof tm); snprintf(t, sizeof t, "%s %s%s", tm, e->cancelled ? tr("Canceled: ") : "", a); }
   dp_text(rp, cs_font(), x, y, t, -1, w, fg);
   if (!bar && b->r.y1 - b->r.y0 >= 2 * fh() + 2 && e->location[0]) {

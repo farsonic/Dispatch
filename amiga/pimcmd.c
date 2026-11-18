@@ -431,7 +431,6 @@ static u32 sel_task(void)
 }
 
 /* ---------------------------------------------------------------- reminders */
-static DnTime shown_upto;
 static void open_reminder(const PimReminder *r)
 {
   if (r->kind == PIM_REM_MAIL) { DnFolder *f = dn_folder_get(ui.store, r->folder); if (f) dlg_message_window(f, r->msg); return; }
@@ -442,26 +441,39 @@ static void open_reminder(const PimReminder *r)
     if (!pim_event_get(ui.store, r->id, r->start, 0, &f)) { select_event(r->id, r->start); edit_event(&f); }
   }
 }
+static void see_all(void);
 static void reminders_window(void)
 {
   int r = pw_reminders();
-  shown_upto = dp_now();
+  see_all();
   if (r == 2) open_reminder(pw_reminder_opened());
   refresh(1); refresh(3);
   DoMethod(mlist, MUIM_MList_Redraw);
 }
+/* the reminders already shown (an item and when its reminder goes off): the window opens by itself
+   only for one not seen yet, so closing it without dismissing doesn't bring it back every minute */
+static u32 seen[64]; static int nseen;
+static u32 rem_key(const PimReminder *r) { return (r->kind == PIM_REM_MAIL ? (r->folder << 20 ^ r->msg) : r->id) * 2654435761u ^ (u32)r->when; }
+static int is_seen(u32 k) { int i; for (i = 0; i < nseen; i++) if (seen[i] == k) return 1; return 0; }
+static void see_all(void)
+{
+  PimReminder r[32];
+  DnTime now = dp_now();
+  int n = pim_reminders(ui.store, 0, now, r, 32), i;
+  n += pim_mail_reminders(ui.store, now, r + n, 32 - n);
+  nseen = 0;
+  for (i = 0; i < n && nseen < 64; i++) seen[nseen++] = rem_key(&r[i]);
+}
 void pc_tick(void)
 {
-  PimReminder r[4];
+  PimReminder r[32];
   DnTime now = dp_now();
-  int n;
+  int n, i, fresh = 0;
   if (busy_cmd) return;
-  if (!shown_upto) shown_upto = now - 1;
-  /* what has come due since the window was last shown */
-  n = pim_reminders(ui.store, shown_upto, now, r, 4);
-  if (!n) { int k = pim_mail_reminders(ui.store, now, r, 4), i; for (i = 0; i < k; i++) if (r[i].when > shown_upto) n++; }
-  if (n) reminders_window();
-  else shown_upto = now;
+  n = pim_reminders(ui.store, 0, now, r, 32);
+  n += pim_mail_reminders(ui.store, now, r + n, 32 - n);
+  for (i = 0; i < n; i++) if (!is_seen(rem_key(&r[i]))) fresh = 1;
+  if (fresh) reminders_window();
   if (ui.module == 1) refresh(1);                 /* the time line moves */
 }
 
@@ -478,7 +490,6 @@ void pc_init(void)
   ihn.ihn_Method = MUIM_Pim_Tick;
   DoMethod(app, MUIM_Application_AddInputHandler, (ULONG)&ihn);
   ihn_on = 1;
-  shown_upto = dp_now() - 1;
 }
 void pc_exit(void) { if (ihn_on && app) DoMethod(app, MUIM_Application_RemInputHandler, (ULONG)&ihn); ihn_on = 0; }
 

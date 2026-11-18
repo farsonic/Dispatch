@@ -50,6 +50,7 @@
 #include "../core/thread.h"
 #include "../core/header.h"
 #include "../core/calendar.h"
+#include "../core/itip.h"
 
 /* vbcc: the stack the program asks for (its default of 4 KB is far too little for MUI and the core) */
 size_t __stack = 65536;
@@ -363,7 +364,19 @@ void dp_show_message(void)
       char t[120], w[48];
       dp_l1(invite.title, t, sizeof t);
       ml_format_full_date(invite.start, tzoff_, w);
-      snprintf(info, sizeof info, tr(invite.method == 2 ? "Meeting request: %s, %s. Accept, Tentative or Decline (Home > Actions, right-click)." : "Meeting: %s, %s."), t, w);
+      snprintf(info, sizeof info, tr(invite.method == 2 ? "Meeting request: %s, %s." : invite.method == DN_ITIP_CANCEL ? "Meeting canceled: %s, %s." : "Meeting: %s, %s."), t, w);
+      if (invite.method == 2 && invite.incal && invite.partstat != DN_PS_NEEDS_ACTION)
+        cs_strlcpy(info + strlen(info), tr(invite.partstat == DN_PS_ACCEPTED ? " You accepted." : invite.partstat == DN_PS_TENTATIVE ? " You answered tentatively." : " You declined."), sizeof info - strlen(info));
+      if (invite.method == DN_ITIP_REPLY || invite.method == DN_ITIP_COUNTER) {
+        /* a reply to a meeting I organize: noted in the calendar */
+        int what;
+        char a[100];
+        pim_invite_apply(ui.store, ui.raw.p, ui.raw.n, &what);
+        dp_l1(invite.attendee, a, sizeof a);
+        snprintf(info, sizeof info, tr(invite.method == DN_ITIP_COUNTER ? "%s proposes a new time for %s." : invite.partstat == DN_PS_ACCEPTED ? "%s accepted: %s." :
+                                       invite.partstat == DN_PS_DECLINED ? "%s declined: %s." : "%s answered tentatively: %s."), a, t);
+      }
+      if (invite.method == DN_ITIP_CANCEL) { int what; pim_invite_apply(ui.store, ui.raw.p, ui.raw.n, &what); }
     } else if (rm->flagged && m->due) { char dd[48]; ml_format_full_date(m->due, tzoff_, dd); snprintf(info, sizeof info, tr("Follow up. Due by %s."), dd); }
     else if (rm->flagged) cs_strlcpy(info, tr("Follow up."), sizeof info);
     else if (m->flags & MF_ANSWERED) cs_strlcpy(info, tr("You replied to this message."), sizeof info);

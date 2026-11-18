@@ -231,7 +231,12 @@ int  pim_reminder_snooze(DnStore *s, const PimReminder *r, DnTime until);
 /* ---- a meeting invitation in a message: what it is, and answering it (Accept 0, Tentative 1,
    Decline 2, Propose New Time 3 (new_start..new_end): the answer mailed to the organizer through
    the account's Outbox, the meeting put in (or taken out of) the calendar) */
-typedef struct PimInvite { int method; char title[160]; DnTime start, end; char organizer[160]; int me; char org_addr[160], location[160]; int incal; } PimInvite;
+typedef struct PimInvite {
+  int method; char title[160]; DnTime start, end; char organizer[160]; int me; char org_addr[160], location[160];
+  int incal;                 /* (a request) the meeting is in the calendar already */
+  int partstat;              /* a request: my answer in the calendar's copy; a reply: the answer it carries (DN_PS_) */
+  char attendee[160];        /* a reply: who answered */
+} PimInvite;
 int  pim_invite(DnStore *s, const char *raw, size_t n, PimInvite *out);   /* DN_ENOTFOUND: no invitation */
 int  pim_invite_respond(DnStore *s, u32 account, const char *raw, size_t n, int answer, char *err, int cap);
 int  pim_invite_respond_ex(DnStore *s, u32 account, const char *raw, size_t n, int answer, DnTime new_start, DnTime new_end,

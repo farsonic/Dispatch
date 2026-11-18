@@ -350,22 +350,27 @@ static void organizing(void)
     static const char fb[] = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//t//t//EN\r\nBEGIN:VFREEBUSY\r\nUID:fb1@example.net\r\nDTSTAMP:20261118T090000Z\r\n"
                              "ORGANIZER:mailto:carl@example.net\r\nATTENDEE:mailto:carl@example.net\r\nDTSTART:20261127T000000Z\r\nDTEND:20261128T000000Z\r\n"
                              "FREEBUSY:20261127T080000Z/20261127T110000Z\r\nEND:VFREEBUSY\r\nEND:VCALENDAR\r\n";
-    DnTime t[8];
+    DnTime t[16];
     char who[100];
     int k, ad, up;
     CHECK_INT(pim_calendar_import(s, 0, fb, sizeof fb - 1, &ad, &up), DN_OK);
     CHECK_INT(pim_event_get(s, id, 0, 0, &g), DN_OK);
-    k = pim_find_time(s, &g, day_of(2026, 11, 27), 1, t, 8, who, sizeof who);
+    k = pim_find_time(s, &g, day_of(2026, 11, 27), 1, t, 16, who, sizeof who);
     CHECK_STR(who, "carl@example.net");
     CHECK(k >= 2);
     CHECK_INT(t[0], at(2026, 11, 27, 8, 0));             /* before Carl's 9 to 12 */
     CHECK_INT(t[1], at(2026, 11, 27, 12, 0));
-    /* my own time counts: on the 26th the meeting at 15:00 is not offered */
-    k = pim_find_time(s, &g, day_of(2026, 11, 26), 1, t, 8, who, sizeof who);
-    CHECK(k >= 1);
+    /* my own time counts, but not the meeting being moved: on the 26th its own 15:00 is offered,
+       another appointment's time is not */
     {
-      int i, clash = 0;
-      for (i = 0; i < k; i++) if (t[i] > at(2026, 11, 26, 14, 0) && t[i] < at(2026, 11, 26, 16, 0)) clash = 1;
+      PimEventForm o;
+      int i, own = 0, clash = 0;
+      pim_event_form(&o, at(2026, 11, 26, 9, 0), 0);
+      strcpy(o.title, "Other");
+      CHECK_INT(pim_event_save(s, &o, NULL), DN_OK);
+      k = pim_find_time(s, &g, day_of(2026, 11, 26), 1, t, 16, who, sizeof who);
+      for (i = 0; i < k; i++) { if (t[i] == at(2026, 11, 26, 15, 0)) own = 1; if (t[i] > at(2026, 11, 26, 8, 0) && t[i] < at(2026, 11, 26, 10, 0)) clash = 1; }
+      CHECK(own);
       CHECK(!clash);
     }
   }
@@ -379,8 +384,10 @@ static void organizing(void)
   CHECK_INT(count_out(s), 2);
   {
     PimEvent ev[4];
-    CHECK_INT(pim_events(s, at(2026, 11, 26, 0, 0), at(2026, 11, 27, 0, 0), ev, 4), 1);
-    CHECK(ev[0].cancelled);
+    int i, k = pim_events(s, at(2026, 11, 26, 0, 0), at(2026, 11, 27, 0, 0), ev, 4);
+    CHECK_INT(k, 2);                               /* (and "Other") */
+    for (i = 0; i < k && ev[i].id != id; i++) ;
+    CHECK(i < k && ev[i].cancelled);
   }
   pim_close();
   dn_store_close(s);
@@ -436,6 +443,7 @@ static void invitations(void)
   dn_free(out);
   CHECK_INT(pim_invite(s, raw, n, &inv), DN_OK);
   CHECK(inv.incal);
+  CHECK_INT(inv.partstat, DN_PS_TENTATIVE);
   /* from the calendar: Accept, then Propose New Time (a COUNTER), then Respond with Email */
   CHECK_INT(pim_event_respond(s, acc, ev[0].id, 0, 0, 0, NULL, err, sizeof err), DN_OK);
   CHECK_INT(pim_events(s, at(2026, 12, 1, 0, 0), at(2026, 12, 2, 0, 0), ev, 8), 1);
@@ -764,6 +772,19 @@ static void reminders(void)
   CHECK(r[0].kind == PIM_REM_TASK);
   CHECK_INT(pim_reminder_dismiss(s, &r[0], now_ + 300), DN_OK);
   CHECK_INT(pim_reminders(s, 0, now_ + 3600, r, 8), 0);
+  /* a series' reminders: one line, its latest occurrence */
+  {
+    PimEventForm d;
+    u32 did;
+    pim_event_form(&d, now_ - 3 * 86400 + 600, 0);
+    strcpy(d.title, "Daily check"); d.recur.kind = PIM_RECUR_DAILY;
+    CHECK_INT(pim_event_save(s, &d, &did), DN_OK);
+    n = pim_reminders(s, 0, now_, r, 8);
+    CHECK_INT(n, 1);
+    CHECK(n == 1 && r[0].id == did && r[0].start == now_ + 600);
+    CHECK_INT(pim_reminder_dismiss(s, &r[0], now_), DN_OK);
+    CHECK_INT(pim_reminders(s, 0, now_, r, 8), 0);
+  }
   /* kept over a restart */
   pim_close();
   CHECK_INT(pim_reminders(s, 0, now_ + 3600, r, 8), 0);
