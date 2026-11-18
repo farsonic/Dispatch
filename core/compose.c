@@ -9,6 +9,7 @@
 #include "mime.h"
 #include "html.h"
 #include "summary.h"
+#include "charset.h"
 
 void dn_compose_init(DnCompose *c)
 {
@@ -579,4 +580,70 @@ int dn_compose_respond(DnCompose *c, const char *raw, size_t n, int mode, int qu
   dn_summary_free(&sm);
   dn_mime_free(&m);
   return r;
+}
+
+/* ---- (round 4) mailto: */
+static char *pct_decode(const char *s, size_t n, int plus)
+{
+  DnBuf b;
+  size_t i;
+  dn_buf_init(&b);
+  for (i = 0; i < n; i++) {
+    int c = (unsigned char)s[i];
+    if (c == '%' && i + 2 < n) {
+      int h1 = s[i + 1], h2 = s[i + 2], v1, v2;
+      v1 = h1 >= '0' && h1 <= '9' ? h1 - '0' : (h1 | 32) >= 'a' && (h1 | 32) <= 'f' ? (h1 | 32) - 'a' + 10 : -1;
+      v2 = h2 >= '0' && h2 <= '9' ? h2 - '0' : (h2 | 32) >= 'a' && (h2 | 32) <= 'f' ? (h2 | 32) - 'a' + 10 : -1;
+      if (v1 >= 0 && v2 >= 0) { c = v1 * 16 + v2; i += 2; }
+    } else if (c == '+' && plus) c = ' ';
+    if (c == 0) continue;
+    dn_buf_addc(&b, c);
+  }
+  if (b.oom) { dn_buf_free(&b); return NULL; }
+  if (!dn_utf8_valid(b.p ? b.p : "", b.n)) {
+    DnBuf u;
+    dn_buf_init(&u);
+    dn_latin1_to_utf8(b.p ? b.p : "", b.n, &u);
+    dn_buf_free(&b);
+    return dn_buf_take(&u);
+  }
+  return dn_buf_take(&b);
+}
+int dn_mailto_parse(const char *url, DnCompose *c)
+{
+  const char *p, *q, *e;
+  char *v;
+  if (!url || dn_ncasecmp(url, "mailto:", 7)) return DN_EINVAL;
+  if (strlen(url) > 32768) return DN_ELIMIT;
+  p = url + 7;
+  q = strchr(p, '?');
+  e = q ? q : p + strlen(p);
+  if (e > p) {
+    if (!(v = pct_decode(p, (size_t)(e - p), 0))) return DN_ENOMEM;
+    dn_addr_parse(v, strlen(v), &c->to);
+    dn_free(v);
+  }
+  for (p = q ? q + 1 : e; *p;) {
+    const char *amp = strchr(p, '&'), *eq;
+    size_t n = amp ? (size_t)(amp - p) : strlen(p);
+    eq = memchr(p, '=', n);
+    if (eq) {
+      size_t kn = (size_t)(eq - p);
+      if (!(v = pct_decode(eq + 1, n - kn - 1, 0))) return DN_ENOMEM;
+      if (kn == 2 && !dn_ncasecmp(p, "to", 2)) dn_addr_parse(v, strlen(v), &c->to);
+      else if (kn == 2 && !dn_ncasecmp(p, "cc", 2)) dn_addr_parse(v, strlen(v), &c->cc);
+      else if (kn == 3 && !dn_ncasecmp(p, "bcc", 3)) dn_addr_parse(v, strlen(v), &c->bcc);
+      else if (kn == 7 && !dn_ncasecmp(p, "subject", 7)) dn_compose_set(&c->subject, v);
+      else if (kn == 4 && !dn_ncasecmp(p, "body", 4)) {
+        /* CRLF or LF as the text's newlines */
+        char *w = v, *r;
+        for (r = v; *r; r++) if (*r != '\r') *w++ = *r;
+        *w = 0;
+        dn_compose_set(&c->text, v);
+      }
+      dn_free(v);
+    }
+    p += n + (amp ? 1 : 0);
+  }
+  return DN_OK;
 }

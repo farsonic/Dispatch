@@ -695,6 +695,7 @@ static void tasks(void)
   CHECK_INT(g.remind, at(2026, 11, 20, 9, 0));
   n = pim_tasks(s, PIM_TASKS_ACTIVE, pt, 20);
   CHECK(n == 1 && pt[0].importance == DN_IMP_HIGH && pt[0].group == DN_TG_THIS_WEEK);
+  CHECK_INT(pt[0].remind, at(2026, 11, 20, 9, 0));        /* (round 4) the list shows the reminder */
   /* Follow Up: Tomorrow, No Date */
   CHECK_INT(pim_task_follow(s, id, DN_FOLLOW_TOMORROW, 0), DN_OK);
   CHECK_INT(pim_task_get(s, id, &g), DN_OK);

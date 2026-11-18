@@ -179,6 +179,7 @@ void progress_refresh(int force);            /* after each Send/Receive step: at
 int  progress_event(ULONG id);               /* 1 if the progress window's */
 void compose_close_all(void);               /* at the end: every open one offered to Drafts */
 int  compose_count(void);
+void compose_autosave(DnTime now);         /* (round 4) timed saving of messages being written (compose.autosave minutes) */
 int  compose_state(unsigned long id);       /* a composer command's CSS_ state (for the composer that is in front) */
 
 /* ---- dialogs.c */

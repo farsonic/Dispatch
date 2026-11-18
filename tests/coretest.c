@@ -130,6 +130,7 @@ char *t_slurp(const char *path, size_t *n)
 #include "test_pimoom.c"
 #include "test_mail2.c"
 #include "test_dav.c"
+#include "test_sieve.c"
 
 /* can an existing file be opened to be changed ("r+b")? vbcc's C library does it with Open() and
    ChangeMode(), which vamos hasn't got: there the groups that change a store's files are skipped */
@@ -182,6 +183,7 @@ int main(int argc, char **argv)
   STORE_GROUP("pimoom", pimoom_tests);
   STORE_GROUP("mail2", mail2_tests);
   STORE_GROUP("dav", dav_tests);
+  STORE_GROUP("sieve", sieve_tests);
 #undef GROUP
 #undef STORE_GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);

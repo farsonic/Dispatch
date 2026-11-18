@@ -220,8 +220,31 @@ TEST(compose_reply)
   dn_addrlist_free(&me);
 }
 
+/* (round 4) mailto: links (RFC 6068) */
+TEST(mailto)
+{
+  DnCompose c;
+  dn_compose_init(&c);
+  CHECK_INT(dn_mailto_parse("mailto:ada@example.com,bob@example.org?cc=carol@example.net&subject=Caf%C3%A9%20time&body=Line%201%0D%0ALine%202&from=evil@example.com&bcc=dan@example.org", &c), DN_OK);
+  CHECK_INT(c.to.n, 2);
+  CHECK(c.to.n == 2 && !strcmp(c.to.a[1].addr, "bob@example.org"));
+  CHECK(c.cc.n == 1 && !strcmp(c.cc.a[0].addr, "carol@example.net"));
+  CHECK(c.bcc.n == 1);
+  CHECK_STR(c.subject, "Caf\303\251 time");
+  CHECK_STR(c.text, "Line 1\nLine 2");
+  CHECK(!c.from.addr || strcmp(c.from.addr, "evil@example.com"));
+  dn_compose_free(&c);
+  dn_compose_init(&c);
+  CHECK_INT(dn_mailto_parse("mailto:?to=x%40example.org&subject=%E9t%E9", &c), DN_OK);   /* Latin-1 escapes read as such */
+  CHECK(c.to.n == 1 && !strcmp(c.to.a[0].addr, "x@example.org"));
+  CHECK_STR(c.subject, "\303\251t\303\251");
+  CHECK_INT(dn_mailto_parse("http://example.org/", &c), DN_EINVAL);
+  dn_compose_free(&c);
+}
+
 static void compose_tests(void)
 {
+  RUN(mailto);
   RUN(header_writing);
   RUN(compose_build);
   RUN(compose_html_and_ascii);

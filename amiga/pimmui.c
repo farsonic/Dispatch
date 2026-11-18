@@ -397,7 +397,20 @@ static void tasks(VData *d, Object *obj, struct RastPort *rp)
     dp_text(rp, cs_font(), _mright(obj) - 8 - dp_textlen(rp, cs_font(), b), y + 4, b, -1, 120, cs_pen(pt[k].group == DN_TG_OVERDUE ? CS_T_RED : CS_T_DIM));
     if (pt[k].msg) cs_icon(rp, IC_MAIL, _mright(obj) - 140, by, 12, 0);
     if (pt[k].recurring) cs_icon(rp, IC_SNOOZE, _mright(obj) - 156, by, 12, 0);
-    dp_text(rp, pt[k].done ? cs_font() : cs_bold(), bx + 30, y + 4, dp_l1(pt[k].title, a, sizeof a), -1, _mwidth(obj) - 210, cs_pen(pt[k].done ? CS_T_DIM : CS_T_TEXT));
+    {
+      /* (round 4) the reminder: a bell and its time, under the title when the row is tall enough, else after it */
+      LONG tw = _mwidth(obj) - 210;
+      if (pt[k].remind) {
+        char r[60];
+        DnTm tm;
+        dn_time_split(pt[k].remind, dp_tzoff(), &tm);
+        snprintf(r, sizeof r, "%d.%d. %02d:%02d", tm.day, tm.month, tm.hour, tm.min);
+        cs_icon(rp, IC_REMINDER, _mright(obj) - 172, by, 12, 0);
+        if (lh >= 2 * fh() + 6) dp_text(rp, cs_small(), bx + 30, y + 4 + fh() + 1, r, -1, tw, cs_pen(pt[k].remind <= dp_now() ? CS_T_RED : CS_T_DIM));
+        else { LONG rw = dp_textlen(rp, cs_small(), r) + 8; tw -= rw; if (tw > 40) dp_text(rp, cs_small(), bx + 30 + tw + 4, y + 5, r, -1, rw, cs_pen(pt[k].remind <= dp_now() ? CS_T_RED : CS_T_DIM)); else tw += rw; }
+      }
+      dp_text(rp, pt[k].done ? cs_font() : cs_bold(), bx + 30, y + 4, dp_l1(pt[k].title, a, sizeof a), -1, tw, cs_pen(pt[k].done ? CS_T_DIM : CS_T_TEXT));
+    }
     if (pt[k].done) cs_fill(rp, bx + 30, y + 4 + fh() / 2, bx + 30 + dp_textlen(rp, cs_font(), a), y + 4 + fh() / 2, cs_pen(CS_T_DIM));
     cs_fill(rp, _mleft(obj) + 4, y + lh - 1, _mright(obj) - 4, y + lh - 1, cs_pen(CS_T_BORDER2));
   }

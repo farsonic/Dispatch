@@ -57,6 +57,11 @@ int  dn_addrs_write(DnBuf *out, const char *name, const DnAddrList *l);
 /* the MIME type for a file name ("photo.JPG" -> "image/jpeg"), "application/octet-stream" if unknown */
 const char *dn_mime_type_for(const char *name);
 
+/* (round 4) a mailto: address (RFC 6068) into c: to, cc, bcc, subject, body (percent-escapes as
+   UTF-8); other header fields it names are left out (no From, no In-Reply-To ...). DN_EINVAL if
+   it isn't one */
+int  dn_mailto_parse(const char *url, DnCompose *c);
+
 /* ---- replies and forwards from the message raw (n bytes) */
 enum { DN_REPLY, DN_REPLY_ALL, DN_FORWARD, DN_FORWARD_ATTACH };
 enum { DN_QUOTE_PREFIX,       /* "On <date>, <name> wrote:" and the original with "> " */

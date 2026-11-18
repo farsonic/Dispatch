@@ -15,6 +15,8 @@
 #include "../core/junk.h"
 #include "../core/autoreply.h"
 #include "../core/dav.h"
+#include "../core/sieve.h"
+#include "../core/datetime.h"
 #include "cs_util.h"
 #include "cs_lang.h"
 
@@ -343,6 +345,41 @@ int ui_test_account(DnStore *s, DnAccount *a, char *report, int cap)
     }
   }
   return DN_OK;
+}
+int ui_sieve_apply(DnStore *s, int on, char *report, int cap)
+{
+  DnNet *net = dn_amiga_net();
+  int i, r, all = DN_OK, k = 0;
+  const char *me[16];
+  int nme = 0;
+  DnBuf script;
+  DnTime t0 = 0, t1 = 0;
+  const char *v;
+  report[0] = 0;
+  if (!dn_amiga_net_ready()) { cs_strlcpy(report, tr("No TCP/IP stack is running."), (size_t)cap); return DN_ENONET; }
+  for (i = 0; i < s->nacc && nme < 16; i++) if (s->acc[i]->address && s->acc[i]->address[0]) me[nme++] = s->acc[i]->address;
+  if ((v = dn_kv_get(&s->kv, "autoreply.start"))) dn_date_iso_parse(v, &t0);
+  if ((v = dn_kv_get(&s->kv, "autoreply.end"))) dn_date_iso_parse(v, &t1);
+  dn_buf_init(&script);
+  if (on && dn_sieve_vacation(dn_kv_get(&s->kv, "autoreply.text"), t0, t1, me, nme, NULL, 1, &script)) { dn_buf_free(&script); return DN_ENOMEM; }
+  for (i = 0; i < s->nacc; i++) {
+    DnAccount *a = s->acc[i];
+    DnSieve *sv = NULL;
+    DnAuth au;
+    size_t n = strlen(report);
+    if (a->kind != DN_ACC_IMAP || !dn_kv_get(&a->kv, "imap.host") || !dn_kv_int(&a->kv, "sieve.on", 1)) continue;
+    memset(&au, 0, sizeof au);
+    if (!(au.pass = password(s, a->id, 0))) { all = DN_EBREAK; break; }
+    if ((r = dn_sieve_new(s, a->id, net, &au, NULL, on ? script.p : NULL, &sv))) { all = r; continue; }
+    while ((r = dn_sieve_step(sv, 100)) == DN_EAGAIN && !cs_progress(++k % 100, 100)) ;
+    if (r == DN_EAGAIN) r = DN_EBREAK;
+    if (r) all = r;
+    if (r == DN_EPROTO && strstr(dn_sieve_error(sv), "refused")) ui_forget_password(a->id);
+    snprintf(report + n, (size_t)cap - n, r ? tr("%s: %s\n") : (on ? tr("%s: on the server too.\n") : tr("%s: taken off the server.\n")), a->name ? a->name : "", r ? dn_sieve_error(sv) : "");
+    dn_sieve_free(sv);
+  }
+  dn_buf_free(&script);
+  return all;
 }
 void ui_proto_exit(void)
 {

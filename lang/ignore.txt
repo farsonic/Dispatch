@@ -197,3 +197,11 @@ FW:
 RE: 
 #?.(ics|ifb|vcs)
 #?.(ics|vcs|ifb|vcf)
+# ---- (round 4) HTML and addresses written, not shown
+cid:
+;base64
+<div style="border:none;border-top:solid #E1E1E1 1.0pt;padding:3.0pt 0 0 0">\r\n<div>
+<br>\r\n
+</div></div>\r\n<div><br></div>\r\n<div>
+</div>\r\n</body></html>\r\n
+mailto:

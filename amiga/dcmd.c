@@ -423,6 +423,7 @@ const CsCommand dispatch_commands[] = {
   { ID_ATTCLICK, 0, 0, 0, 0, H }, { ID_FOLDERDROP, 0, 0, 0, 0, H }, { ID_HEADERCLICK, 0, 0, 0, 0, H }, { ID_COMPOSE_EVENT, 0, 0, 0, 0, H },
   { ID_PIMCHG, 0, 0, 0, 0, H }, { ID_TIMER, 0, 0, 0, 0, H }, { ID_ESCAPE, 0, 0, 0, 0, H }, { ID_READHOVER, 0, 0, 0, 0, H },
   { ID_PIMOPEN, 0, 0, 0, 0, H }, { ID_APPT_SELECTED, 0, 0, 0, 0, H }, { ID_MEET_SELECTED, 0, 0, 0, 0, H }, { ID_READINVITE, 0, 0, 0, 0, H },
+  { ID_DOUBLESTART, 0, 0, 0, 0, H },
 };
 const int dispatch_ncommands = (int)(sizeof dispatch_commands / sizeof dispatch_commands[0]);
 #undef T

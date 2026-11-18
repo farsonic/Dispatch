@@ -40,6 +40,7 @@
 #include "../core/autoconf.h"
 #include "../core/xml.h"
 #include "../core/dav.h"
+#include "../core/sieve.h"
 
 static const char *const seeds[] = {
   "From: =?UTF-8?Q?Ada_Lovel=C3=A1ce?= <ada@example.org>\r\nTo: \"Smith, John\" <john@example.com>, bob@example.net (Bob),\r\n"
@@ -88,6 +89,8 @@ static const char *const seeds[] = {
   "<d:sync-token>t2</d:sync-token></d:multistatus>",
   "HTTP/1.1 207 Multi-Status\r\nContent-Type: application/xml\r\nTransfer-Encoding: chunked\r\nETag: \"x\"\r\n\r\n10\r\n<d:multistatus x\r\n"
   "11\r\nmlns:d=\"DAV:\"/>\r\n\r\n0\r\n\r\nHTTP/1.1 401 No\r\nWWW-Authenticate: Basic realm=x\r\nContent-Length: 0\r\n\r\n",
+  "\"IMPLEMENTATION\" \"x\"\r\n\"SASL\" \"PLAIN\"\r\n\"STARTTLS\"\r\n\"SIEVE\" \"vacation date relational\"\r\nOK\r\nOK\r\n"
+  "\"SASL\" \"PLAIN\"\r\n\"SIEVE\" \"vacation\"\r\nOK\r\nOK\r\n\"dispatch-vacation\" ACTIVE\r\n{5}\r\nabcde\r\nOK\r\nOK\r\nNO \"x\"\r\nBYE\r\n",
 };
 static const char *const tokens[] = {
   "\r\n", "\n", "--", "--outer", "--alt--", "=?", "?=", "=?utf-8?b?", "=?utf-8?q?", "boundary=", "charset=", "name*0*=",
@@ -227,6 +230,14 @@ static void sessions(const char *d, size_t n)
         for (i = 0; i < 20000 && (r = dn_smtp_step(sm, 0)) == DN_EAGAIN; i++) ;
         dn_smtp_free(sm);
       }
+    }
+  }
+  if ((a = dn_account_add(fz_store, DN_ACC_IMAP, "S", "s@example.com")) != NULL) {
+    DnSieve *v;
+    dn_kv_set(&a->kv, "imap.host", "imap.example.com");
+    if (dn_sieve_new(fz_store, a->id, &blob_net, &au, NULL, (dn_random() & 1) ? "require \"vacation\";\r\nvacation \"x\";\r\n" : NULL, &v) == DN_OK) {
+      for (i = 0; i < 20000 && (r = dn_sieve_step(v, 0)) == DN_EAGAIN; i++) ;
+      dn_sieve_free(v);
     }
   }
   {

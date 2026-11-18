@@ -769,8 +769,9 @@ void dlg_junk_options(void)
 /* ---------------------------------------------------------------- automatic replies */
 void dlg_auto_replies(void)
 {
-  Object *w, *on, *timed, *from, *until, *text;
+  Object *w, *on, *timed, *from, *until, *text, *server = NULL;
   char tb[1600], fb[40], ub[40];
+  int imap = 0, k;
   DnTime a = 0, b = 0, now = dp_now();
   const char *v;
   DnTm tm;
@@ -780,6 +781,7 @@ void dlg_auto_replies(void)
   dn_time_split(a ? a : now, dp_tzoff(), &tm); snprintf(fb, sizeof fb, "%04d-%02d-%02d %02d:%02d", tm.year, tm.month, tm.day, tm.hour, tm.min);
   dn_time_split(b ? b : now + 7 * 86400, dp_tzoff(), &tm); snprintf(ub, sizeof ub, "%04d-%02d-%02d %02d:%02d", tm.year, tm.month, tm.day, tm.hour, tm.min);
   { size_t i; for (i = 0; tb[i]; i++) if (tb[i] == '\n') tb[i] = '|'; }
+  for (k = 0; k < ui.store->nacc; k++) if (ui.store->acc[k]->kind == DN_ACC_IMAP && dn_kv_get(&ui.store->acc[k]->kv, "imap.host")) imap = 1;
   w = cs_dialog_window("Automatic Replies", VGroup,
     Child, note("Dispatch answers each sender once while these are on, from this computer: only while Dispatch runs and fetches mail. Lists, robots and automatic mail are not answered."),
     Child, cs_check("Send automatic replies", dn_kv_int(&ui.store->kv, "autoreply.on", 0) == 1, &on),
@@ -790,6 +792,7 @@ void dlg_auto_replies(void)
       Child, CsLabel(tr("Reply:"), 0), Child, text = cs_string(tb, 1500),
     End,
     Child, note("Lines of the reply are separated by |. Times are YYYY-MM-DD HH:MM, in this computer's time."),
+    Child, imap ? cs_check("Also on the mail server (Sieve), so they go while Dispatch isn't running", dn_kv_int(&ui.store->kv, "autoreply.server", 0) == 1, &server) : HSpace(0),
   End, NULL);
   if (!w) return;
   if (cs_run_modal(w, ends_ok, NULL) == CS_ID_OK) {
@@ -810,6 +813,19 @@ void dlg_auto_replies(void)
     u = to_utf8(tb);
     dn_autoreply_set(ui.store, ison, u ? u : "", s0, s1);
     dn_free(u);
+    {
+      /* (round 4) on the server too: put up, or taken down when turned off there or here */
+      int wants = server && cs_get(server, MUIA_Selected), had = dn_kv_int(&ui.store->kv, "autoreply.server", 0) == 1;
+      dn_kv_setint(&ui.store->kv, "autoreply.server", wants);
+      dn_store_touch(ui.store);
+      if (wants || had) {
+        char rep[600];
+        cs_job_begin("Automatic Replies");
+        ui_sieve_apply(ui.store, wants && ison, rep, sizeof rep);
+        cs_job_end();
+        if (rep[0]) cs_ask("_OK", "%s", rep);
+      }
+    }
     dn_store_save(ui.store);
     dp_status(ison ? "Automatic replies are on (while Dispatch runs)." : "Automatic replies are off.");
   }

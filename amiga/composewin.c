@@ -71,6 +71,7 @@ typedef struct Composer {
      rule starts on and the quoted text as it was put in (while it is unchanged, the original's own
      HTML goes out below what was written), and the original (for its pictures, cid:) */
   char *qhtml, *qtext; long qline; char *qraw; size_t qrawn;
+  DnTime changed_at;          /* (round 4) when a change not yet in Drafts was first seen (timed saving) */
 } Composer;
 static Composer *cw[NCW];
 static int active = -1;
@@ -400,6 +401,8 @@ void compose_open_with(DnCompose *c)
   if (slot == NCW || !(k = cw[slot])) return;
   dn_addrlist_free(&k->c.to); k->c.to = c->to; memset(&c->to, 0, sizeof c->to);
   dn_addrlist_free(&k->c.cc); k->c.cc = c->cc; memset(&c->cc, 0, sizeof c->cc);
+  dn_addrlist_free(&k->c.bcc); k->c.bcc = c->bcc; memset(&c->bcc, 0, sizeof c->bcc);
+  if (k->c.bcc.n) k->showbcc = 1;
   dn_compose_set(&k->c.subject, c->subject ? c->subject : "");
   for (i = 0; i < c->natt; i++) dn_compose_attach(&k->c, c->att[i].name, c->att[i].type, c->att[i].data, c->att[i].n, NULL);
   if (c->calendar) { dn_free(k->c.calendar); k->c.calendar = c->calendar; c->calendar = NULL; dn_compose_set(&k->c.calendar_method, c->calendar_method); }
@@ -554,6 +557,23 @@ static int close_one(int slot, int asking)
   dp_refresh_list(1);
   dp_refresh_folders();
   return 1;
+}
+/* (round 4) timed saving: a message changed and not kept for compose.autosave minutes (3; 0 never)
+   goes to Drafts by itself, as Outlook's "save items that have not been sent" */
+void compose_autosave(DnTime now)
+{
+  long mins = dn_kv_int(&ui.store->kv, "compose.autosave", 3);
+  int i, saved = 0;
+  for (i = 0; i < NCW; i++) {
+    Composer *k = cw[i];
+    if (!k) continue;
+    if (!(k->dirty || k->text.modified)) { k->changed_at = 0; continue; }
+    if (!k->changed_at) { k->changed_at = now; continue; }
+    if (mins <= 0 || now < k->changed_at + (DnTime)mins * 60) continue;
+    if (!save_draft(k)) saved++;
+    k->changed_at = 0;
+  }
+  if (saved) { DnTm tm; dn_time_split(now, dp_tzoff(), &tm); dp_status("The draft was saved by itself at %02d:%02d.", tm.hour, tm.min); dp_refresh_list(1); }
 }
 void compose_close_all(void) { int i; for (i = 0; i < NCW; i++) if (cw[i]) close_one(i, 0); }
 

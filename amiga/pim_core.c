@@ -1307,6 +1307,11 @@ int pim_tasks(DnStore *s, int filter, PimTask *out, int max)
     p->importance = dn_item_importance(t);
     p->recurring = t->rrule != NULL;
     p->group = dn_task_group(t, dp_now(), &zone, dp_week_start());
+    if (t->nalarm && !dn_task_done(t)) {
+      if (t->alarm[0].at) p->remind = t->alarm[0].at;
+      else if (t->start.kind != DN_CT_NONE || t->end.kind != DN_CT_NONE)
+        p->remind = (DnTime)((long)dn_ct_time(t->alarm[0].related_end || t->start.kind == DN_CT_NONE ? &t->end : &t->start, &zone) + t->alarm[0].offset);
+    }
     if (t->msgid) { DnFolder *f; u32 m; if (!dn_task_message(s, t, &f, &m)) { p->folder = f->id; p->msg = m; } }
   }
   return n;

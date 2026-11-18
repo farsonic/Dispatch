@@ -43,6 +43,10 @@ void ui_proto_set_tz(int (*tzoff)(void));         /* the local zone's offset in 
 /* the account's servers tried (logging in), a line per server into report; blocking, with cs_progress */
 int  ui_test_account(DnStore *s, DnAccount *a, char *report, int cap);
 void ui_forget_password(u32 account);
+/* (round 4) Automatic Replies on each IMAP account's server too (Sieve, core/sieve.h): the store's
+   autoreply settings put up (on) or taken down; blocking, with cs_progress; a line an account into
+   report. DN_OK when every server took it */
+int  ui_sieve_apply(DnStore *s, int on, char *report, int cap);
 void ui_proto_exit(void);                   /* sessions ended, passwords wiped, the network closed */
 
 #endif

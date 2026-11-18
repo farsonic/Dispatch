@@ -20,3 +20,4 @@ void ui_forget_password(u32 account) { }
 int ui_sync_jobs(UiJobInfo *out, int max) { return 0; }
 void ui_proto_set_tz(int (*tzoff)(void)) { }
 void ui_proto_exit(void) { }
+int ui_sieve_apply(DnStore *s, int on, char *report, int cap) { report[0] = 0; return DN_ENONET; }

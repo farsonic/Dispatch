@@ -38,6 +38,8 @@
 #include "pimcmd.h"
 #include "../core/transfer.h"
 #include "picdt.h"
+#define MAILTO_FILE "T:Dispatch.mailto"
+static void mailto_pick(void);
 #include "cs_app.h"
 #include "cs_theme.h"
 #include "cs_classes.h"
@@ -1027,6 +1029,12 @@ void dp_command(ULONG id, LONG value)
     if (ui.doc && value >= 0 && value < ui.doc->nlinks) { char u[200]; dp_l1(ui.doc->links[value], u, sizeof u); DoMethod(status, MUIM_CsStatus_Set, 0, (ULONG)u); }
     else DoMethod(status, MUIM_CsStatus_Set, 0, (ULONG)ui.status);
     return;
+  case ID_DOUBLESTART:
+    /* Dispatch started again (a mailto: link, or the icon): this one comes to the front */
+    DoMethod(win, MUIM_Window_ToFront);
+    set(win, MUIA_Window_Activate, TRUE);
+    mailto_pick();
+    break;
   case ID_ESCAPE:
     if (cs_get(mainpages, MUIA_Group_ActivePage) == 1) set(mainpages, MUIA_Group_ActivePage, 0);
     else if (ui.searching) dp_command(ID_CLOSESEARCH, -1);
@@ -1097,9 +1105,38 @@ static Object *make_window(void)
     WindowContents, (ULONG)(VGroup, MUIA_Group_Spacing, 0, InnerSpacing(0, 0), Child, mainpages, End),
   End;
 }
+/* (round 4) a mailto: address left in T: (by this start or a second one) opens a new message */
+static void mailto_pick(void)
+{
+  BPTR fh = Open((STRPTR)MAILTO_FILE, MODE_OLDFILE);
+  char u[2048];
+  LONG n;
+  if (!fh) return;
+  n = Read(fh, u, sizeof u - 1);
+  Close(fh);
+  DeleteFile((STRPTR)MAILTO_FILE);
+  if (n <= 0) return;
+  u[n] = 0;
+  {
+    DnCompose c;
+    char *t = NULL;
+    dn_compose_init(&c);
+    /* what the Shell gave is Latin-1 where it isn't escaped */
+    {
+      DnBuf b;
+      dn_buf_init(&b);
+      if (!dn_utf8_valid(u, (size_t)n)) { dn_latin1_to_utf8(u, (size_t)n, &b); t = dn_buf_take(&b); }
+      dn_buf_free(&b);
+    }
+    if (!dn_mailto_parse(t ? t : u, &c)) compose_open_with(&c);
+    dn_free(t);
+    dn_compose_free(&c);
+  }
+}
 static void notifies(void)
 {
   int i;
+  DoMethod(app, MUIM_Notify, MUIA_Application_DoubleStart, TRUE, (ULONG)app, 2, MUIM_Application_ReturnID, ID_DOUBLESTART);
   for (i = 0; i < RB_N; i++) if (ribbons[i]) DoMethod(ribbons[i], MUIM_Notify, MUIA_CsRibbon_Command, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, MUIV_TriggerValue);
   DoMethod(rail, MUIM_Notify, MUIA_Rail_Active, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_RAILCHG);
   DoMethod(fpane, MUIM_Notify, MUIA_FPane_Folder, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_FOLDERCHG);
@@ -1175,6 +1212,24 @@ int main(int argc, char **argv)
   char mail[256];
   if (!cs_libs_open("Dispatch")) return 20;
   cs_args(argc, argv, &args);
+  {
+    /* (round 4) a mailto: address given (OpenURL's mailer: Dispatch "%u"): left in T: for the
+       Dispatch already running, which hears of it as a second start (SingleTask) */
+    int i, already;
+    for (i = 0; i < args.nfiles; i++) {
+      const char *u = !dn_ncasecmp(args.files[i], "mailto:", 7) ? args.files[i] : !strncmp(args.files[i], "MAILTO=", 7) ? args.files[i] + 7 : NULL;
+      if (u) { BPTR fh = Open((STRPTR)MAILTO_FILE, MODE_NEWFILE); if (fh) { Write(fh, (APTR)u, (LONG)strlen(u)); Close(fh); } }
+    }
+    Forbid();
+    already = FindPort((STRPTR)"DISPATCH.1") != NULL;
+    Permit();
+    if (already) {
+      Object *probe = ApplicationObject, MUIA_Application_Base, (ULONG)"DISPATCH", MUIA_Application_SingleTask, TRUE, End;
+      if (probe) MUI_DisposeObject(probe);
+      cs_libs_close();
+      return 0;
+    }
+  }
   prefs_read();
   lang_init();
   cs_lang_choose(args.language);
@@ -1215,6 +1270,7 @@ int main(int argc, char **argv)
     MUIA_Application_Copyright, (ULONG)"GPL-2.0-only",
     MUIA_Application_Description, (ULONG)tr("Mail, calendar, contacts and tasks"),
     MUIA_Application_Base, (ULONG)"DISPATCH",
+    MUIA_Application_SingleTask, TRUE,
     MUIA_Application_Menustrip, (ULONG)strip,
     SubWindow, (ULONG)(win = make_window()),
   End;
@@ -1240,6 +1296,7 @@ int main(int argc, char **argv)
   CS_LOG("start: folder %lu shown, %d rows", (unsigned long)ui.folder, ui.lv.nrow);
   if (!cs_fonts_ok()) dp_status("%s", cs_fonts_why());
   else dp_status("Ready.");
+  mailto_pick();
   if (args.cmd) dp_command(args.cmd, -1);
   {
     /* (testing in an emulator) THEN=n: more commands after CMD's, in order */
@@ -1255,6 +1312,7 @@ int main(int argc, char **argv)
     } else {
       id = cs_input(&sigs);
       sync_timer();
+      compose_autosave(dp_now());
     }
     if (id == MUIV_Application_ReturnID_Quit || id == ID_QUIT) {
       if (compose_count()) compose_close_all();

@@ -179,6 +179,7 @@ typedef struct PimTask {
   int done, importance;      /* DN_IMP_ */
   u32 folder, msg;           /* the flagged message it came from, 0 none */
   int recurring, group;      /* a series; its Outlook group (DN_TG_) */
+  DnTime remind;             /* (round 4) its reminder (shown in the list), 0 none */
 } PimTask;
 int  pim_tasks(DnStore *s, int filter, PimTask *out, int max);
 int  pim_task_add(DnStore *s, const char *title, DnTime due, u32 *id);

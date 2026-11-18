@@ -3,8 +3,8 @@
  * sender whose mail comes into an Inbox during Send/Receive gets one answer (once per sender while
  * they are on; turning them on afresh starts again), put in the account's Outbox and sent with the
  * next messages. MailCraft has them only on a Microsoft server (Graph's automaticRepliesSetting);
- * IMAP has no standard place for them (Sieve's vacation, where a server has ManageSieve, is not
- * built), so Dispatch's work only while it runs and fetches mail: the interface says so.
+ * IMAP has no standard place for them, so Dispatch's work only while it runs and fetches mail; where
+ * the server has ManageSieve, core/sieve.c (round 4) puts them there too as a vacation script.
  *
  * RFC 3834's rules: no answer to mail that is itself automatic (Auto-Submitted other than "no",
  * Precedence bulk/list/junk, List-Id/List-Unsubscribe, X-Auto-Response-Suppress OOF or All, an
