@@ -9,7 +9,7 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 ## Summary
 
 - **Ribbon and menu commands:** 333 in MailCraft's catalogue, 250 of them applicable to Dispatch. Dispatch has **0** (✅), **0** partly (🟨) and lacks **250** (⬜); 83 are ➖. So it covers 0% of the applicable commands fully and 0% at least in part.
-- **Beyond the ribbon (section 2):** 76 features: ✅ 31, 🟨 5, ⬜ 35, ➖ 5.
+- **Beyond the ribbon (section 2):** 76 features: ✅ 34, 🟨 10, ⬜ 27, ➖ 5.
 - **Strongest:** reading hostile mail safely (headers, MIME, character sets, HTML), the store, composing, search, conversations, rules.
 - **Next:** phase 2, the protocols (IMAP, SMTP, POP3 on bsdsocket.library and AmiSSL) and calendar/contacts/tasks (iCalendar, vCard); phase 3, the MUI interface, which turns the ⬜ commands below into ✅.
 
@@ -42,13 +42,13 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 | 2.1 Reading mail: formats and parsing | 13 | 2 | 2 | 1 |
 | 2.2 The mailbox on disk | 5 | 1 | 3 | 2 |
 | 2.3 Writing mail | 2 | 1 | 5 | 0 |
-| 2.4 Finding and arranging | 4 | 0 | 3 | 0 |
-| 2.5 Accounts and servers | 2 | 0 | 8 | 1 |
+| 2.4 Finding and arranging | 4 | 1 | 2 | 0 |
+| 2.5 Accounts and servers | 5 | 4 | 1 | 1 |
 | 2.6 Calendar, People and Tasks | 0 | 0 | 7 | 0 |
 | 2.7 The interface | 0 | 1 | 5 | 0 |
 | 2.8 Security and privacy | 5 | 0 | 1 | 0 |
 | 2.9 Agents, control channel, command line | 0 | 0 | 1 | 1 |
-| **All features** | **31** | **5** | **35** | **5** |
+| **All features** | **34** | **10** | **27** | **5** |
 
 ## 1. Ribbon and menu commands, tab by tab
 
@@ -57,8 +57,8 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 ### File (24: ✅ 0 · 🟨 0 · ⬜ 21 · ➖ 3)
 
 - ⬜ Info (Backstage) `file.info` — needs the interface
-- ⬜ Add Account (Backstage) `account.add` — core ready: dn_account_add (standard folders made)
-- ⬜ Account Settings (Backstage) `account.edit` — core ready: DnAccount kv settings
+- ⬜ Add Account (Backstage) `account.add` — core ready: dn_autoconf_builtin / dn_autoconf_xml / dn_autoconf_lookup, then dn_account_setup (core/autoconf.c)
+- ⬜ Account Settings (Backstage) `account.edit` — core ready: DnAccount kv settings (imap./pop3./smtp. keys, read by dn_server_of)
 - ⬜ Remove Account (Backstage) `account.remove` — core ready: dn_account_remove
 - ⬜ Open Mailbox File (Backstage) `file.open` — core ready: dn_store_open
 - ⬜ Save Mailbox (Backstage) `file.save` — core ready: dn_store_save (the store saves as it goes)
@@ -83,7 +83,7 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 
 ### Quick Access (3: ✅ 0 · 🟨 0 · ⬜ 3 · ➖ 0)
 
-- ⬜ Send/Receive All Folders (Toolbar) `sync.request` — needs the protocols (IMAP, SMTP, POP3: phase 2)
+- ⬜ Send/Receive All Folders (Toolbar) `sync.request` — core ready: dn_imap_queue(DN_IMAP_SYNC), dn_pop3_new, dn_smtp_queue_outbox, stepped by dn_*_step
 - ⬜ Undo (Toolbar) `edit.undo` — needs the interface
 - ⬜ Redo (Toolbar) `edit.redo` — needs the interface
 
@@ -172,13 +172,13 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 
 ### Send / Receive (7: ✅ 0 · 🟨 0 · ⬜ 4 · ➖ 3)
 
-- ⬜ Send/Receive All Folders (Send & Receive) `sync.request` — needs the protocols (IMAP, SMTP, POP3: phase 2)
+- ⬜ Send/Receive All Folders (Send & Receive) `sync.request` — core ready: dn_imap_queue(DN_IMAP_SYNC), dn_pop3_new, dn_smtp_queue_outbox, stepped by dn_*_step
 - ➖ Update Folder (Send & Receive) `sync.folder` — MailCraft has not built it either
 - ➖ Send All (Send & Receive) `sync.sendAll` — MailCraft has not built it either
 - ➖ Send/Receive Groups (Send & Receive) `sync.groups` — MailCraft leaves it out too: each account is kept in step on its own; there are no Send/Receive groups
-- ⬜ Show Progress (Download) `sync.progress` — needs the protocols (IMAP, SMTP, POP3: phase 2)
-- ⬜ Cancel All (Download) `sync.cancel` — needs the protocols (IMAP, SMTP, POP3: phase 2)
-- ⬜ Work Offline (Preferences) `sync.offline` — core ready: MF_PARTIAL messages, the store works without a connection
+- ⬜ Show Progress (Download) `sync.progress` — core ready: dn_imap_progress, dn_pop3_progress (folder, done of total)
+- ⬜ Cancel All (Download) `sync.cancel` — core ready: dn_imap_free / dn_smtp_free / dn_pop3_free at any step (the journal keeps what wasn't sent); Ctrl-C ends a blocking wait (DN_EBREAK)
+- ⬜ Work Offline (Preferences) `sync.offline` — core ready: MF_PARTIAL messages, the store works without a connection, changes kept in each folder's journal (dn_imap_set_flags/delete/move/copy) and the Outbox until the next sync
 
 ### Folder (16: ✅ 0 · 🟨 0 · ⬜ 11 · ➖ 5)
 
@@ -257,7 +257,7 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ⬜ Follow Up (Tags) `compose.followUp` — core ready: MF_FLAGGED on the sent copy
 - ⬜ High Importance (Tags) `compose.highImportance` — core ready: DnCompose.importance
 - ⬜ Low Importance (Tags) `compose.lowImportance` — core ready: DnCompose.importance
-- ⬜ Send (Send) `compose.send` — core ready: dn_compose_build; SMTP is phase 2
+- ⬜ Send (Send) `compose.send` — core ready: dn_outbox_add, then dn_smtp_queue_outbox + dn_smtp_step (core/smtp.c)
 - ⬜ Save Draft (Send) `compose.saveDraft` — core ready: dn_compose_build keep_bcc + dn_msg_add/replace in Drafts
 - ⬜ Discard (Send) `compose.discard` — needs the interface
 - ⬜ Close (Send) `compose.close` — needs the interface
@@ -503,7 +503,7 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 - ✅ **Conversations** — core/thread.c `dn_thread`: Message-ID, In-Reply-To and References, replies without references by subject, depth for indenting, conversations newest first with their unread, flagged and attachment counts. tests `conversations`.
 - ✅ **Sorting and grouping** — `dn_sort` (date, sent, from, to, subject without RE:, size, importance, flag, category, attachment, read; pinned first) and `dn_group_of` (Today, Yesterday, the days of this week, Last Week, Two Weeks Ago, Three Weeks Ago, Last Month, Older; sender, subject, importance, flag, size, attachments, read, category). tests `sorting_and_groups`.
 - ✅ **Rules** — core/rules.c: MailCraft's conditions and actions, all conditions must match, stop processing, per account, kept in store.txt, a rule with something this version doesn't know switched off. tests `rules`.
-- ⬜ **Rules run on new mail** — needs the protocols (phase 2); on demand they run now (`dn_rules_apply`).
+- 🟨 **Rules run on new mail** — POP3 runs them on each message that comes down (core/pop3.c `store_msg`; tests/test_send.c). Missing: on IMAP folders (a rule's move there should go through the journal, `dn_imap_move`).
 - ⬜ **Junk filtering, blocked and safe senders** — MailCraft crates/model/src/junk.rs.
 - ⬜ **Search in every mailbox, recent searches** — the core searches any folder given; the list of folders and history are the interface's.
 
@@ -511,15 +511,15 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 
 - ✅ **The network layer's interface** — core/net.h: non-blocking connections with TLS from the start or after STARTTLS, lines, literals, a send queue, timeouts; input before STARTTLS dropped. tests/test_net.c (scripted server), tests/nettest.c.
 - ✅ **TLS on the host** — host/net_posix.c with OpenSSL: TLS 1.2 or later, chain and name checked, a user's own certificate list (ca_file), not checking only when asked. tests/nettest.c (a server with a certificate made at test time: plain, STARTTLS with an injected line, implicit TLS, a wrong name, an untrusted certificate, refused).
-- ⬜ **TCP/IP and TLS on the Amiga** — amiga/net_amiga.c is a stub: bsdsocket.library and AmiSSL to come (after Seafarer's).
-- ⬜ **IMAP4rev1** — LOGIN/AUTHENTICATE PLAIN, LIST with special-use, SELECT, UID FETCH/STORE/MOVE/EXPUNGE, APPEND, IDLE, STATUS; folder names in modified UTF-7 (core/charset.c `dn_mutf7_encode/decode` is ready).
-- ⬜ **SMTP submission** — EHLO, STARTTLS or TLS, AUTH PLAIN/LOGIN, dot-stuffing, a copy to Sent Items.
-- ⬜ **POP3** — USER/PASS, APOP, UIDL, TOP, leave on server (MailCraft hasn't it yet: #437).
-- ⬜ **Account setup from the address** — MailCraft's autoconfig and DNS SRV lookups.
-- ⬜ **Send/Receive by itself, Work Offline, how far back mail is kept** — MailCraft has them.
-- ⬜ **OAuth 2.0 (Microsoft, Google)** — needs a web browser sign-in; on the Amiga perhaps through IBrowse/AWeb and a pasted code. Undecided.
+- 🟨 **TCP/IP and TLS on the Amiga** — amiga/net_amiga.c on bsdsocket.library (FIONBIO sockets, a non-blocking connect, WaitSelect with Ctrl-C as DN_EBREAK) and amiga/tls_amissl.c on AmiSSL 5 (TLS 1.2+, AmiSSL:Certs, host name checked, SNI), after Seafarer's; links with vbcc against the NDK's netinclude and the AmiSSL SDK (build.sh AMISSL_SDK). Missing: tried on an Amiga or in an emulator; names are looked up with a blocking gethostbyname; IPv4 only.
+- ✅ **IMAP4rev1** — core/imapresp.c (responses, literals {n}/{n+}, bounded, fuzzed), core/imap.c: CAPABILITY, STARTTLS (required when asked), LOGIN, AUTHENTICATE PLAIN/LOGIN/XOAUTH2 (SASL-IR), ENABLE QRESYNC, LIST/LSUB with special-use folders (or their usual names), CREATE/RENAME/DELETE, SELECT with CONDSTORE/QRESYNC (VANISHED), UIDVALIDITY, UID FETCH (sizes first, small messages whole, big ones headers + BODYSTRUCTURE, bodies and parts <offset.length> on demand), UID SEARCH/ESEARCH, UID STORE, UID COPY/MOVE (COPYUID), APPEND (APPENDUID, LITERAL+/-), EXPUNGE/UID EXPUNGE, IDLE, Gmail's X-GM-LABELS as categories, IMAP4rev2-only servers; flags both ways through each folder's journal, deletions, sync.days. tests/test_imap.c (scripted), tests/e2e.c against tests/servers/mailserver.py (STARTTLS+CONDSTORE and TLS+QRESYNC+LITERAL+), tests/fuzz.c (responses and whole sessions).
+- ✅ **SMTP submission** — core/smtp.c: EHLO, STARTTLS (required when asked) or TLS, AUTH PLAIN/LOGIN/XOAUTH2, SIZE, 8BITMIME, SMTPUTF8, DSN, PIPELINING, dot-stuffing; the Outbox (Bcc taken out, sent ones to Sent Items and up to the IMAP Sent folder, refused ones kept with the reason). tests/test_send.c, tests/e2e.c.
+- ✅ **POP3** — core/pop3.c: STLS, USER/PASS, APOP, AUTH PLAIN/XOAUTH2, CAPA, UIDL (what came remembered in pop<N>.uidl), TOP for big messages and RETR when asked, leave on server, delete there after N days, rules on new mail (MailCraft hasn't it yet: #437). tests/test_send.c, tests/e2e.c.
+- 🟨 **Account setup from the address** — core/autoconf.c: a built-in table (Gmail, Outlook.com, Yahoo, iCloud, GMX, Fastmail, AOL, mail.com, Zoho), Thunderbird's clientConfig/ISPDB documents (bounded XML, no plain-text servers), and when the user asks an HTTPS lookup of autoconfig.<domain> and .well-known (core/http.c). tests/test_setup.c, tests/e2e.c. Missing: MailCraft's DNS SRV (RFC 6186) and MX lookups.
+- 🟨 **Send/Receive by itself, Work Offline, how far back mail is kept** — IDLE keeps a folder in step (DN_IMAP_IDLE, renewed every 25 minutes, NOOP without IDLE), changes made offline wait in the journal, sync.days keeps older mail on the server only. Missing: the timer for sync.minutes and the Work Offline switch (the interface's).
+- 🟨 **OAuth 2.0 (Microsoft, Google)** — XOAUTH2 in IMAP, SMTP and POP3 with a token the caller gives (DnAuth.token; tests/test_imap.c `imap_resync`). Missing: getting the token (a browser sign-in; on the Amiga perhaps through IBrowse/AWeb and a pasted code). Undecided.
 - ➖ **Microsoft Graph, Exchange Web Services, JMAP** — MailCraft's Microsoft- and browser-specific paths; Dispatch speaks the open protocols.
-- ⬜ **Passwords kept safely** — never in store.txt (CLAUDE.md); the Amiga has no keychain, so they are asked for once a session unless the user lets Dispatch keep them in a file of its own.
+- ⬜ **Passwords kept safely** — never in store.txt (CLAUDE.md); the protocols take them per session (DnAuth) and wipe their copies after use. The Amiga has no keychain, so they are asked for once a session unless the user lets Dispatch keep them in a file of its own (the interface's choice).
 
 ### 2.6 Calendar, People and Tasks
 
@@ -545,7 +545,7 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 - ✅ **Nothing in a message runs** — core/html.c drops scripts, event attributes, frames, objects, forms; links to javascript:, vbscript:, data:, file: are not links. tests `html_safety`.
 - ✅ **Nothing is fetched** — pictures on the web are counted (DnDoc.remote), never downloaded by the core.
 - ✅ **Attachment names cannot reach other places** — `dn_part_filename` strips paths, device names (':') and wildcards. tests `mime_signed_and_names`.
-- ✅ **Certificates checked, no silent downgrade** — host/net_posix.c; STARTTLS injection guarded in core/net.c. tests/nettest.c.
+- ✅ **Certificates checked, no silent downgrade** — host/net_posix.c and amiga/tls_amissl.c; STARTTLS injection guarded in core/net.c; IMAP, SMTP and POP3 refuse to log in without TLS, fail when STARTTLS/STLS isn't offered, and refuse tls=none. tests/nettest.c, tests/test_imap.c `imap_resync`, tests/test_send.c `smtp_outbox`, tests/servers (servers that note any password before TLS).
 - ✅ **No passwords in Dispatch's files** — the store keeps none (model.h, CLAUDE.md).
 - ⬜ **Links show where they go** — the reading pane's job (DnDoc.links has the addresses).
 
