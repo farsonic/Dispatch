@@ -11,6 +11,8 @@
 #include "../core/transfer.h"
 #include "../core/datetime.h"
 #include "../core/header.h"
+#include "../core/flowed.h"
+#include "../core/mime.h"
 
 int t_run, t_fail;
 const char *t_name = "";
@@ -50,6 +52,7 @@ char *t_slurp(const char *path, size_t *n)
 #include "test_util.c"
 #include "test_charset.c"
 #include "test_header.c"
+#include "test_mime.c"
 
 int main(int argc, char **argv)
 {
@@ -61,6 +64,7 @@ int main(int argc, char **argv)
   GROUP("util", util_tests);
   GROUP("charset", charset_tests);
   GROUP("header", header_tests);
+  GROUP("mime", mime_tests);
 #undef GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);
   return t_fail ? 1 : 0;
