@@ -54,7 +54,7 @@ static Object *list_object(Object **list, const char *height)
     MUIA_List_ConstructHook, MUIV_List_ConstructHook_String, MUIA_List_DestructHook, MUIV_List_DestructHook_String, End,
     MUIA_CycleChain, 1, MUIA_FixHeightTxt, (ULONG)height, End;
 }
-static Object *width_of(void) { return RectangleObject, MUIA_FixWidthTxt, (ULONG)"MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM", MUIA_FixHeight, 1, End; }   /* lang: as is */
+static Object *width_of(void) { return RectangleObject, MUIA_FixWidthTxt, (ULONG)"MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM", MUIA_FixHeight, 1, End; }   /* lang: as is */
 static Object *button_id(const char *label, ULONG id)
 {
   Object *b = CsButton(tr(label));
