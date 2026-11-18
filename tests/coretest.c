@@ -24,6 +24,8 @@
 #include "../core/rules.h"
 #include "../core/net.h"
 #include "../core/imap.h"
+#include "../core/smtp.h"
+#include "../core/pop3.h"
 
 int t_run, t_fail;
 const char *t_name = "";
@@ -85,6 +87,7 @@ char *t_slurp(const char *path, size_t *n)
 #include "test_find.c"
 #include "test_net.c"
 #include "test_imap.c"
+#include "test_send.c"
 #include "test_oom.c"
 
 int main(int argc, char **argv)
@@ -105,6 +108,7 @@ int main(int argc, char **argv)
   GROUP("find", find_tests);
   GROUP("net", net_tests);
   GROUP("imap", imap_tests);
+  GROUP("send", send_tests);
   GROUP("oom", oom_tests);
 #undef GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);
