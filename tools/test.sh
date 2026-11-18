@@ -3,7 +3,7 @@
 #   1. the core tests with ASan/UBSan (tests/coretest.c and the tests/test_*.c it includes);
 #   2. the same built -m32, since the Amiga's long and pointers are 32 bits (skipped where the
 #      compiler can't build 32-bit programs);
-#   3. the network test: host/net_posix.c and host/tls_openssl.c against a TLS server in a child
+#   3. the network test: host/net_posix.c (POSIX sockets, OpenSSL) against a TLS server in a child
 #      process, with a key and certificate made at test time by openssl (skipped without OpenSSL);
 #   4. a short fuzz of the header, MIME, HTML and search parsers (FUZZ=<iterations> for more);
 #   5. the interface strings: every one translated, amiga/lang_table.h made from lang/strings.txt.
@@ -26,7 +26,7 @@ else
   echo "-m32: skipped (no 32-bit compiler support here)"
 fi
 if [ -f tests/nettest.c ] && [ -f /usr/include/openssl/ssl.h ] && command -v openssl >/dev/null 2>&1; then
-  cc $FLAGS -Ihost $CORE host/net_posix.c host/tls_openssl.c tests/nettest.c -o "$T/dispatch_nettest" -lssl -lcrypto
+  cc $FLAGS $CORE host/net_posix.c tests/nettest.c -o "$T/dispatch_nettest" -lssl -lcrypto
   TMP="$T" "$T/dispatch_nettest" | tail -1
 else
   echo "nettest: skipped (no OpenSSL headers or openssl command)"
