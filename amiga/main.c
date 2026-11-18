@@ -23,6 +23,7 @@
 #include <clib/alib_protos.h>
 #include "lang.h"
 #include "../core/dn.h"
+#include "../core/store.h"
 
 const char verstag[] = "$VER: Dispatch 0.0 (18.11.2026) mail, calendar, contacts and tasks (MUI)";
 
@@ -50,6 +51,7 @@ int main(void)
   ULONG sigs = 0;
   int i, err, running = 1, rc = 20;
   char line[200];
+  DnStore *store = NULL;
 
   if (!(IntuitionBase = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 39))) return 20;
   if (!(MUIMasterBase = OpenLibrary((STRPTR)MUIMASTER_NAME, 19))) {
@@ -62,8 +64,22 @@ int main(void)
     if (menus[i].nm_Label && menus[i].nm_Label != NM_BARLABEL) menus[i].nm_Label = (STRPTR)tr((const char *)menus[i].nm_Label);
   strip = MUI_MakeObject(MUIO_MenustripNM, (ULONG)menus, 0);
 
-  err = DN_OK;
-  snprintf(line, sizeof line, "%s", tr("The mail core is being built."));
+  /* the mail store, in a drawer beside the program (made at the first start, with a local account) */
+  {
+    BPTR lock = Lock((STRPTR)"PROGDIR:Mail", ACCESS_READ);
+    if (!lock) lock = CreateDir((STRPTR)"PROGDIR:Mail");
+    if (lock) UnLock(lock);
+  }
+  err = dn_store_open("PROGDIR:Mail", &store);
+  if (!err && store->nacc == 0 && !dn_account_add(store, DN_ACC_LOCAL, tr("On This Computer"), "")) err = DN_ENOMEM;
+  if (!err) err = dn_store_save(store);
+  if (err) snprintf(line, sizeof line, "%s: %s", tr("The mail store could not be opened"), dn_strerror(err));
+  else {
+    int k;
+    u32 unread = 0;
+    for (k = 0; k < store->nfold; k++) unread += store->fold[k]->unread;
+    snprintf(line, sizeof line, tr("The mail store is open: %d folders, %lu unread."), dn_store_folder_count(store), (unsigned long)unread);
+  }
 
   app = ApplicationObject,
     MUIA_Application_Title, (ULONG)"Dispatch",
@@ -127,6 +143,7 @@ int main(void)
   rc = 0;
   MUI_DisposeObject(app);
 done:
+  if (store) dn_store_close(store);
   CloseLibrary(MUIMasterBase);
   CloseLibrary((struct Library *)IntuitionBase);
   return rc;

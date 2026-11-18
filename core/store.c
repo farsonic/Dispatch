@@ -790,6 +790,8 @@ done:
   return r;
 }
 
+int dn_msg_add_ex(DnStore *s, DnFolder *f, const char *raw, size_t n, const DnMsg *tmpl, u32 *id) { return add_raw(s, f, raw, n, tmpl, id); }
+
 int dn_msg_add(DnStore *s, DnFolder *f, const char *raw, size_t n, u32 flags, DnTime received, u32 *id)
 {
   DnMsg t;
@@ -930,7 +932,6 @@ done:
 
 void dn_folder_unload(DnStore *s, DnFolder *f)
 {
-  (void)s;
   dn_free(f->msg);
   dn_free(f->block);
   arena_free(f->arena);

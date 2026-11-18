@@ -13,7 +13,6 @@
 
 static int a_open(DnNet *net, const char *host, u16 port, const DnNetOpts *o, DnConn **out)
 {
-  (void)net; (void)host; (void)port; (void)o;
   *out = 0;
   return DN_ENONET;
 }

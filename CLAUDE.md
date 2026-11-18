@@ -2,34 +2,200 @@
 
 Dispatch is a mail, calendar, contacts and tasks program for AmigaOS 3.x (68040/68060 with FPU, MUI
 3.8, AROS or MorphOS), written in C and laid out the way MailCraft is (github.com/UCS-Care-Group/mailcraft,
-an Outlook-style program in Rust, MIT OR Apache-2.0): rail, folder pane, message list with reading
-pane, ribbon, calendar/people/tasks. GPL-2.0-only (see `LICENSE`; `Licenses.txt` lists the work by
-others it draws on). This file is for anyone, person or agent, picking the work up. Read it first,
-then `README.md` and `docs/mailcraft-gap.md` (the plan of record).
+an Outlook-style program in Rust, MIT OR Apache-2.0): the rail (Mail, Calendar, People, Tasks), folder
+pane, message list with reading pane, ribbon with menus alongside it. It joins the Amiga suite of
+"Craft" ports: Quill (WordCraft), Ledger (GridCraft), Easel (PhotoCraft) and Folio (PDFCraft).
+GPL-2.0-only (see `LICENSE`; `Licenses.txt` lists the work by others it draws on, MailCraft's
+included). This file is for anyone, person or agent, picking the work up. Read it first, then
+`README.md` (what Dispatch does) and `docs/mailcraft-gap.md` (the plan of record).
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `core/` | Portable C99, no AmigaOS calls. |
-| `host/` | Native-only code the tests use: POSIX sockets and OpenSSL behind `core/net.h`. Never built for the Amiga. |
-| `amiga/` | The MUI front end: `main.c` (a stub for now), `lang.c`/`lang_table.h` (interface strings). |
-| `lang/` | `strings.txt`: every interface string with German, French, Spanish and Italian (Outlook's terms); `ignore.txt`: literals that aren't words. |
-| `tests/` | Native tests. |
-| `tools/` | `test.sh` (native tests, what CI runs), `mklang.py`, `langcheck.py`, `gapcount.py`, `vbcc-aos68k-fpu`. |
-| `docs/` | `mailcraft-gap.md`. |
+| `core/` | Portable C99, no AmigaOS calls; built and tested natively. `dn.h` (types, errors, buffers, allocation with a failure hook, UTF-8, hashing), `charset.c` (+ `cstables.c` made by `tools/mkcharsets.py`), `transfer.c` (base64, QP, Q, uuencode), `datetime.c`, `header.c` (fields, encoded words, addresses, ids, RFC 2231 parameters), `flowed.c`, `mime.c`, `html.c` (hostile HTML to blocks and runs), `summary.c` (a message's list entry), `model.h`/`model.c` (accounts, folders, messages, settings), `store.c` (the store on disk), `mbox.c` (.mbox/.eml), `compose.c` (messages out, replies, forwards), `search.c`, `thread.c` (conversations, sorting, groups), `rules.c`, `net.h`/`net.c` (the connection interface and its helpers), `net_mem.c` (a scripted fake server). |
+| `host/` | Native-only code: `net_posix.c` (core/net.h on POSIX sockets and OpenSSL) for the tests and host tools. Never built for the Amiga. |
+| `amiga/` | The MUI front end: `main.c` (for now a stub window with the rail and menus that opens the store in PROGDIR:Mail), `lang.c`/`lang.h`/`lang_table.h` (interface strings, the table generated), `net_amiga.c` (core/net.h on bsdsocket.library and AmiSSL: a stub until phase 2). |
+| `lang/` | `strings.txt`: every interface string with German, French, Spanish and Italian (Outlook's terms in each); `ignore.txt`: literals that aren't words. `tools/mklang.py` makes `amiga/lang_table.h`, `tools/langcheck.py` checks the source (both run by `tools/test.sh`). |
+| `tests/` | `coretest.c` (includes every `test_*.c`: util, charset, header, mime, html, store, mbox, compose, find, net), `nettest.c` (host/net_posix.c against a local TLS server), `fuzz.c` (the parsers' fuzzer), `cs_samples.h` (character set samples made with Python's codecs). |
+| `tools/` | `test.sh` (native tests, what CI runs), `mklang.py`, `langcheck.py`, `mkcharsets.py`, `gapcount.py`, `vbcc-aos68k-fpu` (the vbcc config for the 68040+FPU build). |
+| `docs/` | `mailcraft-gap.md`: every MailCraft ribbon/menu command (its catalogue at `9a7786e`) and major feature with Dispatch's status and evidence. |
 
 ## Build and test
 
-    sh tools/test.sh            # TMP=<dir> to build somewhere other than /tmp
+Native tests (need a C compiler and Python 3; OpenSSL headers and the `openssl` command for the network
+test; CI runs them and they must stay green):
 
-Amiga binary: `./build.sh` (`./build.sh fast` skips the tests). vbcc 0.9h in `/opt/amiga/vbcc`, NDK 3.2
-in `/opt/amiga/ndk/Include_H`, MUI 3.8 headers in `/opt/amiga/mui/include` (or set `VBCC`, `NDK`, `MUI`).
+    sh tools/test.sh            # TMP=<dir> to build somewhere other than /tmp; FUZZ=<n> fuzzes n inputs
+
+It builds the core tests with ASan/UBSan and runs them (expected: `698 tests, 0 failed` or more), the
+same built `-m32` (the Amiga has 32-bit `long` and pointers; skipped where the compiler can't),
+`nettest` (`27 tests, 0 failed`), 1000 fuzzed inputs, then `mklang.py --check` and `langcheck.py`
+(0 missing). `coretest <group>` runs one group (`util`, `charset`, `header`, `mime`, `html`, `store`,
+`mbox`, `compose`, `find`, `net`). On the shared build machine run heavy suites under
+`flock /tmp/claude-0/easel-test.lock` and build in `/tmp/claude-0/dispatch`.
+
+Amiga binary: `./build.sh` (`./build.sh fast` skips the tests): vbcc compiles `amiga/*.c` and `core/*.c`
+into `Dispatch` (330 KB with the character set tables). It needs, at these default paths (or set
+`VBCC`, `NDK`, `MUI`):
+
+- **vbcc** 0.9h with vasm and vlink and the m68k-amigaos target, in `/opt/amiga/vbcc`
+  (http://www.compilers.de/vbcc.html), with the 68040 FPU maths library (`-lm040`); Dispatch uses the
+  config in `tools/vbcc-aos68k-fpu` (Ledger's).
+- **NDK 3.2** C headers in `/opt/amiga/ndk/Include_H` (Aminet `dev/misc/NDK3.2.lha`).
+- **MUI 3.8 developer headers** in `/opt/amiga/mui/include` (Aminet `dev/mui/mui38dev.lha`, its
+  `C/Include`; not in this repository because it may only be redistributed whole).
+- **AmiSSL SDK** (phase 2, for TLS on the Amiga): a copy is in
+  `/home/user/farsonic/voyage/third_party/amissl-sdk`; build `amiga/net_amiga.c` with `-DDN_AMISSL`.
+
+Release packages are `.lha`, not committed (attach them to GitHub releases). Before one ships, search
+it for certificate or key material (`BEGIN CERTIFICATE`, `PRIVATE KEY`, `*.crt`, `*.pem`, `*.key`) and
+refuse if any is found.
 
 ## Rules of the project
 
-- C99 that vbcc compiles; 68040 + FPU. The window fits 640x480; menus alongside the ribbon.
-- Every interface string goes through `tr()` and has a row in `lang/strings.txt`.
-- Don't use `rm -rf` in scripts or by hand on shared machines; move things aside.
+- C99 that vbcc compiles (watch for: `memchr` with bytes > 0x7F passed as int, `%.*s` with precision 0
+  printing everything, rare `-O2` miscompiles - rewrite the loop; vbcc warns about `(void)x;`, so
+  don't write those). 68040 + FPU code. `int` is 32 bits on both sides: `u32` is `unsigned int`.
+- Everything that reads mail treats it as hostile: bounded (sizes, depth, counts), never trusting a
+  length it was given, fuzzed (`tests/fuzz.c`; add new readers to it). Nothing in a message runs,
+  nothing is fetched unless the user asks. File names from mail go through `dn_part_filename`.
+- Text is UTF-8 in the core; the front end converts for its Latin-1 fonts (`dn_utf8_to_latin1`) and
+  from what the user types (`dn_latin1_to_utf8`).
+- Every allocation goes through `dn_alloc`/`dn_realloc`/`dn_free` (`dn_alloc_fail_after` makes them fail
+  in tests); a function that fails leaves things as they were and returns a `DN_E...` code.
+- Every interface string goes through `tr()` (`amiga/lang.c`) and has a row in `lang/strings.txt` with
+  all four translations, in Outlook's own words in each language; run `python3 tools/mklang.py` and
+  `python3 tools/langcheck.py` after changing strings. English words the core gives the front end
+  (folder titles `dn_folder_kind_title`, group labels `dn_group_label`, error texts `dn_strerror`)
+  are shown through `tr()` too, so they need rows when the interface uses them.
+- The window fits 640x480; menus alongside the ribbon for every command; Dispatch's own icons.
+- Left out on purpose: printing to printers, ARexx/MCP/control channels, web services (translation,
+  online help, cloud), what only Microsoft's servers offer (Graph, EWS); see the ➖ lines of the gap
+  document.
+- A new feature gets a native test, its line in `docs/mailcraft-gap.md` marked with evidence (then
+  `python3 tools/gapcount.py docs/mailcraft-gap.md --write`), and a README note.
+- No certificate or key material in the repository: tests make keys at test time in `$TMP` (openssl).
+- Test mail uses example.com, example.org and example.net addresses only. Mail attached to issues may
+  be private: never commit it; make a small message of your own.
+- Don't use `rm -rf` in scripts or by hand on shared machines; move things aside (the store tests
+  remove their own files by name).
 - Commit identity: `Claude <noreply@anthropic.com>` or `Dispatch <dispatch@localhost>`. Never put a
-  personal email address in commits, code or docs; test mail uses example.com/example.org/example.net.
+  personal email address in commits, code or docs.
+
+## The store (core/store.h)
+
+A drawer (PROGDIR:Mail) holding `store.txt` and per folder `f<id>.mbx` and `f<id>.idx`:
+
+- `store.txt`: text sections `[store]`, `[account N]`, `[folder N]`, `[category N]` and any other type
+  (`[rule N]` now; `[signature N]`, `[calendar N]`, `[identity N]` ... later) as `key=value` lines
+  (values escaped `\n`, `\\`). Written whole to `store.new`, the old one kept as `store.old`, then
+  renamed; read from `store.txt`, else `store.new`, else `store.old`.
+- `f<id>.mbx`: the folder's messages as received, each behind a 20-byte header (`DnM1`, length, id, the
+  marks it came with, when it came). Only appended to, except by `dn_folder_compact`.
+- `f<id>.idx`: a 16-byte header (`DnI1`, version) and per message a record: length and kind, id, marks,
+  categories, follow-up due, snooze, server UID (those five changed in place, 4 bytes written), date,
+  received, offset and length in the .mbx, the Message-ID/parent/root hashes, then six strings (sender
+  name, address, recipients, subject, preview, server id). Moved, deleted or replaced messages get
+  `MF_GONE` in their record; compacting rewrites both files.
+
+Why: AmigaOS file systems are slow with thousands of files in a drawer and every file costs a block,
+so maildir is out; mbox must be read through to list a folder and rewritten to change a mark. With
+this layout a folder of 10,000 messages lists from one read of about 1.5 MB (no mail parsed; the
+strings are used where they lie in the read buffer), a mark is a 4-byte write, only open folders take
+memory, and the index can always be rebuilt from the data file. On load the store repairs what a
+crash leaves: a cut index (records past the damage rebuilt from the data file), data appended but not
+indexed, a missing or foreign index, a half-written message. Numbers are big-endian. Message ids are
+per folder, increasing; `DnMsg` pointers stay valid until the folder gains or loses messages.
+
+Accounts and folders keep settings the core doesn't model in their `kv` (DnKV), written back as they
+are, so later versions' settings survive older ones. Keys in use or reserved:
+
+| Key | Where | Meaning |
+|---|---|---|
+| `imap.host` `imap.port` `imap.tls` `imap.user` `imap.auth` | account | incoming IMAP server (tls: `none`, `starttls`, `tls`) |
+| `pop3.host` `pop3.port` `pop3.tls` `pop3.user` `pop3.leave` | account | incoming POP3 server; leave mail on it |
+| `smtp.host` `smtp.port` `smtp.tls` `smtp.user` `smtp.auth` | account | outgoing server |
+| `tls.verify` | account | 0 only if the user said not to check certificates |
+| `sync.days` `sync.minutes` | account | how far back mail is kept whole; how often to check |
+| `signature.new` `signature.reply` | account | ids of `[signature N]` sections |
+| `server.name` `imap.uidvalidity` `imap.uidnext` `imap.modseq` | folder | the folder's name on the server (modified UTF-7: `dn_mutf7_*`) and its sync state |
+
+Passwords are never written to store.txt. Messages whose body is still on the server carry
+`MF_PARTIAL`; `dn_msg_replace` puts the whole message in when it comes down.
+
+## Interfaces for the next phases
+
+**Network (core/net.h).** A `DnNet` makes `DnConn`s; a `DnConn` is a table of functions (`poll`, `send`,
+`recv`, `starttls`, `wait`, `close`) plus buffers. Protocol code uses only the helpers: `dn_conn_open`,
+`dn_conn_ready`, `dn_conn_puts`/`printf`/`write` + `dn_conn_flush`, `dn_conn_line` (bounded),
+`dn_conn_read` (literals), `dn_conn_starttls` (drops what came before the handshake), `dn_conn_close`;
+each takes a timeout in ms (0 = don't wait: `DN_EAGAIN`, to step from the MUI loop; > 0 = block that
+long, for a network process). Errors are `DN_E...` with `c->err` in English. Implementations:
+`host/net_posix.c` (`dn_posix_net()`, OpenSSL, `DnNetOpts.ca_file` for test certificates),
+`core/net_mem.c` (`dn_memnet_new(script)`: `S:` server lines, `C:` expected client lines (`C: *` any),
+`T:` TLS starts, `X:` close; `dn_memnet_done` says what differed) and `amiga/net_amiga.c`
+(`dn_amiga_net()`, a stub returning `DN_ENONET`). Write the Amiga one from Seafarer's
+`/home/user/farsonic/voyage/core/sys/amiga/net_amiga.c` (bsdsocket.library per process, FIONBIO,
+WaitSelect with SIGBREAKF_CTRL_C for `wait`) and `tls_amissl.c` (AmiSSL v5: OpenAmiSSLTags with
+AmiSSL_SocketBase/AmiSSL_ErrNoPtr, TLS 1.2+, SSL_set1_host, AmiSSL:Certs; `DN_ENOTLS` without AmiSSL).
+IMAP, SMTP and POP3 go in `core/imap.c`, `core/smtp.c`, `core/pop3.c` as state machines over a
+`DnConn`, tested with scripts in `tests/test_imap.c` etc. and against a real server where one can be run.
+
+**Mail in.** A message arrives as bytes: `dn_msg_add(store, folder, raw, n, flags, received, &id)`
+(summarized, indexed), or `dn_msg_add_ex` with a template `DnMsg` carrying the server's UID, a
+non-numeric server id (`srvid`: a POP3 UIDL), marks, categories and dates; a UID that comes later
+(APPEND's) with `dn_msg_set_uid`; rules run with
+`dn_rules_load` + `dn_rules_apply`. Opening a message: `dn_msg_read` then `dn_mime_parse`;
+`m.text`/`m.html` are the bodies (`dn_part_text`), `dn_html_parse` or `dn_text_doc` make the reading
+pane's `DnDoc`; `dn_mime_attachments`, `dn_part_bytes`, `dn_part_filename`, `dn_mime_by_cid` (cid:
+pictures).
+
+**Mail out.** Fill a `DnCompose` (or `dn_compose_respond` from a message), `dn_compose_build(c, 0, &buf)`
+for SMTP (no Bcc; envelope recipients are to+cc+bcc), `dn_compose_build(c, 1, &buf)` for the Sent and
+Drafts copies; addresses for the envelope from `DnCompose.to/cc/bcc`.
+
+**The list.** A folder's `DnMsg` array; `dn_query_parse`/`dn_query_match` (give `DnMatchEnv.body` when
+`dn_query_wants_body`), `dn_thread` for conversations, `dn_sort` and `dn_group_of`/`dn_group_label`.
+
+**Calendar, contacts, tasks (phase 2).** New modules `core/ical.c`, `core/vcard.c`, `core/calendar.c`,
+`core/contacts.c`, `core/tasks.c`, with their own files in the store drawer (`calendar.ics`-like or an
+index in the store's style; say why in this file) and settings as `[calendar N]`, `[addressbook N]`
+sections (`dn_section_add`). Times are `DnTime` with zones as minutes east of UTC (datetime.h); add
+recurrence and VTIMEZONE in `core/datetime.c` or a new `core/recur.c`. Reuse `dn_fold` for matching.
+
+**The interface (phase 3).** `amiga/`: rail, folder pane (NListtree or MUI List), message list (virtual:
+draw only what shows), reading pane drawing a `DnDoc` (blocks and runs; Latin-1 through
+`dn_utf8_to_latin1`), ribbon (Quill's and Ledger's `ribbon.c` show how the suite does it) and menus,
+compose window. Every string through `tr()`.
+
+## Where work stands
+
+**Phase 1 (2026-11-18), the foundation, is done**: the mail core above with native tests (698 core
+checks, 27 network checks, 1000 fuzzed inputs per test run; 30,000 fuzzed while building it, nothing
+found), the stub front end that links with vbcc and opens the store, five interface languages, the gap
+document (`docs/mailcraft-gap.md`: 333 commands, all ⬜ or ➖ until the interface exists; 76 features
+beyond the ribbon, 31 ✅). Nothing has been tried on an Amiga or in an emulator yet: the first check
+there is the store's speed with 10,000 messages on a 68040 and vbcc's `-O2` on the parsers.
+
+Next, in parallel: **phase 2a** protocols (net_amiga.c with AmiSSL, IMAP, SMTP, POP3, account setup);
+**phase 2b** calendar, contacts and tasks (iCalendar, vCard, recurrence); **phase 3** the MUI interface.
+Known gaps in the core (in the gap document): `<style>` sheets in HTML mail, GB18030 four-byte forms and
+JIS X 0212, HTML replies, TNEF, signature checking, a word index for fast body search, junk filtering.
+
+## Issues
+
+Bugs and requests come in as GitHub issues (templates in `.github/ISSUE_TEMPLATE/`). To work on them:
+
+1. `gh issue list --repo farsonic/Dispatch` and `gh issue view N --repo farsonic/Dispatch --comments`.
+2. Reproduce first. Mail problems can almost always be reproduced natively: feed the message (or a
+   small one of your own that shows the same) to the core in a test, write a failing test in `tests/`,
+   then fix it in `core/`; add the case to `tests/fuzz.c`'s seeds if it was a parser's. Interface and
+   network bugs on the Amiga need the Amiga build; say what you could and couldn't verify.
+3. Fix on a branch named `issue-N-short-name`, keep `tools/test.sh` green, and open a pull request whose
+   description says `Fixes #N`, what changed and how it was tested. Ask on the issue when information is
+   missing rather than guessing. Don't close issues by hand unless asked; merging the PR closes them.
+4. Attached messages may be private: never commit them; reproduce with a message of your own.
+
+`.github/workflows/claude.yml` lets people mention `@claude` in an issue or pull request to have Claude
+Code look at it (it needs the `ANTHROPIC_API_KEY` repository secret or the Claude GitHub App).

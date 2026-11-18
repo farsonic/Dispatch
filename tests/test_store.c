@@ -113,6 +113,20 @@ TEST(store_basics)
   m = mkmsg(2, NULL); CHECK(dn_msg_add(s, in, m, strlen(m), MF_READ, 2000, &id2) == DN_OK); dn_free(m);
   m = mkmsg(3, NULL); CHECK(dn_msg_add(s, in, m, strlen(m), 0, 3000, &id3) == DN_OK); dn_free(m);
   CHECK(id1 == 1 && id2 == 2 && id3 == 3);
+  {
+    /* a POP3 message with its UIDL, marks and categories given */
+    DnMsg t;
+    u32 id4;
+    memset(&t, 0, sizeof t);
+    t.flags = MF_READ | MF_FLAGGED;
+    t.cats = 3;
+    t.received = 4000;
+    t.srvid = "UIDL-0042";
+    m = mkmsg(4, NULL);
+    CHECK(dn_msg_add_ex(s, sub, m, strlen(m), &t, &id4) == DN_OK);
+    dn_free(m);
+    CHECK(dn_msg_get(sub, id4) && !strcmp(dn_msg_get(sub, id4)->srvid, "UIDL-0042") && dn_msg_get(sub, id4)->cats == 3);
+  }
   CHECK(in->total == 3 && in->unread == 2);
   CHECK(DN_MSG_IMP(dn_msg_get(in, id1)) == DN_IMP_LOW);
   CHECK(dn_msg_set_flags(s, in, id1, MF_READ | MF_FLAGGED, 0) == DN_OK);
@@ -137,6 +151,7 @@ TEST(store_basics)
   CHECK(in && in->total == 2 && in->unread == 0 + 1 && !in->loaded);
   sub = a ? dn_folder_find(s, a->id, in ? in->id : 0, "Projects \303\251t\303\251") : NULL;
   CHECK(sub != NULL);
+  if (sub && dn_folder_load(s, sub) == DN_OK) CHECK(sub->nmsg == 1 && !strcmp(sub->msg[0].srvid, "UIDL-0042") && (sub->msg[0].flags & MF_FLAGGED));
   CHECK_STR(dn_kv_get(&dn_section_get(s, "signature", 1)->kv, "text"), "Ada\nLine two \\ slash");
   if (in && dn_folder_load(s, in) == DN_OK) {
     DnMsg *x = dn_msg_get(in, id1), *y = dn_msg_get(in, id3);

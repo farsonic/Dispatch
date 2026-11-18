@@ -106,7 +106,6 @@ static int m_open(DnNet *net, const char *host, u16 port, const DnNetOpts *o, Dn
 {
   Mem *m = (Mem *)net->ctx;
   MemConn *mc;
-  (void)port;
   if (m->conn) return DN_EINVAL;     /* one connection at a time */
   if (!(mc = (MemConn *)dn_conn_new(&mem_ops, host, sizeof *mc))) return DN_ENOMEM;
   mc->net = net;

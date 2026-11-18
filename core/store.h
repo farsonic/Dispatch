@@ -81,6 +81,9 @@ int  dn_folder_rebuild(DnStore *s, DnFolder *f);             /* make the index a
 DnMsg *dn_msg_get(DnFolder *f, u32 id);                       /* NULL if not there (or not loaded) */
 /* raw is a whole message (RFC 5322); flags MF_ as it comes (MF_READ ...); received 0: unknown */
 int  dn_msg_add(DnStore *s, DnFolder *f, const char *raw, size_t n, u32 flags, DnTime received, u32 *id);
+/* the same with more of its state given: tmpl's flags, cats, due, snooze, uid, received and srvid
+   (a POP3 UIDL ...) are kept; the rest comes from the message */
+int  dn_msg_add_ex(DnStore *s, DnFolder *f, const char *raw, size_t n, const DnMsg *tmpl, u32 *id);
 int  dn_msg_read(DnStore *s, DnFolder *f, u32 id, DnBuf *raw);    /* its bytes, appended to raw */
 int  dn_msg_set_flags(DnStore *s, DnFolder *f, u32 id, u32 set, u32 clear);
 int  dn_msg_set_importance(DnStore *s, DnFolder *f, u32 id, int imp);
