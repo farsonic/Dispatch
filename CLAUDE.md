@@ -336,10 +336,23 @@ mailto: (a second start hands its address to the running Dispatch: the file
 `T:Dispatch.mailto` (or RAM:) and a message to its port `Dispatch.started`; not MUI's SingleTask, which
 fell over in Zune), Notes (Go > Notes), task reminders in the list, the invitation bar on two rows,
 DispatchConvert (`amiga/convert.c`), and the release: `tools/package.sh`, `tools/mkicons.py`,
-`tools/Install-Dispatch`. The gap document: 250 commands done, 3 partly; section 2: 67 done, 8 partly,
+`tools/Install-Dispatch`. The gap document: 251 commands done, 2 partly; section 2: 68 done, 7 partly,
 none missing. Still open: OpenPGP, trusted authorities for S/MIME, DNS SRV/MX in account setup, OAuth
 sign-in, JIS X 0212, CSS beyond simple selectors; and everything that needs a server reached over TLS
 from an Amiga (see the emulator notes in README).
+Emulator pass (round 4, FS-UAE as above, AmiSSL 5.27 copied into `DH0:Libs` for the run, `PROGDIR:Certs`
+or `AmiSSL:Certs` for the test certificate, `Assign`/`Version` taken from another drawer since this
+AROS disk's C: lacks them, `T:` not assigned: scratch files fall back to RAM:): Send/Receive over TLS
+worked end to end (SMTPS, IMAPS, CalDAV/CardDAV over HTTPS: "2 new, calendars and contacts: 3 in").
+Found and fixed: (1) vbcc gives every block's locals in a function their own stack room, so
+`pc_command` alone is about 67 KB; with `__stack = 65536` every command overran the stack and spoiled
+other memory (the next program started couldn't make its MUI objects). `__stack` is 256 KB now, and the
+icon asks for it; keep big structures out of many `case` blocks of one function. (2) The front end steps
+protocols with 20 ms waits, and a wait running out was `DN_ETIMEDOUT` at once; `DnNet.patience`
+(`core/net.h`) makes it `DN_EAGAIN` until 60 s of quiet. (3) Dialogs opened by `CMD=` (account settings)
+don't end with `QUITAFTER=`: close them by hand in emulator scripts. Pictures: drawn only with an AVIF
+datatype in that AROS (no PNG datatype there); datatypes run in a process of their own with a 256 KB
+stack (`amiga/picdt.c`).
 
 ## Issues
 

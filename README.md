@@ -107,7 +107,7 @@ and 32-bit):
   once per sender, never to lists or robots), **More Results on the Server** (IMAP SEARCH; the
   matches not here come down as headers). The window's title follows the module shown, and the File
   page uses the interface's font. Tried in FS-UAE (AROS, Zune) against the test servers over Riptide;
-  TLS there still needs AmiSSL working under AROS (see CLAUDE.md).
+  TLS there worked in round 4, with AmiSSL 5 copied into LIBS: (see below).
 
 The tests: 920 checks of the core (also built 32-bit, as the Amiga is), 27 of the network layer
 against a local TLS server, an end-to-end test of IMAP, SMTP, POP3 and account setup against
@@ -171,6 +171,16 @@ FS-UAE (AROS, Zune) in English and German.
 - A **word index** per folder makes searching message text fast after the first search (`w<id>.wix` in the Mail drawer).
 - **DispatchConvert**, the Shell command: `LIST`, `IMPORT`, `EXPORT`, `EXPORTALL` mailboxes of a store,
   `ICS` and `VCF` its calendars and contacts (see the top of `amiga/convert.c`).
+- **Tried in FS-UAE** (68040, AROS ROM, Zune, 640x480, English and German): Send/Receive over TLS
+  from the emulated Amiga (AmiSSL 5.27 copied into `LIBS:`, the test servers' certificate made at
+  run time and trusted through `AmiSSL:Certs`): mail sent over SMTPS, received over IMAPS, calendars
+  and contacts synced over HTTPS; the calendar, people, tasks with a reminder, the invitation bar,
+  a picture drawn (with an AVIF datatype: the AROS disk had no PNG one), account settings and
+  Automatic Replies (with the Sieve choice) in German, Notes, What's New, a new HTML message.
+  Two bugs found and fixed: a 64 KB stack overran on every command (now 256 KB; the next program
+  started could not make its window), and a 20 ms network step counted as a timeout (a server
+  answering later failed Send/Receive). Still to check on real AmigaOS 3.x with MUI 3.8: the same
+  over a real network, and pictures with the usual datatypes.
 - Tests: `coretest dav` and `sieve` (a fake DAV server in memory, scripted ManageSieve servers, out of
   memory everywhere), `tests/dave2e.c` against `tests/servers/davserver.py` (a strict CalDAV/CardDAV
   server over TLS: discovery, tokens, conflicts, read-only calendars, reconnects), DispatchConvert in

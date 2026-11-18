@@ -589,13 +589,46 @@ static void text_window(const char *title, char *t, int fixed)
   w = cs_dialog_window(title, ListviewObject, MUIA_Listview_Input, FALSE, MUIA_Listview_List, (ULONG)(ft ? ft : lst),
         MUIA_FixHeightTxt, (ULONG)"\n\n\n\n\n\n\n\n\n\n\n\n\n\n", MUIA_FixWidthTxt, (ULONG)"MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM", End, "_Close");
   if (!w) return;
+  if (lst && t && !fixed) {
+    /* a paragraph's lines joined (as Floattext shows them), so the list's own breaks fall evenly:
+       a line break stays before a blank line and before "- " */
+    size_t i, k = 0;
+    for (i = 0; t[i]; i++) {
+      if (t[i] == '\n' && k && t[k - 1] != '\n' && t[i + 1] && t[i + 1] != '\n') {
+        size_t j = i + 1;
+        while (t[j] == ' ') j++;
+        if (t[j] && t[j] != '\n' && !(t[j] == '-' && t[j + 1] == ' ')) { t[k++] = ' '; i = j - 1; continue; }
+      }
+      t[k++] = t[i];
+    }
+    t[k] = 0;
+  }
   if (lst && t) {
     char *p = t, *e;
     set(lst, MUIA_List_Quiet, TRUE);
     for (;;) {
       e = strchr(p, '\n');
       if (e) *e = 0;
-      DoMethod(lst, MUIM_List_InsertSingle, (ULONG)p, MUIV_List_Insert_Bottom);
+      if (fixed) DoMethod(lst, MUIM_List_InsertSingle, (ULONG)p, MUIV_List_Insert_Bottom);
+      else {
+        /* the list doesn't wrap (Floattext would): the lines broken between words, about as many
+           letters as the window shows in Zune's list font */
+        const char *q = p;
+        char piece[48];
+        int cont = 0;
+        do {
+          size_t n = strlen(q), k = n, i, at = 0;
+          size_t room = cont ? 34 : 36;
+          if (n > room) { for (k = room; k > 12 && q[k] != ' '; k--) ; if (q[k] != ' ') k = room; }
+          if (cont) { piece[at++] = ' '; piece[at++] = ' '; }
+          for (i = 0; i < k; i++) piece[at++] = q[i];
+          piece[at] = 0;
+          DoMethod(lst, MUIM_List_InsertSingle, (ULONG)piece, MUIV_List_Insert_Bottom);
+          q += k;
+          while (*q == ' ') q++;
+          cont = 1;
+        } while (*q);
+      }
       if (!e) break;
       *e = '\n';
       p = e + 1;

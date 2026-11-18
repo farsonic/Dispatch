@@ -9,9 +9,9 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 ## Summary
 
 - **Ribbon and menu commands:** 333 in MailCraft's catalogue, 253 of them applicable to Dispatch. Dispatch has **251** (✅), **2** partly (🟨) and lacks **0** (⬜); 80 are ➖. So it covers 99% of the applicable commands fully and 100% at least in part.
-- **Beyond the ribbon (section 2):** 81 features: ✅ 67, 🟨 8, ⬜ 0, ➖ 6.
+- **Beyond the ribbon (section 2):** 81 features: ✅ 68, 🟨 7, ⬜ 0, ➖ 6.
 - **Strongest:** reading hostile mail safely (headers, MIME, character sets, HTML), the store, composing, search, conversations, rules.
-- **Next** (after round 4: CalDAV/CardDAV, Sieve, pictures drawn, HTML replies, TNEF, S/MIME, Notes, DispatchConvert): OpenPGP checking and trusted authorities for S/MIME; and the checks only real AmigaOS 3.x with MUI 3.8 and AmiSSL 5 can make (servers over TLS from an Amiga).
+- **Next** (after round 4: CalDAV/CardDAV, Sieve, pictures drawn, HTML replies, TNEF, S/MIME, Notes, DispatchConvert): OpenPGP checking and trusted authorities for S/MIME; and the checks only real AmigaOS 3.x with MUI 3.8 can make (TLS from an emulated Amiga works since round 4; a real network and the usual picture datatypes are still to try).
 
 | Tab | Commands | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|---|
@@ -43,12 +43,12 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 | 2.2 The mailbox on disk | 8 | 0 | 0 | 3 |
 | 2.3 Writing mail | 8 | 0 | 0 | 0 |
 | 2.4 Finding and arranging | 7 | 0 | 0 | 0 |
-| 2.5 Accounts and servers | 7 | 3 | 0 | 1 |
+| 2.5 Accounts and servers | 8 | 2 | 0 | 1 |
 | 2.6 Calendar, People and Tasks | 12 | 0 | 0 | 0 |
 | 2.7 The interface | 4 | 2 | 0 | 0 |
 | 2.8 Security and privacy | 6 | 0 | 0 | 0 |
 | 2.9 Agents, control channel, command line | 1 | 0 | 0 | 1 |
-| **All features** | **67** | **8** | **0** | **6** |
+| **All features** | **68** | **7** | **0** | **6** |
 
 ## 1. Ribbon and menu commands, tab by tab
 
@@ -355,7 +355,7 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ✅ Add Calendar (Manage Calendars) `calendar.addCalendar` — pimcmd.c ID_CAL_ADD (and Show Calendar's Add): pim_calendar_add with a colour of its own; tests/pimuitest.c calendars.
 - ✅ Delete Calendar (Manage Calendars) `calendar.removeCalendar` — pimcmd.c ID_CAL_REMOVE: pim_calendar_remove (the last calendar of events stays); tests/pimuitest.c calendars.
 - ✅ Open Calendar (Manage Calendars) `calendar.openShared` — pimcmd.c import_file: an .ics opened as a read-only calendar (pim_calendar_open) or imported into mine (pim_calendar_import, by UID and SEQUENCE); tests/pimuitest.c calendars.
-- 🟨 Internet Calendars (Manage Calendars) `calendar.subscribe` — pimcmd.c subscribe: an https:// (or webcal://) address (pim_url_split refuses others), fetched with core/http.c over the Amiga network layer after asking, kept read-only with its address (Refresh Calendar fetches it again: pim_calendar_refresh); tests/pimuitest.c calendars. (Round 4) A server's calendars come through CalDAV instead (core/dav.c, 2.6). Not yet fetched over TLS on an Amiga: AmiSSL doesn't load under the AROS ROM the emulator runs (see README); needs real AmigaOS 3.x with AmiSSL 5.
+- 🟨 Internet Calendars (Manage Calendars) `calendar.subscribe` — pimcmd.c subscribe: an https:// (or webcal://) address (pim_url_split refuses others), fetched with core/http.c over the Amiga network layer after asking, kept read-only with its address (Refresh Calendar fetches it again: pim_calendar_refresh); tests/pimuitest.c calendars. (Round 4) A server's calendars come through CalDAV instead (core/dav.c, 2.6). (Round 4) HTTPS from the Amiga works in FS-UAE (CalDAV synced through it, 2.6); a subscribed web calendar itself not fetched there yet (it needs a public address).
 - ✅ Show Calendar (Manage Calendars) `calendar.showCalendar` — pimwin.c pw_calendars: each calendar shown or hidden (pim_calendar_show), added, deleted; tests/pimuitest.c calendars.
 - ➖ Calendar Groups (Manage Calendars) `calendar.groups` — MailCraft has not built it either
 - ✅ Overlay Mode (Manage Calendars) `view.overlay` — pimmui.c: the visible calendars drawn over one another, or side by side (up to three, each with its name) with Overlay Mode off (MUIA_Pim_Overlay; pim_events_cal).
@@ -511,7 +511,7 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 
 - ✅ **The network layer's interface** — core/net.h: non-blocking connections with TLS from the start or after STARTTLS, lines, literals, a send queue, timeouts; input before STARTTLS dropped. tests/test_net.c (scripted server), tests/nettest.c.
 - ✅ **TLS on the host** — host/net_posix.c with OpenSSL: TLS 1.2 or later, chain and name checked, a user's own certificate list (ca_file), not checking only when asked. tests/nettest.c (a server with a certificate made at test time: plain, STARTTLS with an injected line, implicit TLS, a wrong name, an untrusted certificate, refused).
-- 🟨 **TCP/IP and TLS on the Amiga** — amiga/net_amiga.c on bsdsocket.library (FIONBIO sockets, a non-blocking connect, WaitSelect with Ctrl-C as DN_EBREAK) and amiga/tls_amissl.c on AmiSSL 5 (TLS 1.2+, AmiSSL:Certs, host name checked, SNI), after Seafarer's; links with vbcc against the NDK's netinclude and the AmiSSL SDK (build.sh AMISSL_SDK). Missing: tried on an Amiga or in an emulator; names are looked up with a blocking gethostbyname; IPv4 only.
+- ✅ **TCP/IP and TLS on the Amiga** — amiga/net_amiga.c on bsdsocket.library (FIONBIO sockets, a non-blocking connect, WaitSelect with Ctrl-C as DN_EBREAK) and amiga/tls_amissl.c on AmiSSL 5 (TLS 1.2+, AmiSSL:Certs, host name checked, SNI), after Seafarer's; links with vbcc against the NDK's netinclude and the AmiSSL SDK (build.sh AMISSL_SDK). (Round 4) Checked in FS-UAE (68040, AROS ROM, Zune, Riptide, AmiSSL 5.27 in LIBS:): Send/Receive sent over SMTPS, received over IMAPS and synced CalDAV/CardDAV over HTTPS against tests/servers' servers with a certificate made at run time and trusted through AmiSSL:Certs; that run found and fixed 20 ms steps counting as timeouts (DnNet.patience, tests/test_net.c). Left: names are looked up with a blocking gethostbyname; IPv4 only; real AmigaOS 3.x with a real network still to try.
 - ✅ **IMAP4rev1** — core/imapresp.c (responses, literals {n}/{n+}, bounded, fuzzed), core/imap.c: CAPABILITY, STARTTLS (required when asked), LOGIN, AUTHENTICATE PLAIN/LOGIN/XOAUTH2 (SASL-IR), ENABLE QRESYNC, LIST/LSUB with special-use folders (or their usual names), CREATE/RENAME/DELETE, SELECT with CONDSTORE/QRESYNC (VANISHED), UIDVALIDITY, UID FETCH (sizes first, small messages whole, big ones headers + BODYSTRUCTURE, bodies and parts <offset.length> on demand), UID SEARCH/ESEARCH, UID STORE, UID COPY/MOVE (COPYUID), APPEND (APPENDUID, LITERAL+/-), EXPUNGE/UID EXPUNGE, IDLE, Gmail's X-GM-LABELS as categories, IMAP4rev2-only servers; flags both ways through each folder's journal, deletions, sync.days. tests/test_imap.c (scripted), tests/e2e.c against tests/servers/mailserver.py (STARTTLS+CONDSTORE and TLS+QRESYNC+LITERAL+), tests/fuzz.c (responses and whole sessions).
 - ✅ **SMTP submission** — core/smtp.c: EHLO, STARTTLS (required when asked) or TLS, AUTH PLAIN/LOGIN/XOAUTH2, SIZE, 8BITMIME, SMTPUTF8, DSN, PIPELINING, dot-stuffing; the Outbox (Bcc taken out, sent ones to Sent Items and up to the IMAP Sent folder, refused ones kept with the reason). tests/test_send.c, tests/e2e.c.
 - ✅ **POP3** — core/pop3.c: STLS, USER/PASS, APOP, AUTH PLAIN/XOAUTH2, CAPA, UIDL (what came remembered in pop<N>.uidl), TOP for big messages and RETR when asked, leave on server, delete there after N days, rules on new mail (MailCraft hasn't it yet: #437). tests/test_send.c, tests/e2e.c.
