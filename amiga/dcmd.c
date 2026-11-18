@@ -337,6 +337,37 @@ const CsCommand dispatch_commands[] = {
   { ID_CAL_SEARCH,   "Search Calendar",           0,   CS_IC_FIND,     "Finds appointments.", 0 },
   { ID_APPT_OPEN,    "Open Appointment",          0,   CS_IC_OPEN,     "Opens the appointment.", 0 },
   { ID_APPT_DELETE,  "Delete Appointment",        0,   CS_IC_DELETE,   "Deletes the appointment.", 0 },
+  { ID_APPT_EDIT,    "Edit Series",               0,   IC_NEWAPPT,     "Opens the whole series to change it.", 0 },
+  { ID_APPT_MOVE,    "Move Appointment...",       0,   IC_MOVETO,      "Gives the appointment another day and time.", 0 },
+  { ID_APPT_DELOCC,  "Delete Occurrence",         0,   CS_IC_DELETE,   "Deletes only this occurrence of the series.", 0 },
+  { ID_APPT_FORWARD, "Forward Appointment",       0,   IC_FORWARD,     "Sends the appointment in a message, as an iCalendar file.", 0 },
+  { ID_APPT_SAVEICS, "Save as iCalendar...",      0,   CS_IC_EXPORT,   "Writes the appointment to an .ics file.", 0 },
+  { ID_APPT_COPY,    "Copy to My Calendar",       0,   IC_CALENDAR,    "Copies it from a calendar you only read into your own.", 0 },
+  { ID_APPT_FINDTIME, "Find a Time...",           0,   IC_WEEK,        "Times when you and those invited are free.", 0 },
+  { ID_APPT_TRACKING, "Tracking...",              0,   IC_PEOPLE,      "Who has answered the meeting, and how.", 0 },
+  { ID_APPT_INVITE,  "Invite Attendees...",       0,   IC_SEND,        "Sends the invitation (or its update) to the people invited.", 0 },
+  { ID_APPT_CANCELMEET, "Cancel Meeting",         0,   CS_IC_CROSS,    "Tells those invited that the meeting is off.", 0 },
+  { ID_APPT_CONTACT, "Contact Attendees",         0,   IC_NEWMAIL,     "Writes to the people invited.", 0 },
+  { ID_APPT_SHOWASLIST, "Show As",                0,   IC_CALENDAR,    "How the time shows to others: free, busy ...", 0 },
+  { ID_SHOWAS_FREE,  "Free",                      0,   IC_CALENDAR,    "The time shows as free.", T },
+  { ID_SHOWAS_TENTATIVE, "Tentative",             0,   IC_CALENDAR,    "The time shows as tentative.", T },
+  { ID_SHOWAS_BUSY,  "Busy",                      0,   IC_CALENDAR,    "The time shows as busy.", T },
+  { ID_SHOWAS_OOF,   "Out of Office",             0,   IC_CALENDAR,    "The time shows as out of office.", T },
+  { ID_SHOWAS_ELSEWHERE, "Working Elsewhere",     0,   IC_CALENDAR,    "The time shows as working elsewhere.", T },
+  { ID_APPT_REMLIST, "Reminder",                  0,   IC_REMINDER,    "When you are reminded of it.", 0 },
+  { ID_REM_NONE,     "None",                      0,   IC_REMINDER,    "No reminder.", T },
+  { ID_REM_5,        "5 minutes",                 0,   IC_REMINDER,    "A reminder 5 minutes before.", T },
+  { ID_REM_15,       "15 minutes",                0,   IC_REMINDER,    "A reminder 15 minutes before.", T },
+  { ID_REM_30,       "30 minutes",                0,   IC_REMINDER,    "A reminder 30 minutes before.", T },
+  { ID_REM_60,       "1 hour",                    0,   IC_REMINDER,    "A reminder an hour before.", T },
+  { ID_REM_DAY,      "1 day",                     0,   IC_REMINDER,    "A reminder a day before.", T },
+  { ID_APPT_RECUR,   "Recurrence...",             0,   IC_SNOOZE,      "Makes it come back: daily, weekly, monthly, yearly.", 0 },
+  { ID_APPT_ZONES,   "Time Zones...",             0,   CS_IC_GOTO,     "The time zone its times are given in.", 0 },
+  { ID_APPT_CATEGORIZE, "Categorize Appointment", 0,   IC_CATEGORY,    "Gives the appointment a colour category.", 0 },
+  { ID_APPT_PRIVATE, "Private",                   0,   IC_PIN,         "Others who see your calendar don't see what it is.", T },
+  { ID_APPT_HIGH,    "Important",                 0,   IC_HIGH,        "Marks the appointment of high importance.", T },
+  { ID_CAL_REFRESH,  "Refresh Calendar",          0,   IC_SENDRECV,    "Fetches the Internet calendar again.", 0 },
+  { ID_IMPORT_PIM,   "Import Calendar or Contacts...", 0, CS_IC_OPEN,  "Brings in an .ics or .vcf file.", 0 },
   /* ---- People */
   { ID_PPL_DELETE,   "Delete Contact",            0,   CS_IC_DELETE,   "Deletes the contact.", 0 },
   { ID_PPL_EMAIL,    "Email",                     0,   IC_NEWMAIL,     "Writes to the contact.", 0 },
@@ -347,10 +378,13 @@ const CsCommand dispatch_commands[] = {
   { ID_PPL_MERGE,    "Merge Duplicates",          0,   IC_PEOPLE,      "Joins contacts that share an address.", 0 },
   { ID_PPL_CATEGORIZE, "Categorize Contact",      0,   IC_CATEGORY,    "Gives the contact a colour category.", 0 },
   { ID_PPL_SEARCH,   "Search Contacts",           0,   CS_IC_FIND,     "Finds a contact.", 0 },
+  { ID_PPL_NEWGROUP, "New Contact Group",         0,   IC_GROUPS,      "A list of people to write to at once.", 0 },
   /* ---- Meeting */
   { ID_MEET_ACCEPT,  "Accept",                    0,   IC_FLAGDONE,    "Accepts the meeting: it goes in your calendar and the organizer is told.", 0 },
   { ID_MEET_TENTATIVE, "Tentative",               0,   IC_NEWAPPT,     "Accepts the meeting for now: it shows as tentative.", 0 },
   { ID_MEET_DECLINE, "Decline",                   0,   CS_IC_CROSS,    "Declines the meeting and tells the organizer.", 0 },
+  { ID_MEET_PROPOSE, "Propose New Time...",       0,   IC_WEEK,        "Answers tentatively and offers the organizer another time.", 0 },
+  { ID_MEET_EMAIL,   "Respond with Email",        0,   IC_REPLY,       "Writes to the meeting's organizer.", 0 },
   /* ---- Tasks */
   { ID_TASK_DELETE,  "Delete Task",               0,   CS_IC_DELETE,   "Deletes the task.", 0 },
   { ID_TASK_COMPLETE, "Mark Task Complete",       0,   IC_FLAGDONE,    "Marks the task done.", 0 },
@@ -372,11 +406,13 @@ const CsCommand dispatch_commands[] = {
   { ID_TASK_CATEGORIZE, "Categorize Task",        0,   IC_CATEGORY,    "Gives the task a colour category.", 0 },
   { ID_TASK_HIGH,    "High Importance",           0,   IC_HIGH,        "Marks the task important.", T },
   { ID_TASK_LOW,     "Low Importance",            0,   IC_LOW,         "Marks the task of low importance.", T },
+  { ID_TASK_RECUR,   "Task Recurrence...",        0,   IC_SNOOZE,      "Makes the task come back.", 0 },
   /* ---- the classes' reports */
   { ID_LISTCHG, 0, 0, 0, 0, H }, { ID_LISTOPEN, 0, 0, 0, 0, H }, { ID_FOLDERCHG, 0, 0, 0, 0, H }, { ID_RAILCHG, 0, 0, 0, 0, H },
   { ID_STATUSCLICK, 0, 0, 0, 0, H }, { ID_BACKSTAGE, 0, 0, 0, 0, H }, { ID_SEARCHGO, 0, 0, 0, 0, H }, { ID_READLINK, 0, 0, 0, 0, H },
   { ID_ATTCLICK, 0, 0, 0, 0, H }, { ID_FOLDERDROP, 0, 0, 0, 0, H }, { ID_HEADERCLICK, 0, 0, 0, 0, H }, { ID_COMPOSE_EVENT, 0, 0, 0, 0, H },
   { ID_PIMCHG, 0, 0, 0, 0, H }, { ID_TIMER, 0, 0, 0, 0, H }, { ID_ESCAPE, 0, 0, 0, 0, H }, { ID_READHOVER, 0, 0, 0, 0, H },
+  { ID_PIMOPEN, 0, 0, 0, 0, H }, { ID_APPT_SELECTED, 0, 0, 0, 0, H }, { ID_MEET_SELECTED, 0, 0, 0, 0, H }, { ID_READINVITE, 0, 0, 0, 0, H },
 };
 const int dispatch_ncommands = (int)(sizeof dispatch_commands / sizeof dispatch_commands[0]);
 #undef T
@@ -387,7 +423,7 @@ const CsMenuItem dispatch_menus[] = {
   CS_MENU("Project"),
   CS_ITEM(ID_NEWMAIL), CS_ITEM(ID_NEWMAIL_WINDOW), CS_BAR, CS_ITEM(ID_OPENMSG), CS_ITEM(ID_SAVE_MSG), CS_ITEM(ID_SAVE_ATTACH), CS_BAR,
   CS_SUB("Import and Export"), CS_SUBITEM(ID_IMPORT), CS_SUBITEM(ID_IMPORT_TREE), CS_SUBITEM(ID_EXPORT_FOLDER), CS_SUBBAR,
-  CS_SUBITEM(ID_EXPORT_CAL), CS_SUBITEM(ID_EXPORT_CONTACTS),
+  CS_SUBITEM(ID_IMPORT_PIM), CS_SUBITEM(ID_EXPORT_CAL), CS_SUBITEM(ID_EXPORT_CONTACTS),
   CS_SUB("Mailbox"), CS_SUBITEM(ID_STORE_OPEN), CS_SUBITEM(ID_STORE_SAVE), CS_SUBITEM(ID_STORE_SAVEAS), CS_SUBBAR,
   CS_SUBITEM(ID_OPEN_SHARED_CAL),
   CS_BAR, CS_ITEM(ID_INFO), CS_ITEM(ID_ACC_ADD), CS_ITEM(ID_ACC_EDIT), CS_ITEM(ID_ACC_REMOVE), CS_ITEM(ID_AUTOREPLY), CS_BAR,
@@ -411,7 +447,8 @@ const CsMenuItem dispatch_menus[] = {
   CS_SUBITEM(ID_CAT_DELETE),
   CS_SUB("Rules"), CS_SUBITEM(ID_RULE_CREATE), CS_SUBITEM(ID_RULE_ALWAYS), CS_SUBBAR, CS_SUBITEM(ID_RULE_ENABLE),
   CS_SUBITEM(ID_RULE_DELETE),
-  CS_SUB("Meeting"), CS_SUBITEM(ID_MEET_ACCEPT), CS_SUBITEM(ID_MEET_TENTATIVE), CS_SUBITEM(ID_MEET_DECLINE),
+  CS_SUB("Meeting"), CS_SUBITEM(ID_MEET_ACCEPT), CS_SUBITEM(ID_MEET_TENTATIVE), CS_SUBITEM(ID_MEET_DECLINE), CS_SUBITEM(ID_MEET_PROPOSE),
+  CS_SUBITEM(ID_MEET_EMAIL),
   CS_BAR, CS_ITEM(ID_FINDRELATED), CS_ITEM(ID_FROMSENDER), CS_ITEM(ID_ADDSENDER), CS_ITEM(ID_VIEWSOURCE),
   CS_MENU("Folder"),
   CS_ITEM(ID_FOLDER_NEW), CS_ITEM(ID_FOLDER_RENAME), CS_ITEM(ID_FOLDER_MOVE), CS_ITEM(ID_FOLDER_DELETE), CS_ITEM(ID_FOLDER_GOTO), CS_BAR,
@@ -445,13 +482,22 @@ const CsMenuItem dispatch_menus[] = {
   CS_ITEM(ID_CAL_TODAY), CS_ITEM(ID_CAL_NEXT7), CS_ITEM(ID_CAL_BACK), CS_ITEM(ID_CAL_FWD), CS_ITEM(ID_CAL_GOTO), CS_BAR,
   CS_ITEM(ID_CAL_DAY), CS_ITEM(ID_CAL_WORKWEEK), CS_ITEM(ID_CAL_WEEK), CS_ITEM(ID_CAL_MONTH), CS_BAR,
   CS_ITEM(ID_CAL_ADD), CS_ITEM(ID_CAL_REMOVE), CS_ITEM(ID_CAL_OPEN), CS_ITEM(ID_CAL_SUBSCRIBE), CS_ITEM(ID_CAL_SHOW), CS_ITEM(ID_CAL_OVERLAY),
-  CS_ITEM(ID_CAL_EMAIL), CS_ITEM(ID_CAL_SEARCH), CS_BAR, CS_ITEM(ID_APPT_OPEN), CS_ITEM(ID_APPT_DELETE),
+  CS_ITEM(ID_CAL_REFRESH), CS_ITEM(ID_CAL_EMAIL), CS_ITEM(ID_CAL_SEARCH), CS_BAR,
+  CS_SUB("Appointment"), CS_SUBITEM(ID_APPT_OPEN), CS_SUBITEM(ID_APPT_EDIT), CS_SUBITEM(ID_APPT_MOVE), CS_SUBITEM(ID_APPT_DELETE),
+  CS_SUBITEM(ID_APPT_DELOCC), CS_SUBBAR, CS_SUBITEM(ID_APPT_FORWARD), CS_SUBITEM(ID_APPT_SAVEICS), CS_SUBITEM(ID_APPT_COPY), CS_SUBBAR,
+  CS_SUBITEM(ID_APPT_RECUR), CS_SUBITEM(ID_APPT_ZONES), CS_SUBITEM(ID_APPT_CATEGORIZE), CS_SUBITEM(ID_APPT_PRIVATE), CS_SUBITEM(ID_APPT_HIGH),
+  CS_SUB("Show As"), CS_SUBITEM(ID_SHOWAS_FREE), CS_SUBITEM(ID_SHOWAS_TENTATIVE), CS_SUBITEM(ID_SHOWAS_BUSY), CS_SUBITEM(ID_SHOWAS_OOF),
+  CS_SUBITEM(ID_SHOWAS_ELSEWHERE),
+  CS_SUB("Reminder"), CS_SUBITEM(ID_REM_NONE), CS_SUBITEM(ID_REM_5), CS_SUBITEM(ID_REM_15), CS_SUBITEM(ID_REM_30), CS_SUBITEM(ID_REM_60),
+  CS_SUBITEM(ID_REM_DAY),
+  CS_SUB("Attendees"), CS_SUBITEM(ID_APPT_FINDTIME), CS_SUBITEM(ID_APPT_TRACKING), CS_SUBBAR, CS_SUBITEM(ID_APPT_INVITE), CS_SUBITEM(ID_APPT_CANCELMEET),
+  CS_SUBITEM(ID_APPT_CONTACT),
   CS_MENU("Contacts"),
-  CS_ITEM(ID_NEWCONTACT), CS_ITEM(ID_PPL_EDIT), CS_ITEM(ID_PPL_DELETE), CS_BAR, CS_ITEM(ID_PPL_EMAIL), CS_ITEM(ID_PPL_MEETING),
+  CS_ITEM(ID_NEWCONTACT), CS_ITEM(ID_PPL_NEWGROUP), CS_ITEM(ID_PPL_EDIT), CS_ITEM(ID_PPL_DELETE), CS_BAR, CS_ITEM(ID_PPL_EMAIL), CS_ITEM(ID_PPL_MEETING),
   CS_ITEM(ID_PPL_FORWARD), CS_BAR, CS_ITEM(ID_PPL_FAVORITE), CS_ITEM(ID_PPL_CATEGORIZE), CS_ITEM(ID_PPL_MERGE), CS_ITEM(ID_PPL_SEARCH),
   CS_MENU("Tasks"),
   CS_ITEM(ID_NEWTASK), CS_ITEM(ID_TASK_EDIT), CS_ITEM(ID_TASK_DELETE), CS_ITEM(ID_TASK_COMPLETE), CS_ITEM(ID_TASK_REMOVE),
-  CS_ITEM(ID_TASK_REPORT), CS_BAR,
+  CS_ITEM(ID_TASK_REPORT), CS_ITEM(ID_TASK_RECUR), CS_BAR,
   CS_SUB("Due"), CS_SUBITEM(ID_TASK_TODAY), CS_SUBITEM(ID_TASK_TOMORROW), CS_SUBITEM(ID_TASK_THISWEEK), CS_SUBITEM(ID_TASK_NEXTWEEK),
   CS_SUBITEM(ID_TASK_NODATE), CS_SUBITEM(ID_TASK_CUSTOM),
   CS_SUB("Filter Tasks"), CS_SUBITEM(ID_TASK_F_ACTIVE), CS_SUBITEM(ID_TASK_F_ALL), CS_SUBITEM(ID_TASK_F_COMPLETED), CS_SUBITEM(ID_TASK_F_TODAY),
@@ -498,6 +544,8 @@ unsigned long dc_list_target(unsigned long id, long value)
     case ID_CATLIST: return ID_CATS_ALL;
     case ID_FILTERLIST: return ID_FILTER_UNREAD;
     case ID_NEWITEMS: return ID_NEWAPPT;
+    case ID_APPT_SHOWASLIST: return ID_SHOWAS_BUSY;
+    case ID_APPT_REMLIST: return ID_REM_15;
     }
     return lists[i].n ? lists[i].to[0] : id;
   }
@@ -516,7 +564,9 @@ void dc_set_list(unsigned long id, const char *const *labels, const unsigned lon
   lists[i].n = k;
 }
 
-static const unsigned long l_newitems[] = { ID_NEWAPPT, ID_NEWMEETING, ID_NEWCONTACT, ID_NEWTASK, ID_NEWMAIL_WINDOW };
+static const unsigned long l_newitems[] = { ID_NEWAPPT, ID_NEWMEETING, ID_NEWCONTACT, ID_PPL_NEWGROUP, ID_NEWTASK, ID_NEWMAIL_WINDOW };
+static const unsigned long l_showas[] = { ID_SHOWAS_FREE, ID_SHOWAS_TENTATIVE, ID_SHOWAS_BUSY, ID_SHOWAS_OOF, ID_SHOWAS_ELSEWHERE };
+static const unsigned long l_rem[] = { ID_REM_NONE, ID_REM_5, ID_REM_15, ID_REM_30, ID_REM_60, ID_REM_DAY };
 static const unsigned long l_junk[] = { ID_JUNK, ID_NOTJUNK, ID_BLOCK, ID_NEVERBLOCK, ID_NEVERBLOCKDOM, ID_JUNKOPTS };
 static const unsigned long l_move[] = { ID_MOVE, ID_COPYTO };
 static const unsigned long l_rules[] = { ID_RULE_CREATE, ID_RULE_ALWAYS, ID_RULES };
@@ -602,14 +652,25 @@ static const CsRbTab t_mail[] = {
 static CsRbItem c_new[] = { BL(ID_NEWAPPT), B(ID_NEWMEETING), B(ID_CAL_NEWALLDAY), B(ID_CAL_NEWRECUR) };
 static CsRbItem c_go[] = { BL(ID_CAL_TODAY), B(ID_CAL_NEXT7), B(ID_CAL_BACK), B(ID_CAL_FWD), BN(ID_CAL_GOTO) };
 static CsRbItem c_arr[] = { BL(ID_CAL_DAY), BL(ID_CAL_WORKWEEK), BL(ID_CAL_WEEK), BL(ID_CAL_MONTH) };
-static CsRbItem c_man[] = { B(ID_CAL_ADD), B(ID_CAL_REMOVE), B(ID_CAL_OPEN), BN(ID_CAL_SUBSCRIBE), C(ID_CAL_SHOW), C(ID_CAL_OVERLAY) };
+static CsRbItem c_man[] = { B(ID_CAL_ADD), B(ID_CAL_REMOVE), B(ID_CAL_OPEN), BN(ID_CAL_SUBSCRIBE), B(ID_CAL_REFRESH), C(ID_CAL_SHOW), BN(ID_CAL_OVERLAY) };
 static CsRbItem c_share[] = { B(ID_CAL_EMAIL), B(ID_CAL_SEARCH) };
 static const CsRbGroup g_cal[] = { G("New", c_new), G("Go To", c_go), G("Arrange", c_arr), G("Manage Calendars", c_man), G("Share", c_share) };
+/* Calendar: Appointment and Meeting (shown while an appointment, or someone else's meeting, is selected) */
+static CsRbItem a_act[] = { BL(ID_APPT_OPEN), B(ID_APPT_EDIT), B(ID_APPT_MOVE), B(ID_APPT_DELETE), BN(ID_APPT_DELOCC), B(ID_APPT_FORWARD),
+                            B(ID_APPT_SAVEICS), BN(ID_APPT_COPY) };
+static CsRbItem a_show[] = { B(ID_APPT_FINDTIME), B(ID_APPT_TRACKING) };
+static CsRbItem a_att[] = { B(ID_APPT_INVITE), B(ID_APPT_CANCELMEET), B(ID_APPT_CONTACT) };
+static CsRbItem a_opt[] = { D(ID_APPT_SHOWASLIST), D(ID_APPT_REMLIST), B(ID_APPT_RECUR), BN(ID_APPT_ZONES) };
+static CsRbItem a_tags[] = { B(ID_APPT_CATEGORIZE), B(ID_APPT_PRIVATE), B(ID_APPT_HIGH) };
+static const CsRbGroup g_appt[] = { G("Actions", a_act), G("Show", a_show), G("Attendees", a_att), G("Options", a_opt), G("Tags", a_tags) };
+static CsRbItem e_resp[] = { BL(ID_MEET_ACCEPT), BL(ID_MEET_TENTATIVE), BL(ID_MEET_DECLINE), B(ID_MEET_PROPOSE), B(ID_MEET_EMAIL) };
+static const CsRbGroup g_meet[] = { G("Respond", e_resp), G("Show", a_show) };
 static const CsRbTab t_cal[] = {
   { "Home", CS_RB_ITEMS(g_cal), 0 }, { "Send / Receive", CS_RB_ITEMS(g_sendrecv), 0 }, { "View", CS_RB_ITEMS(g_view), 0 }, { "Help", CS_RB_ITEMS(g_help), 0 },
+  { "Appointment", CS_RB_ITEMS(g_appt), ID_APPT_SELECTED }, { "Meeting", CS_RB_ITEMS(g_meet), ID_MEET_SELECTED },
 };
 /* People: Home */
-static CsRbItem p_new[] = { BL(ID_NEWCONTACT) };
+static CsRbItem p_new[] = { BL(ID_NEWCONTACT), B(ID_PPL_NEWGROUP) };
 static CsRbItem p_del[] = { BL(ID_PPL_DELETE) };
 static CsRbItem p_com[] = { BL(ID_PPL_EMAIL), B(ID_PPL_MEETING) };
 static CsRbItem p_act[] = { B(ID_PPL_EDIT), B(ID_PPL_FAVORITE), B(ID_PPL_FORWARD), BN(ID_PPL_MERGE) };
@@ -622,7 +683,7 @@ static const CsRbTab t_ppl[] = {
 /* Tasks: Home */
 static CsRbItem k_new[] = { BL(ID_NEWTASK) };
 static CsRbItem k_del[] = { BL(ID_TASK_DELETE) };
-static CsRbItem k_man[] = { BL(ID_TASK_COMPLETE), B(ID_TASK_REMOVE), B(ID_TASK_EDIT), B(ID_TASK_REPORT) };
+static CsRbItem k_man[] = { BL(ID_TASK_COMPLETE), B(ID_TASK_REMOVE), B(ID_TASK_EDIT), BN(ID_TASK_REPORT), B(ID_TASK_RECUR) };
 static CsRbItem k_fol[] = { B(ID_TASK_TODAY), B(ID_TASK_TOMORROW), B(ID_TASK_THISWEEK), BN(ID_TASK_NEXTWEEK), B(ID_TASK_NODATE), B(ID_TASK_CUSTOM) };
 static CsRbItem k_view[] = { D(ID_TASK_FILTERLIST) };
 static CsRbItem k_tags[] = { B(ID_TASK_CATEGORIZE), B(ID_TASK_HIGH), B(ID_TASK_LOW) };
@@ -687,6 +748,16 @@ const int dc_nctx_folder = (int)(sizeof dc_ctx_folder / sizeof dc_ctx_folder[0])
 const unsigned long dc_ctx_reading[] = { ID_MEET_ACCEPT, ID_MEET_TENTATIVE, ID_MEET_DECLINE, 0, ID_COPY, ID_SELECTALL, 0, ID_REPLY, ID_REPLYALL, ID_FORWARD, 0, ID_VIEWSOURCE, ID_SAVE_MSG,
                                          ID_SAVE_ATTACH, 0, ID_ZOOM_SMALL, ID_ZOOM_NORMAL, ID_ZOOM_LARGE };
 const int dc_nctx_reading = (int)(sizeof dc_ctx_reading / sizeof dc_ctx_reading[0]);
+const unsigned long dc_ctx_appt[] = { ID_APPT_OPEN, ID_APPT_EDIT, 0, ID_APPT_MOVE, ID_APPT_COPY, ID_APPT_FORWARD, ID_APPT_SAVEICS, 0,
+                                      ID_APPT_PRIVATE, ID_APPT_HIGH, ID_APPT_CATEGORIZE, 0, ID_APPT_DELOCC, ID_APPT_DELETE };
+const int dc_nctx_appt = (int)(sizeof dc_ctx_appt / sizeof dc_ctx_appt[0]);
+const unsigned long dc_ctx_calday[] = { ID_NEWAPPT, ID_NEWMEETING, ID_CAL_NEWALLDAY, ID_CAL_NEWRECUR, 0, ID_CAL_TODAY, ID_CAL_GOTO };
+const int dc_nctx_calday = (int)(sizeof dc_ctx_calday / sizeof dc_ctx_calday[0]);
+const unsigned long dc_ctx_contact[] = { ID_PPL_EDIT, ID_PPL_EMAIL, ID_PPL_MEETING, 0, ID_PPL_FAVORITE, ID_PPL_CATEGORIZE, ID_PPL_FORWARD, 0, ID_PPL_DELETE };
+const int dc_nctx_contact = (int)(sizeof dc_ctx_contact / sizeof dc_ctx_contact[0]);
+const unsigned long dc_ctx_task[] = { ID_TASK_EDIT, ID_TASK_COMPLETE, 0, ID_TASK_TODAY, ID_TASK_TOMORROW, ID_TASK_THISWEEK, ID_TASK_NEXTWEEK, ID_TASK_NODATE,
+                                      0, ID_TASK_HIGH, ID_TASK_LOW, ID_TASK_CATEGORIZE, 0, ID_TASK_REPORT, ID_TASK_DELETE };
+const int dc_nctx_task = (int)(sizeof dc_ctx_task / sizeof dc_ctx_task[0]);
 const unsigned long dc_ctx_attach[] = { ID_OPENMSG, ID_SAVE_ATTACH };
 const int dc_nctx_attach = (int)(sizeof dc_ctx_attach / sizeof dc_ctx_attach[0]);
 const unsigned long dc_ctx_compose[] = { ID_CUT, ID_COPY, ID_PASTE, 0, ID_C_SELECTALL, 0, ID_C_DATETIME, ID_C_LINK };
@@ -702,7 +773,9 @@ void dc_init(void)
   done = 1;
   cs_cmd_register(dispatch_commands, dispatch_ncommands);
   cs_icon_set_app(dispatch_icons, dispatch_icon_names, DISPATCH_NICONS);
-  def_list(ID_NEWITEMS, l_newitems, 5);
+  def_list(ID_NEWITEMS, l_newitems, 6);
+  def_list(ID_APPT_SHOWASLIST, l_showas, 5);
+  def_list(ID_APPT_REMLIST, l_rem, 6);
   def_list(ID_JUNKLIST, l_junk, 6);
   def_list(ID_MOVELIST, l_move, 2);
   def_list(ID_RULESLIST, l_rules, 3);
@@ -728,5 +801,5 @@ void dc_init(void)
     lists[i].lab[k] = NULL; lists[i].n = k;
   }
   HANG(h_new); HANG(h_del); HANG(h_move); HANG(h_tags); HANG(h_find); HANG(v_cur); HANG(v_arr); HANG(v_lay); HANG(v_win);
-  HANG(q_scope); HANG(q_opt); HANG(k_view); HANG(m_incl); HANG(i_incl); HANG(i_text);
+  HANG(q_scope); HANG(q_opt); HANG(k_view); HANG(a_opt); HANG(m_incl); HANG(i_incl); HANG(i_text);
 }

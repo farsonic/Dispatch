@@ -292,6 +292,36 @@ void compose_open(int mode, DnFolder *f, u32 id, const char *to)
   DoMethod(k->body, MUIM_View_Refresh);
 }
 
+/* a composer with what c holds (To, Cc, subject, text, attachments, a calendar part), taken from c
+   (which is left empty): Email Calendar, Forward Contact, Contact Attendees, Send Status Report ... */
+void compose_open_with(DnCompose *c)
+{
+  int slot, i;
+  Composer *k;
+  for (i = 0; i < NCW; i++) if (!cw[i]) break;
+  compose_open(CM_NEW, NULL, 0, NULL);
+  for (slot = 0; slot < NCW && (!cw[slot] || slot != i); slot++) ;
+  if (slot == NCW || !(k = cw[slot])) return;
+  dn_addrlist_free(&k->c.to); k->c.to = c->to; memset(&c->to, 0, sizeof c->to);
+  dn_addrlist_free(&k->c.cc); k->c.cc = c->cc; memset(&c->cc, 0, sizeof c->cc);
+  dn_compose_set(&k->c.subject, c->subject ? c->subject : "");
+  for (i = 0; i < c->natt; i++) dn_compose_attach(&k->c, c->att[i].name, c->att[i].type, c->att[i].data, c->att[i].n, NULL);
+  if (c->calendar) { dn_free(k->c.calendar); k->c.calendar = c->calendar; c->calendar = NULL; dn_compose_set(&k->c.calendar_method, c->calendar_method); }
+  fields_from_compose(k);
+  if (c->text && *c->text) {
+    DnBuf t;
+    dn_buf_init(&t);
+    dn_buf_adds(&t, c->text);
+    if (signature(from_account(k), 0)[0]) { dn_buf_adds(&t, "\n\n-- \n"); dn_buf_adds(&t, signature(from_account(k), 0)); }
+    set_text(k, dn_buf_str(&t));
+    dn_buf_free(&t);
+  }
+  att_fill(k);
+  set(k->win, MUIA_Window_ActiveObject, (ULONG)(k->c.to.n ? k->body : k->to));
+  k->text.caret.line = 0; k->text.caret.col = 0; k->text.anchor = k->text.caret;
+  DoMethod(k->body, MUIM_View_Refresh);
+}
+
 /* ---------------------------------------------------------------- the message out */
 static int build(Composer *k, int keep_bcc, DnBuf *out, int check)
 {

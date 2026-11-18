@@ -37,9 +37,11 @@ typedef struct {
   struct TextFont *f[4];                     /* regular, bold, mono, heading */
   CsBuffer buf;
   LONG chipx[16], chipy[16], chipw[16];
+  LONG invx[4], invw[4], invy; int lastinv;   /* the invitation bar's buttons */
   const char *empty;
 } RData;
 static struct MUI_CustomClass *rcls;
+static const char *const inv_labels[] = { "Accept", "Tentative", "Decline", "Propose New Time..." };
 static const char *const att_menu[] = { "Open", "Save As...", "Save All Attachments...", NULL };
 
 static struct TextFont *font_for(RData *d, int style)
@@ -77,6 +79,13 @@ static LONG header_layout(RData *d, Object *obj, struct RastPort *rp)
   if (d->m->to[0]) y += lh;
   if (d->m->cc[0]) y += lh;
   if (d->m->info) y += lh + 2;
+  if (d->m->invite) {
+    /* Accept, Tentative, Decline, Propose New Time under the meeting's line */
+    LONG bx = 16;
+    d->invy = y;
+    for (i = 0; i < 4; i++) { d->invw[i] = dp_textlen(rp, cs_font(), tr(inv_labels[i])) + 16; d->invx[i] = bx; bx += d->invw[i] + 6; }
+    y += lh + 6;
+  }
   if (d->m->remote) y += lh + 4;
   if (d->m->natt) {
     y += 4;
@@ -149,6 +158,17 @@ static void draw_header(RData *d, Object *obj, struct RastPort *rp)
     cs_fill(rp, x0 + 8, y, x0 + 10, y + lh - 2, cs_pen(CS_T_ACCENT));
     dp_text(rp, cs_font(), x0 + 16, y + 1, m->info, -1, x1 - x0 - 24, cs_pen(CS_T_TEXT));
     y += lh + 2;
+  }
+  if (m->invite) {
+    int k;
+    for (k = 0; k < 4; k++) {
+      LONG bx = x0 + d->invx[k];
+      if (bx + d->invw[k] > x1 - 4) break;
+      cs_fill(rp, bx, y, bx + d->invw[k] - 1, y + lh + 2, cs_pen(k == 0 ? CS_T_ACCENT : CS_T_PANEL));
+      cs_rect(rp, bx, y, bx + d->invw[k] - 1, y + lh + 2, cs_pen(k == 0 ? CS_T_ACCENTDARK : CS_T_BORDER2));
+      dp_text(rp, cs_font(), bx + 8, y + 2, tr(inv_labels[k]), -1, d->invw[k] - 10, cs_pen(k == 0 ? CS_T_ONACCENT : CS_T_TEXT));
+    }
+    y += lh + 6;
   }
   if (m->remote) {
     snprintf(b, sizeof b, tr("To protect your privacy, %d pictures on the web were not downloaded."), m->remote);
@@ -295,6 +315,7 @@ CS_DISPATCHER(rdispatch)
     if (g->opg_AttrID == MUIA_Read_Hover) { *g->opg_Storage = (ULONG)d->hover; return TRUE; }
     if (g->opg_AttrID == MUIA_Read_Link) { *g->opg_Storage = (ULONG)d->lastlink; return TRUE; }
     if (g->opg_AttrID == MUIA_Read_Att) { *g->opg_Storage = (ULONG)d->lastatt; return TRUE; }
+    if (g->opg_AttrID == MUIA_Read_Invite) { *g->opg_Storage = (ULONG)d->lastinv; return TRUE; }
     break;
   }
   case MUIM_AskMinMax:
@@ -351,6 +372,14 @@ CS_DISPATCHER(rdispatch)
     if (im->Class == IDCMP_MOUSEBUTTONS && im->Code == SELECTDOWN && CS_INSIDE(obj, im)) {
       int c = chip_at(d, obj, im->MouseX, im->MouseY), k;
       struct Window *w = _window(obj);
+      if (d->m && d->m->invite && im->MouseY >= _mtop(obj) + d->invy && im->MouseY <= _mtop(obj) + d->invy + fh() + 5) {
+        int k;
+        for (k = 0; k < 4; k++) if (im->MouseX >= _mleft(obj) + d->invx[k] && im->MouseX < _mleft(obj) + d->invx[k] + d->invw[k]) {
+          d->lastinv = k;
+          SetAttrs(obj, MUIA_Read_Invite, k, TAG_DONE);
+          return MUI_EventHandlerRC_Eat;
+        }
+      }
       if (c >= 0 && w) {
         d->popatt = c;
         cs_popup(obj, w->LeftEdge + _mleft(obj) + d->chipx[c], w->TopEdge + _mtop(obj) + d->chipy[c] + fh() + 5, d->chipw[c], att_menu, NULL, 3, -1, MUIA_Read_AttPop);

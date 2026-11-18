@@ -64,6 +64,7 @@ typedef struct ReadMsg {
   int remote;                               /* pictures on the web not downloaded */
   int importance, flagged;
   ReadAtt att[16]; int natt, moreatt;
+  int invite;                               /* a meeting request: the info line has Accept, Tentative, Decline, Propose (ID_READINVITE: 0-3) */
   DnDoc *doc;                               /* owned by main.c */
 } ReadMsg;
 struct MUI_CustomClass *read_class(void);
@@ -76,6 +77,7 @@ struct MUI_CustomClass *read_class(void);
 #define MUIA_Read_Zoom      DP_TAG(0x406)   /* (set) 0 smaller, 1 normal, 2 larger */
 #define MUIA_Read_Empty     DP_TAG(0x407)   /* (set) the words shown without a message (English) */
 #define MUIM_Read_Copy      DP_TAG(0x410)   /* the text (or the selection) to the clipboard */
+#define MUIA_Read_Invite    DP_TAG(0x408)   /* (notify, get) a button of the invitation bar: 0 accept, 1 tentative, 2 decline, 3 propose */
 
 /* ---- Calendar, People, Tasks (pimmui.c): one class, a mode each */
 struct MUI_CustomClass *pim_class(void);
@@ -84,6 +86,15 @@ struct MUI_CustomClass *pim_class(void);
 #define MUIA_Pim_View       DP_TAG(0x502)   /* (set, get) calendar: 0 day, 1 work week, 2 week, 3 month; tasks: the filter */
 #define MUIA_Pim_Day        DP_TAG(0x503)   /* (set, get) the day shown (days since 1970) */
 #define MUIM_Pim_Refresh    DP_TAG(0x510)
+/* (round 3) what is selected in the view, and how it is shown; selection changes report ID_PIMCHG,
+   a double click (or Return) ID_PIMOPEN, through MUIM_Application_ReturnID */
+#define MUIA_Pim_Selected   DP_TAG(0x504)   /* (set, get) the event, contact or task selected (pim.h's id), 0 none */
+#define MUIA_Pim_SelStart   DP_TAG(0x505)   /* (set, get) calendar: the selected occurrence's start */
+#define MUIA_Pim_SelMinute  DP_TAG(0x506)   /* (get) calendar: the time of day clicked (minutes; -1: a day, no time) */
+#define MUIA_Pim_Overlay    DP_TAG(0x507)   /* (set, get) calendar: the visible calendars over one another (1) or side by side */
+#define MUIA_Pim_Filter     DP_TAG(0x508)   /* (set) people: only those holding these words (Latin-1; "" all) */
+#define MUIA_Pim_SelCal     DP_TAG(0x509)   /* (get) calendar: the selected event's calendar */
+#define MUIM_Pim_Tick       DP_TAG(0x511)   /* (the timer's input handler) ID_TIMER to the application */
 
 /* ---- the composer's text (editmui.c, Cornerstone's text view) */
 struct MUI_CustomClass *edit_class(void);
@@ -141,6 +152,9 @@ void dp_refresh_states(void);               /* ribbons and menus' enabled and ti
 void dp_show_message(void);                 /* the list's focus in the reading pane */
 void dp_clear_message(void);               /* the reading pane emptied (before folders change) */
 void dp_select_folder(u32 id);
+void dp_show_module(int m);                 /* Mail 0, Calendar 1, People 2, Tasks 3 */
+struct PimInvite;
+const struct PimInvite *dp_invite(void);    /* the meeting the message shown carries, NULL none */
 DnFolder *dp_folder(void);                  /* the folder shown (NULL while searching every folder) */
 DnAccount *dp_account(void);                /* its account */
 int  dp_selection(DnMsg **out, u32 *folders, int max);   /* the messages selected (conversations whole) */
@@ -151,6 +165,7 @@ extern const char *const dp_month_names[12];
 /* ---- composewin.c */
 enum { CM_NEW, CM_REPLY, CM_REPLYALL, CM_FORWARD, CM_FWDATTACH, CM_DRAFT, CM_RESEND, CM_TO };
 void compose_open(int mode, DnFolder *f, u32 id, const char *to);   /* a composer window */
+void compose_open_with(DnCompose *c);       /* a new one with c's people, subject, text and attachments (taken from c) */
 int  compose_event(ULONG id, LONG value);   /* 1 if a composer's command */
 void compose_close_all(void);               /* at the end: every open one offered to Drafts */
 int  compose_count(void);
