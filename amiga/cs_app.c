@@ -183,12 +183,14 @@ int cs_lang_choose(const char *from_args)
   cs_lang_set(l);
   return l;
 }
+ULONG cs_extra_sigs, cs_extra_id;     /* (Dispatch) more signals to wait for, and the id they give */
 ULONG cs_input(ULONG *sigs)
 {
   ULONG id = DoMethod(cs_app, MUIM_Application_NewInput, (ULONG)sigs);
   if (*sigs) {
-    *sigs = Wait(*sigs | SIGBREAKF_CTRL_C);
+    *sigs = Wait(*sigs | SIGBREAKF_CTRL_C | cs_extra_sigs);
     if (*sigs & SIGBREAKF_CTRL_C) return MUIV_Application_ReturnID_Quit;
+    if (*sigs & cs_extra_sigs) return cs_extra_id;
   }
   return id;
 }

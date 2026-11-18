@@ -44,6 +44,8 @@
 #include "../core/pki.h"
 #include "picdt.h"
 static void mailto_pick(void);
+#define DISPATCH_PORT "Dispatch.started"
+static struct MsgPort *dport;          /* (round 4) a second start's message comes here */
 #include "cs_app.h"
 #include "cs_theme.h"
 #include "cs_classes.h"
@@ -1090,6 +1092,7 @@ void dp_command(ULONG id, LONG value)
     return;
   case ID_DOUBLESTART:
     /* Dispatch started again (a mailto: link, or the icon): this one comes to the front */
+    if (dport) { struct Message *m; while ((m = GetMsg(dport))) ReplyMsg(m); }
     DoMethod(win, MUIM_Window_ToFront);
     set(win, MUIA_Window_Activate, TRUE);
     mailto_pick();
@@ -1196,7 +1199,6 @@ static void mailto_pick(void)
 static void notifies(void)
 {
   int i;
-  DoMethod(app, MUIM_Notify, MUIA_Application_DoubleStart, TRUE, (ULONG)app, 2, MUIM_Application_ReturnID, ID_DOUBLESTART);
   for (i = 0; i < RB_N; i++) if (ribbons[i]) DoMethod(ribbons[i], MUIM_Notify, MUIA_CsRibbon_Command, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, MUIV_TriggerValue);
   DoMethod(rail, MUIM_Notify, MUIA_Rail_Active, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_RAILCHG);
   DoMethod(fpane, MUIM_Notify, MUIA_FPane_Folder, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, ID_FOLDERCHG);
@@ -1265,6 +1267,7 @@ static int open_store(const char *dir)
 }
 
 static DnTime quit_at;
+
 static int quit_expired(void) { return quit_at && dp_now() >= quit_at; }
 int main(int argc, char **argv)
 {
@@ -1276,21 +1279,40 @@ int main(int argc, char **argv)
   cs_args(argc, argv, &args);
   {
     /* (round 4) a mailto: address given (OpenURL's mailer: Dispatch "%u"): left in T: for the
-       Dispatch already running, which hears of it as a second start (SingleTask) */
+       Dispatch already running, which hears of it through its port (below) */
     int i, already;
     for (i = 0; i < args.nfiles; i++) {
       const char *u = !dn_ncasecmp(args.files[i], "mailto:", 7) ? args.files[i] : !strncmp(args.files[i], "MAILTO=", 7) ? args.files[i] + 7 : NULL;
       if (u) { char mf[40]; BPTR fh; pic_temp_name("Dispatch.mailto", mf, sizeof mf); if ((fh = pic_open_quiet(mf, MODE_NEWFILE))) { Write(fh, (APTR)u, (LONG)strlen(u)); Close(fh); } }
     }
+    /* a Dispatch already running has its port: a message there makes it look in T: (or RAM:) and
+       come to the front, and this one ends. (Not MUI's SingleTask: Zune fell over on the second
+       start after a first had ended.) */
     Forbid();
-    already = FindPort((STRPTR)"DISPATCH.1") != NULL;
-    Permit();
+    {
+      struct MsgPort *other = FindPort((STRPTR)DISPATCH_PORT);
+      already = other != NULL;
+      if (other) {
+        struct MsgPort *rp = CreateMsgPort();
+        static struct Message msg;
+        if (rp) {
+          memset(&msg, 0, sizeof msg);
+          msg.mn_ReplyPort = rp;
+          msg.mn_Length = sizeof msg;
+          PutMsg(other, &msg);
+        }
+        Permit();
+        if (rp) { WaitPort(rp); GetMsg(rp); DeleteMsgPort(rp); }
+      } else {
+        if ((dport = CreateMsgPort())) { dport->mp_Node.ln_Name = (char *)DISPATCH_PORT; dport->mp_Node.ln_Pri = 0; AddPort(dport); }
+        Permit();
+      }
+    }
     if (already) {
-      Object *probe = ApplicationObject, MUIA_Application_Base, (ULONG)"DISPATCH", MUIA_Application_SingleTask, TRUE, End;
-      if (probe) MUI_DisposeObject(probe);
       cs_libs_close();
       return 0;
     }
+    if (dport) { cs_extra_sigs = 1UL << dport->mp_SigBit; cs_extra_id = ID_DOUBLESTART; }
   }
   prefs_read();
   lang_init();
@@ -1332,7 +1354,6 @@ int main(int argc, char **argv)
     MUIA_Application_Copyright, (ULONG)"GPL-2.0-only",
     MUIA_Application_Description, (ULONG)tr("Mail, calendar, contacts and tasks"),
     MUIA_Application_Base, (ULONG)"DISPATCH",
-    MUIA_Application_SingleTask, TRUE,
     MUIA_Application_Menustrip, (ULONG)strip,
     SubWindow, (ULONG)(win = make_window()),
   End;
@@ -1402,6 +1423,7 @@ done:
   if (ui.q) dn_query_free(ui.q);
   ui_proto_exit();
   pic_exit();
+  if (dport) { struct Message *m; Forbid(); RemPort(dport); while ((m = GetMsg(dport))) ReplyMsg(m); Permit(); DeleteMsgPort(dport); dport = NULL; }
   pim_close();
   if (ui.store) dn_store_close(ui.store);
   cs_tellme_free();

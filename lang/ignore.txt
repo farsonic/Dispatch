@@ -219,3 +219,4 @@ picture %d: making it
 picture %d (%lu bytes) not drawn: %s
 picture %d: no bytes for it
 picture %d: done (%ld x %ld)
+Dispatch.started

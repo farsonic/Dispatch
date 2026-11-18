@@ -332,8 +332,9 @@ drawn in the reading pane and the composer (`amiga/picdt.c`, datatypes), HTML re
 original's HTML (`rich_html_reply`), fonts kept in drafts (`DnRun.face/.pt`), `<style>` sheets' simple
 rules, TNEF (`core/tnef.c`), S/MIME signatures checked (`core/smime.c` on Folio's `core/pki.c`), a word
 index (`core/words.c`), GB18030's four-byte forms, rules on IMAP through the journal, timed draft saving,
-mailto: (SingleTask: a second start hands its address to the running Dispatch through
-`T:Dispatch.mailto`), Notes (Go > Notes), task reminders in the list, the invitation bar on two rows,
+mailto: (a second start hands its address to the running Dispatch: the file
+`T:Dispatch.mailto` (or RAM:) and a message to its port `Dispatch.started`; not MUI's SingleTask, which
+fell over in Zune), Notes (Go > Notes), task reminders in the list, the invitation bar on two rows,
 DispatchConvert (`amiga/convert.c`), and the release: `tools/package.sh`, `tools/mkicons.py`,
 `tools/Install-Dispatch`. The gap document: 250 commands done, 3 partly; section 2: 67 done, 8 partly,
 none missing. Still open: OpenPGP, trusted authorities for S/MIME, DNS SRV/MX in account setup, OAuth

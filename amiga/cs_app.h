@@ -45,5 +45,6 @@ int  cs_lang_choose(const char *from_args);
 /* the main loop's step: MUIM_Application_NewInput and the Wait, with Ctrl-C. Returns the id
    MUI gave (0 none), or MUIV_Application_ReturnID_Quit for Ctrl-C too */
 ULONG cs_input(ULONG *sigs);
+extern ULONG cs_extra_sigs, cs_extra_id;   /* (Dispatch) cs_input also wakes for these signals, returning cs_extra_id */
 
 #endif
