@@ -26,6 +26,7 @@
 /* calendar, contacts, tasks (phase 2b) */
 #include "../core/recur.h"
 #include "../core/ical.h"
+#include "../core/calendar.h"
 
 int t_run, t_fail;
 const char *t_name = "";
@@ -90,6 +91,7 @@ char *t_slurp(const char *path, size_t *n)
 /* calendar, contacts, tasks (phase 2b) */
 #include "test_recur.c"
 #include "test_ical.c"
+#include "test_calendar.c"
 
 int main(int argc, char **argv)
 {
@@ -111,6 +113,7 @@ int main(int argc, char **argv)
   GROUP("oom", oom_tests);
   GROUP("recur", recur_tests);
   GROUP("ical", ical_tests);
+  GROUP("calendar", calendar_tests);
 #undef GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);
   return t_fail ? 1 : 0;
