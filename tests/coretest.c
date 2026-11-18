@@ -8,6 +8,9 @@
 #include "../core/dn.h"
 #include "test.h"
 #include "../core/charset.h"
+#include "../core/transfer.h"
+#include "../core/datetime.h"
+#include "../core/header.h"
 
 int t_run, t_fail;
 const char *t_name = "";
@@ -46,6 +49,7 @@ char *t_slurp(const char *path, size_t *n)
 
 #include "test_util.c"
 #include "test_charset.c"
+#include "test_header.c"
 
 int main(int argc, char **argv)
 {
@@ -56,6 +60,7 @@ int main(int argc, char **argv)
 #define GROUP(name, fn) if (!only || !strcmp(only, name)) fn()
   GROUP("util", util_tests);
   GROUP("charset", charset_tests);
+  GROUP("header", header_tests);
 #undef GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);
   return t_fail ? 1 : 0;
