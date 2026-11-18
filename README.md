@@ -44,6 +44,17 @@ and 32-bit):
   STARTTLS, implemented on the host with POSIX sockets and OpenSSL (for the tests) and, next, on the
   Amiga with bsdsocket.library and AmiSSL; plus a scripted fake server for protocol tests.
 
+- **Calendar, contacts and tasks (phase 2b):** iCalendar in and out (events, to-dos, journal,
+  free/busy, alarms, time zones with a built-in table of every zone's current rules and Windows'
+  zone names), recurrence with every RRULE part, exceptions and all-day and floating times (checked
+  against python-dateutil), calendars, task lists, notes and journal kept as .ics files in the
+  store's drawer, the day/work week/week/month layouts computed for the interface (overlapping
+  events side by side), free/busy and Find a Time, reminders, meeting invitations answered from the
+  message (Accept, Tentative, Decline, Propose New Time) with the reply built as mail; vCard 2.1, 3.0
+  and 4.0, address books, contact lists, favourites, Merge Duplicates, and address completion from
+  who you mail most; to-dos with Outlook's Follow Up dates, recurrence and the link to the flagged
+  message they came from.
+
 The tests: 703 checks of the core (also built 32-bit, as the Amiga is), 27 of the network layer
 against a local TLS server, and a fuzzer over every reader of mail.
 

@@ -8,8 +8,8 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 
 ## Summary
 
-- **Ribbon and menu commands:** 333 in MailCraft's catalogue, 250 of them applicable to Dispatch. Dispatch has **0** (✅), **0** partly (🟨) and lacks **250** (⬜); 83 are ➖. So it covers 0% of the applicable commands fully and 0% at least in part.
-- **Beyond the ribbon (section 2):** 76 features: ✅ 31, 🟨 5, ⬜ 35, ➖ 5.
+- **Ribbon and menu commands:** 333 in MailCraft's catalogue, 254 of them applicable to Dispatch. Dispatch has **0** (✅), **0** partly (🟨) and lacks **254** (⬜); 79 are ➖. So it covers 0% of the applicable commands fully and 0% at least in part.
+- **Beyond the ribbon (section 2):** 81 features: ✅ 41, 🟨 7, ⬜ 28, ➖ 5.
 - **Strongest:** reading hostile mail safely (headers, MIME, character sets, HTML), the store, composing, search, conversations, rules.
 - **Next:** phase 2, the protocols (IMAP, SMTP, POP3 on bsdsocket.library and AmiSSL) and calendar/contacts/tasks (iCalendar, vCard); phase 3, the MUI interface, which turns the ⬜ commands below into ✅.
 
@@ -18,11 +18,11 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 | File | 24 | 0 | 0 | 21 | 3 |
 | Quick Access | 3 | 0 | 0 | 3 | 0 |
 | Search | 13 | 0 | 0 | 12 | 1 |
-| Home | 64 | 0 | 0 | 54 | 10 |
+| Home | 64 | 0 | 0 | 55 | 9 |
 | Send / Receive | 7 | 0 | 0 | 4 | 3 |
 | Folder | 16 | 0 | 0 | 11 | 5 |
 | View | 20 | 0 | 0 | 13 | 7 |
-| Navigation | 5 | 0 | 0 | 4 | 1 |
+| Navigation | 5 | 0 | 0 | 5 | 0 |
 | Message | 32 | 0 | 0 | 31 | 1 |
 | Insert | 23 | 0 | 0 | 7 | 16 |
 | Options | 12 | 0 | 0 | 5 | 7 |
@@ -32,23 +32,23 @@ Phase 1 (2026-11-18) built the mail core, so section 2's reading, store, writing
 | Calendar | 26 | 0 | 0 | 21 | 5 |
 | Appointment | 20 | 0 | 0 | 20 | 0 |
 | Meeting | 5 | 0 | 0 | 5 | 0 |
-| People | 18 | 0 | 0 | 11 | 7 |
-| Tasks | 19 | 0 | 0 | 16 | 3 |
+| People | 18 | 0 | 0 | 12 | 6 |
+| Tasks | 19 | 0 | 0 | 17 | 2 |
 | Help | 5 | 0 | 0 | 2 | 3 |
-| **All** | **333** | **0** | **0** | **250** | **83** |
+| **All** | **333** | **0** | **0** | **254** | **79** |
 
 | Area | ✅ | 🟨 | ⬜ | ➖ |
 |---|---|---|---|---|
 | 2.1 Reading mail: formats and parsing | 13 | 2 | 2 | 1 |
 | 2.2 The mailbox on disk | 5 | 1 | 3 | 2 |
-| 2.3 Writing mail | 2 | 1 | 5 | 0 |
+| 2.3 Writing mail | 2 | 2 | 4 | 0 |
 | 2.4 Finding and arranging | 4 | 0 | 3 | 0 |
 | 2.5 Accounts and servers | 2 | 0 | 8 | 1 |
-| 2.6 Calendar, People and Tasks | 0 | 0 | 7 | 0 |
+| 2.6 Calendar, People and Tasks | 10 | 1 | 1 | 0 |
 | 2.7 The interface | 0 | 1 | 5 | 0 |
 | 2.8 Security and privacy | 5 | 0 | 1 | 0 |
 | 2.9 Agents, control channel, command line | 0 | 0 | 1 | 1 |
-| **All features** | **31** | **5** | **35** | **5** |
+| **All features** | **41** | **7** | **28** | **5** |
 
 ## 1. Ribbon and menu commands, tab by tab
 
@@ -68,8 +68,8 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ⬜ Import a .pst File (Backstage) `file.importPst` — needs a .pst reader (MailCraft crates/pst)
 - ⬜ Export Folder (Backstage) `file.exportFolder` — core ready: dn_mbox_export
 - ⬜ Save Message As (Backstage) `file.exportMessage` — core ready: dn_eml_export
-- ⬜ Save Calendar (Backstage) `file.exportCalendar` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Export Contacts (Backstage) `file.exportContacts` — needs contacts (vCard, phase 2) and the interface
+- ⬜ Save Calendar (Backstage) `file.exportCalendar` — core ready: dn_cal_export (a date range too); needs the interface
+- ⬜ Export Contacts (Backstage) `file.exportContacts` — core ready: dn_book_export (vCard 3.0 or 4.0); needs the interface
 - ⬜ Save Attachments (Backstage) `mail.saveAttachment` — core ready: dn_part_bytes, dn_part_filename (names safe for Amiga file systems)
 - ➖ Print (Backstage) `file.print` — printing to printers is left out on purpose, as in Quill, Ledger, Easel and Folio
 - ⬜ Options (Backstage) `file.options` — needs the interface
@@ -78,7 +78,7 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ➖ Mailbox Cleanup (Backstage) `file.cleanup` — MailCraft has not built it either
 - ⬜ Rules and Alerts (Backstage) `rules.list` — core ready: core/rules.c (MailCraft's conditions and actions, kept in store.txt)
 - ➖ Open Data File (Backstage) `file.openDataFile` — MailCraft has not built it either
-- ⬜ Open Shared Calendar (Backstage) `calendar.openShared` — needs the calendar (iCalendar, phase 2) and the interface
+- ⬜ Open Shared Calendar (Backstage) `calendar.openShared` — core ready: dn_cal_open_file for a file; a server's shared calendar needs CalDAV (2.6); needs the interface
 - ⬜ Account (Backstage) `file.account` — needs the interface
 
 ### Quick Access (3: ✅ 0 · 🟨 0 · ⬜ 3 · ➖ 0)
@@ -103,15 +103,15 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ⬜ Recent Searches (Options) `view.recentSearches` — needs the interface
 - ➖ Search Folders (Options) `folder.newSearchFolder` — MailCraft has not built it either
 
-### Home (64: ✅ 0 · 🟨 0 · ⬜ 54 · ➖ 10)
+### Home (64: ✅ 0 · 🟨 0 · ⬜ 55 · ➖ 9)
 
 - ⬜ New Email (New) `mail.new` — core ready: dn_compose_build
 - ⬜ New Email in a Window of Its Own (New) `mail.new` — core ready: dn_compose_build
-- ⬜ New Appointment (New) `calendar.new` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ New Meeting (New) `calendar.newMeeting` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ New Contact (New) `people.new` — needs contacts (vCard, phase 2) and the interface
-- ⬜ New Task (New) `tasks.new` — needs tasks (phase 2) and the interface
-- ➖ New Contact Group (New) `people.newGroup` — MailCraft has not built it either
+- ⬜ New Appointment (New) `calendar.new` — core ready: dn_item_new + dn_cal_put; needs the interface
+- ⬜ New Meeting (New) `calendar.newMeeting` — core ready: dn_item_add_attendee + dn_itip_request_mail; needs the interface
+- ⬜ New Contact (New) `people.new` — core ready: dn_contact_new + dn_contact_put; needs the interface
+- ⬜ New Task (New) `tasks.new` — core ready: dn_task_new; needs the interface
+- ⬜ New Contact Group (New) `people.newGroup` — core ready: dn_group_new, dn_group_add_contact/dn_group_add_address (MailCraft has not built it); needs the interface
 - ➖ Ignore Conversation (Delete) `mail.ignore` — MailCraft has not built it either
 - ➖ Clean Up Conversation (Delete) `mail.cleanUp` — MailCraft has not built it either
 - ⬜ Junk (Delete) `mail.junk` — core ready: dn_msg_move to FK_JUNK, MF_JUNK
@@ -126,7 +126,7 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ⬜ Reply (Respond) `mail.reply` — core ready: dn_compose_respond DN_REPLY
 - ⬜ Reply All (Respond) `mail.replyAll` — core ready: dn_compose_respond DN_REPLY_ALL
 - ⬜ Forward (Respond) `mail.forward` — core ready: dn_compose_respond DN_FORWARD
-- ⬜ Reply with Meeting (Respond) `calendar.fromMessage` — needs the calendar (iCalendar, phase 2) and the interface
+- ⬜ Reply with Meeting (Respond) `calendar.fromMessage` — core ready: the message's From/To (dn_addr_parse) as attendees + dn_itip_request_mail; needs the interface
 - ⬜ Forward as Attachment (Respond) `mail.forwardAsAttachment` — core ready: dn_compose_respond DN_FORWARD_ATTACH
 - ➖ Reply with IM (Respond) `mail.replyIm` — MailCraft leaves it out too: it opens a chat in Microsoft's own chat program; there is no open protocol for it
 - ⬜ Move to Folder Action Shortcut (Action Shortcuts) `mail.move` — core ready: dn_msg_move
@@ -156,9 +156,9 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ⬜ Clear Flag (Tags) `mail.clearFlag` — core ready: MF_FLAGGED/MF_COMPLETE cleared
 - ⬜ Add Reminder (Tags) `mail.reminder` — core ready: dn_msg_set_due + MF_REMINDER
 - ⬜ Pin (Tags) `mail.pin` — core ready: MF_PINNED, dn_sort pinned first, the Pinned group
-- ⬜ Add to Tasks (Tags) `tasks.fromMessage` — needs tasks (phase 2) and the interface
-- ⬜ Search People (Find) `people.search` — needs contacts (vCard, phase 2) and the interface
-- ⬜ Address Book (Find) `people.addressBook` — needs contacts (vCard, phase 2) and the interface
+- ⬜ Add to Tasks (Tags) `tasks.fromMessage` — core ready: dn_task_from_message (flags the message, keeps the link by Message-ID); needs the interface
+- ⬜ Search People (Find) `people.search` — core ready: dn_people_search; needs the interface
+- ⬜ Address Book (Find) `people.addressBook` — core ready: dn_people_search + dn_group_expand; needs the interface
 - ⬜ Filter Email (Find) `view.filter` — core ready: search terms is:unread, has:attachment ...
 - ⬜ Find Related Messages (Find) `mail.findRelated` — core ready: dn_thread (conversations)
 - ⬜ Messages from Sender (Find) `mail.findFromSender` — core ready: search from:
@@ -217,18 +217,18 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ➖ To-Do Bar (Layout) `view.todoBar` — MailCraft has not built it either
 - ⬜ Use Tighter Spacing (Layout) `view.density` — needs the interface
 - ➖ People Pane (People Pane) `view.peoplePane` — MailCraft has not built it either
-- ⬜ Reminders Window (Window) `view.reminders` — needs the calendar (iCalendar, phase 2) and the interface
+- ⬜ Reminders Window (Window) `view.reminders` — core ready: dn_cal_reminders, dn_cal_dismiss, dn_cal_snooze; needs the interface
 - ➖ Open in New Window (Window) `view.newWindow` — MailCraft has not built it either
 - ➖ Focus Reading (Window) `view.immersiveReader` — MailCraft has not built it either
 - ⬜ Zoom (Window) `view.zoom` — needs the interface
 
-### Navigation (5: ✅ 0 · 🟨 0 · ⬜ 4 · ➖ 1)
+### Navigation (5: ✅ 0 · 🟨 0 · ⬜ 5 · ➖ 0)
 
 - ⬜ Mail (Modules) `view.mail` — needs the interface
-- ⬜ Calendar (Modules) `view.calendar` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ People (Modules) `view.people` — needs contacts (vCard, phase 2) and the interface
-- ⬜ Tasks (Modules) `view.tasks` — needs tasks (phase 2) and the interface
-- ➖ Notes (Modules) `view.notes` — MailCraft has not built it either
+- ⬜ Calendar (Modules) `view.calendar` — core ready: dn_cals_open, dn_cal_instances; needs the interface
+- ⬜ People (Modules) `view.people` — core ready: dn_people_open, dn_people_search (sorted by File As); needs the interface
+- ⬜ Tasks (Modules) `view.tasks` — core ready: dn_tasks_list, dn_task_group; needs the interface
+- ⬜ Notes (Modules) `view.notes` — core ready: dn_note_new, dn_notes_list (MailCraft keeps notes from .pst only); needs the interface
 
 ### Message (32: ✅ 0 · 🟨 0 · ⬜ 31 · ➖ 1)
 
@@ -247,8 +247,8 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 - ⬜ Text Highlight Color (Basic Text) `format.highlight` — needs the interface
 - ➖ Align Text (Basic Text) `format.align` — MailCraft has not built it either
 - ⬜ Clear All Formatting (Basic Text) `format.clear` — needs the interface
-- ⬜ Address Book (Names) `people.addressBook` — needs contacts (vCard, phase 2) and the interface
-- ⬜ Check Names (Names) `compose.checkNames` — needs contacts (vCard, phase 2) and the interface
+- ⬜ Address Book (Names) `people.addressBook` — core ready: dn_people_search + dn_group_expand; needs the interface
+- ⬜ Check Names (Names) `compose.checkNames` — core ready: dn_people_resolve; needs the interface
 - ⬜ Attach File (Include) `compose.attach` — core ready: dn_compose_attach
 - ⬜ Remove Attachment (Include) `compose.removeAttachment` — core ready: DnCompose.att
 - ⬜ Attach Item (Include) `compose.attachItem` — core ready: message/rfc822 attachments
@@ -268,8 +268,8 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 ### Insert (23: ✅ 0 · 🟨 0 · ⬜ 7 · ➖ 16)
 
 - ⬜ Item (Include) `compose.attachItem` — core ready: message/rfc822 attachments
-- ⬜ Business Card (Include) `insert.businessCard` — needs contacts (vCard, phase 2) and the interface
-- ⬜ Calendar (Include) `insert.calendar` — needs the calendar (iCalendar, phase 2) and the interface
+- ⬜ Business Card (Include) `insert.businessCard` — core ready: dn_vcard_write as a .vcf attachment; needs the interface
+- ⬜ Calendar (Include) `insert.calendar` — core ready: dn_cal_export with a date range; needs the interface
 - ➖ Table (Tables) `insert.table` — MailCraft has not built it either
 - ⬜ Pictures (Illustrations) `insert.picture` — needs the interface
 - ➖ Shapes (Illustrations) `insert.shape` — MailCraft leaves it out too: it needs a drawing model and a library of shapes; none is planned for the composer
@@ -338,106 +338,106 @@ In MailCraft's catalogue order (tab, then its groups). Each line: the mark, the 
 
 ### Calendar (26: ✅ 0 · 🟨 0 · ⬜ 21 · ➖ 5)
 
-- ⬜ New Appointment (New) `calendar.new` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ New Meeting (New) `calendar.newMeeting` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ New All Day Event (New) `calendar.new` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ New Recurring Appointment (New) `calendar.new` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Today (Go To) `view.today` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Next 7 Days (Go To) `view.next7Days` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Back (Go To) `view.previous` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Forward (Go To) `view.next` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Go to Date (Go To) `view.goToDate` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Day (Arrange) `view.day` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Work Week (Arrange) `view.workWeek` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Week (Arrange) `view.week` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Month (Arrange) `view.month` — needs the calendar (iCalendar, phase 2) and the interface
+- ⬜ New Appointment (New) `calendar.new` — core ready: dn_item_new + dn_cal_put; needs the interface
+- ⬜ New Meeting (New) `calendar.newMeeting` — core ready: dn_item_add_attendee + dn_itip_request_mail; needs the interface
+- ⬜ New All Day Event (New) `calendar.new` — core ready: dn_ct_date + dn_cal_put; needs the interface
+- ⬜ New Recurring Appointment (New) `calendar.new` — core ready: dn_rrule_parse/dn_item_set_rrule; needs the interface
+- ⬜ Today (Go To) `view.today` — core ready: dn_view_days + dn_cal_instances; needs the interface
+- ⬜ Next 7 Days (Go To) `view.next7Days` — core ready: dn_cal_instances over seven days; needs the interface
+- ⬜ Back (Go To) `view.previous` — core ready: dn_view_step(-1); needs the interface
+- ⬜ Forward (Go To) `view.next` — core ready: dn_view_step(+1); needs the interface
+- ⬜ Go to Date (Go To) `view.goToDate` — core ready: dn_view_days for the day chosen; needs the interface
+- ⬜ Day (Arrange) `view.day` — core ready: dn_view_days(DN_VIEW_DAY) + dn_layout_days; needs the interface
+- ⬜ Work Week (Arrange) `view.workWeek` — core ready: dn_view_days(DN_VIEW_WORKWEEK) + dn_layout_days; needs the interface
+- ⬜ Week (Arrange) `view.week` — core ready: dn_view_days(DN_VIEW_WEEK) + dn_layout_days; needs the interface
+- ⬜ Month (Arrange) `view.month` — core ready: dn_view_days(DN_VIEW_MONTH) + dn_layout_month; needs the interface
 - ➖ Schedule View (Arrange) `view.schedule` — MailCraft has not built it either
-- ⬜ Add Calendar (Manage Calendars) `calendar.addCalendar` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Delete Calendar (Manage Calendars) `calendar.removeCalendar` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Open Calendar (Manage Calendars) `calendar.openShared` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Internet Calendars (Manage Calendars) `calendar.subscribe` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Show Calendar (Manage Calendars) `calendar.showCalendar` — needs the calendar (iCalendar, phase 2) and the interface
+- ⬜ Add Calendar (Manage Calendars) `calendar.addCalendar` — core ready: dn_cal_add; needs the interface
+- ⬜ Delete Calendar (Manage Calendars) `calendar.removeCalendar` — core ready: dn_cal_remove; needs the interface
+- ⬜ Open Calendar (Manage Calendars) `calendar.openShared` — core ready: dn_cal_open_file; needs the interface
+- ⬜ Internet Calendars (Manage Calendars) `calendar.subscribe` — core ready: dn_cal_open_file (read-only) once the file is fetched; needs the interface
+- ⬜ Show Calendar (Manage Calendars) `calendar.showCalendar` — core ready: dn_cal_set_visible; needs the interface
 - ➖ Calendar Groups (Manage Calendars) `calendar.groups` — MailCraft has not built it either
-- ⬜ Overlay Mode (Manage Calendars) `view.overlay` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Email Calendar (Share) `calendar.email` — needs the calendar (iCalendar, phase 2) and the interface
+- ⬜ Overlay Mode (Manage Calendars) `view.overlay` — core ready: dn_cal_instances over the visible calendars (DnInst.cal); needs the interface
+- ⬜ Email Calendar (Share) `calendar.email` — core ready: dn_cal_export with a date range, attached; needs the interface
 - ➖ Share Calendar (Share) `calendar.share` — MailCraft has not built it either
 - ➖ Publish Online (Share) `calendar.publish` — MailCraft has not built it either
 - ➖ Calendar Permissions (Share) `calendar.permissions` — MailCraft has not built it either
-- ⬜ Search Calendar (Find) `calendar.search` — needs the calendar (iCalendar, phase 2) and the interface
+- ⬜ Search Calendar (Find) `calendar.search` — core ready: dn_cal_search; needs the interface
 
 ### Appointment (20: ✅ 0 · 🟨 0 · ⬜ 20 · ➖ 0)
 
-- ⬜ Open (Actions) `calendar.select` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Edit (Actions) `calendar.edit` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Move (Actions) `calendar.move` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Delete (Actions) `calendar.delete` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Delete Occurrence (Actions) `calendar.delete` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Forward (Actions) `calendar.forward` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Save as iCalendar (Actions) `file.exportCalendar` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Copy to My Calendar (Actions) `calendar.copy` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Find a Time (Show) `calendar.freeBusy` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Tracking (Show) `calendar.tracking` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Invite Attendees (Attendees) `calendar.edit` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Cancel Meeting (Attendees) `calendar.delete` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Contact Attendees (Attendees) `calendar.contactAttendees` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Show As (Options) `calendar.showAs` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Reminder (Options) `calendar.reminder` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Recurrence (Options) `calendar.edit` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Time Zones (Options) `calendar.timeZones` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Categorize (Tags) `calendar.categorize` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Private (Tags) `calendar.private` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ High Importance (Tags) `calendar.importance` — needs the calendar (iCalendar, phase 2) and the interface
+- ⬜ Open (Actions) `calendar.select` — core ready: dn_cal_item; needs the interface
+- ⬜ Edit (Actions) `calendar.edit` — core ready: dn_cal_changed; dn_cal_change_occurrence for one occurrence; needs the interface
+- ⬜ Move (Actions) `calendar.move` — core ready: dn_cal_move (with its exceptions); needs the interface
+- ⬜ Delete (Actions) `calendar.delete` — core ready: dn_cal_delete; needs the interface
+- ⬜ Delete Occurrence (Actions) `calendar.delete` — core ready: dn_cal_delete_occurrence; dn_cal_split for "this and following"; needs the interface
+- ⬜ Forward (Actions) `calendar.forward` — core ready: dn_ical_write as an .ics attachment; needs the interface
+- ⬜ Save as iCalendar (Actions) `file.exportCalendar` — core ready: dn_ical_write; needs the interface
+- ⬜ Copy to My Calendar (Actions) `calendar.copy` — core ready: dn_cal_copy; needs the interface
+- ⬜ Find a Time (Show) `calendar.freeBusy` — core ready: dn_cal_freebusy + dn_find_times; needs the interface
+- ⬜ Tracking (Show) `calendar.tracking` — core ready: DnItem.att partstat, kept up by dn_itip_apply (REPLY); needs the interface
+- ⬜ Invite Attendees (Attendees) `calendar.edit` — core ready: dn_item_add_attendee + dn_itip_request_mail; needs the interface
+- ⬜ Cancel Meeting (Attendees) `calendar.delete` — core ready: dn_itip_request_mail(DN_ITIP_CANCEL); needs the interface
+- ⬜ Contact Attendees (Attendees) `calendar.contactAttendees` — core ready: DnItem.att into DnCompose.to; needs the interface
+- ⬜ Show As (Options) `calendar.showAs` — core ready: DnItem.busy (TRANSP, X-MICROSOFT-CDO-BUSYSTATUS); needs the interface
+- ⬜ Reminder (Options) `calendar.reminder` — core ready: dn_item_add_alarm, dn_cal_reminders; needs the interface
+- ⬜ Recurrence (Options) `calendar.edit` — core ready: dn_rrule_parse/dn_rrule_format, dn_item_set_rrule; needs the interface
+- ⬜ Time Zones (Options) `calendar.timeZones` — core ready: dn_zone_at/dn_zone_find, dn_ct_zoned; needs the interface
+- ⬜ Categorize (Tags) `calendar.categorize` — core ready: dn_item_add_cat; needs the interface
+- ⬜ Private (Tags) `calendar.private` — core ready: DnItem.cls; needs the interface
+- ⬜ High Importance (Tags) `calendar.importance` — core ready: dn_item_set_importance; needs the interface
 
 ### Meeting (5: ✅ 0 · 🟨 0 · ⬜ 5 · ➖ 0)
 
-- ⬜ Accept (Respond) `calendar.respond` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Tentative (Respond) `calendar.respond` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Decline (Respond) `calendar.respond` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Propose New Time (Respond) `calendar.propose` — needs the calendar (iCalendar, phase 2) and the interface
-- ⬜ Respond with Email (Respond) `calendar.respondEmail` — needs the calendar (iCalendar, phase 2) and the interface
+- ⬜ Accept (Respond) `calendar.respond` — core ready: dn_itip_reply_mail(DN_PS_ACCEPTED) + dn_itip_apply; needs the interface
+- ⬜ Tentative (Respond) `calendar.respond` — core ready: dn_itip_reply_mail(DN_PS_TENTATIVE) + dn_itip_apply; needs the interface
+- ⬜ Decline (Respond) `calendar.respond` — core ready: dn_itip_reply_mail(DN_PS_DECLINED) + dn_itip_apply; needs the interface
+- ⬜ Propose New Time (Respond) `calendar.propose` — core ready: dn_itip_reply_mail with new times (METHOD:COUNTER); needs the interface
+- ⬜ Respond with Email (Respond) `calendar.respondEmail` — core ready: a DnCompose to the organizer (DnItem.org_addr); needs the interface
 
-### People (18: ✅ 0 · 🟨 0 · ⬜ 11 · ➖ 7)
+### People (18: ✅ 0 · 🟨 0 · ⬜ 12 · ➖ 6)
 
-- ⬜ New Contact (New) `people.new` — needs contacts (vCard, phase 2) and the interface
-- ➖ New Contact Group (New) `people.newGroup` — MailCraft has not built it either
-- ⬜ Delete (Delete) `people.delete` — needs contacts (vCard, phase 2) and the interface
-- ⬜ Email (Communicate) `people.email` — needs contacts (vCard, phase 2) and the interface
-- ⬜ Meeting (Communicate) `people.meeting` — needs contacts (vCard, phase 2) and the interface
-- ⬜ People (Current View) `view.people` — needs contacts (vCard, phase 2) and the interface
+- ⬜ New Contact (New) `people.new` — core ready: dn_contact_new + dn_contact_put; needs the interface
+- ⬜ New Contact Group (New) `people.newGroup` — core ready: dn_group_new, dn_group_add_contact/dn_group_add_address (MailCraft has not built it); needs the interface
+- ⬜ Delete (Delete) `people.delete` — core ready: dn_contact_delete; needs the interface
+- ⬜ Email (Communicate) `people.email` — core ready: dn_contact_email into DnCompose.to (lists: dn_group_expand); needs the interface
+- ⬜ Meeting (Communicate) `people.meeting` — core ready: dn_item_add_attendee + dn_itip_request_mail; needs the interface
+- ⬜ People (Current View) `view.people` — core ready: dn_people_open, dn_people_search (sorted by File As); needs the interface
 - ➖ Business Card (Current View) `people.viewCards` — MailCraft has not built it either
 - ➖ List (Current View) `people.viewList` — MailCraft has not built it either
-- ⬜ Edit Contact (Actions) `people.edit` — needs contacts (vCard, phase 2) and the interface
-- ⬜ Add to Favorites (Actions) `people.favorite` — needs contacts (vCard, phase 2) and the interface
-- ⬜ Forward Contact (Actions) `people.forward` — needs contacts (vCard, phase 2) and the interface
+- ⬜ Edit Contact (Actions) `people.edit` — core ready: dn_contact_changed; needs the interface
+- ⬜ Add to Favorites (Actions) `people.favorite` — core ready: DnContact.favorite, dn_people_favorites; needs the interface
+- ⬜ Forward Contact (Actions) `people.forward` — core ready: dn_vcard_write as a .vcf attachment; needs the interface
 - ➖ Link Contacts (Actions) `people.link` — MailCraft has not built it either
-- ⬜ Merge Duplicates (Actions) `people.merge` — needs contacts (vCard, phase 2) and the interface
+- ⬜ Merge Duplicates (Actions) `people.merge` — core ready: dn_people_duplicates + dn_contact_merge; needs the interface
 - ➖ Mail Merge (Actions) `people.mailMerge` — MailCraft has not built it either
-- ⬜ Categorize (Tags) `people.categorize` — needs contacts (vCard, phase 2) and the interface
+- ⬜ Categorize (Tags) `people.categorize` — core ready: dn_contact_add_cat; needs the interface
 - ➖ Follow Up (Tags) `people.followUp` — MailCraft leaves it out too: contacts are read-only from the server (Contacts.Read), so the flag would stay on this computer
 - ➖ Private (Tags) `people.private` — MailCraft leaves it out too: contacts are read-only from the server (Contacts.Read), so the mark would stay on this computer
-- ⬜ Search People (Find) `people.search` — needs contacts (vCard, phase 2) and the interface
+- ⬜ Search People (Find) `people.search` — core ready: dn_people_search; needs the interface
 
-### Tasks (19: ✅ 0 · 🟨 0 · ⬜ 16 · ➖ 3)
+### Tasks (19: ✅ 0 · 🟨 0 · ⬜ 17 · ➖ 2)
 
-- ⬜ New Task (New) `tasks.new` — needs tasks (phase 2) and the interface
-- ⬜ Delete (Delete) `tasks.delete` — needs tasks (phase 2) and the interface
-- ⬜ Mark Complete (Manage Task) `tasks.complete` — needs tasks (phase 2) and the interface
-- ⬜ Remove from List (Manage Task) `tasks.delete` — needs tasks (phase 2) and the interface
-- ⬜ Edit Task (Manage Task) `tasks.edit` — needs tasks (phase 2) and the interface
+- ⬜ New Task (New) `tasks.new` — core ready: dn_task_new; needs the interface
+- ⬜ Delete (Delete) `tasks.delete` — core ready: dn_cal_delete; needs the interface
+- ⬜ Mark Complete (Manage Task) `tasks.complete` — core ready: dn_task_complete + dn_task_sync_message; needs the interface
+- ⬜ Remove from List (Manage Task) `tasks.delete` — core ready: dn_cal_delete; needs the interface
+- ⬜ Edit Task (Manage Task) `tasks.edit` — core ready: dn_cal_changed; needs the interface
 - ➖ Assign Task (Manage Task) `tasks.assign` — MailCraft has not built it either
-- ⬜ Send Status Report (Manage Task) `tasks.statusReport` — needs tasks (phase 2) and the interface
-- ➖ Recurrence (Manage Task) `tasks.recurrence` — MailCraft has not built it either
-- ⬜ Today (Follow Up) `tasks.edit` — needs tasks (phase 2) and the interface
-- ⬜ Tomorrow (Follow Up) `tasks.edit` — needs tasks (phase 2) and the interface
-- ⬜ This Week (Follow Up) `tasks.edit` — needs tasks (phase 2) and the interface
-- ⬜ Next Week (Follow Up) `tasks.edit` — needs tasks (phase 2) and the interface
-- ⬜ No Date (Follow Up) `tasks.edit` — needs tasks (phase 2) and the interface
-- ⬜ Custom (Follow Up) `tasks.edit` — needs tasks (phase 2) and the interface
-- ⬜ Filter Tasks (Current View) `view.taskFilter` — needs tasks (phase 2) and the interface
-- ⬜ Categorize (Tags) `tasks.categorize` — needs tasks (phase 2) and the interface
+- ⬜ Send Status Report (Manage Task) `tasks.statusReport` — core ready: dn_task_status_report; needs the interface
+- ⬜ Recurrence (Manage Task) `tasks.recurrence` — core ready: dn_item_set_rrule; dn_task_complete moves a recurring to-do on (MailCraft has not built it); needs the interface
+- ⬜ Today (Follow Up) `tasks.edit` — core ready: dn_task_follow_up(DN_FOLLOW_TODAY); needs the interface
+- ⬜ Tomorrow (Follow Up) `tasks.edit` — core ready: dn_task_follow_up(DN_FOLLOW_TOMORROW); needs the interface
+- ⬜ This Week (Follow Up) `tasks.edit` — core ready: dn_task_follow_up(DN_FOLLOW_THIS_WEEK); needs the interface
+- ⬜ Next Week (Follow Up) `tasks.edit` — core ready: dn_task_follow_up(DN_FOLLOW_NEXT_WEEK); needs the interface
+- ⬜ No Date (Follow Up) `tasks.edit` — core ready: dn_task_follow_up(DN_FOLLOW_NO_DATE); needs the interface
+- ⬜ Custom (Follow Up) `tasks.edit` — core ready: dn_task_follow_up(DN_FOLLOW_CUSTOM); needs the interface
+- ⬜ Filter Tasks (Current View) `view.taskFilter` — core ready: dn_tasks_list(DN_TF_...); needs the interface
+- ⬜ Categorize (Tags) `tasks.categorize` — core ready: dn_item_add_cat; needs the interface
 - ➖ Private (Tags) `tasks.private` — MailCraft leaves it out too: Microsoft To Do has no private tasks
-- ⬜ High Importance (Tags) `tasks.edit` — needs tasks (phase 2) and the interface
-- ⬜ Low Importance (Tags) `tasks.edit` — needs tasks (phase 2) and the interface
+- ⬜ High Importance (Tags) `tasks.edit` — core ready: dn_item_set_importance(DN_IMP_HIGH); needs the interface
+- ⬜ Low Importance (Tags) `tasks.edit` — core ready: dn_item_set_importance(DN_IMP_LOW); needs the interface
 
 ### Help (5: ✅ 0 · 🟨 0 · ⬜ 2 · ➖ 3)
 
@@ -493,7 +493,7 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 - 🟨 **Replies in HTML** — replies are plain text with the original's text; MailCraft carries the original HTML below.
 - ⬜ **Drafts saved as you write** — the store can keep and replace drafts; the composer is phase 3.
 - ⬜ **Signatures** — store.txt sections are there for them ([signature N]); nothing uses them yet.
-- ⬜ **Recipients suggested as you type, Check Names** — needs contacts (phase 2) and the interface.
+- 🟨 **Recipients suggested as you type, Check Names** — core/contacts.c `dn_people_complete` (words of names, starts of addresses and their parts, case and accents ignored; most mailed and most lately first, from people.txt kept by `dn_people_note_compose` and first built by `dn_people_scan_sent`; contacts and lists too) and `dn_people_resolve` (Check Names; lists expanded). tests/test_contacts.c `people_store`, `people_scan_sent`. Missing: the compose window's list (phase 3).
 - ⬜ **mailto: links** — the Amiga has openurl.library; Dispatch would register as its mailer.
 - ⬜ **Delay Delivery** — MailCraft has it (compose.delay).
 
@@ -523,13 +523,18 @@ Same marks. MailCraft's side comes from its README, ROADMAP.md, docs/file-format
 
 ### 2.6 Calendar, People and Tasks
 
-- ⬜ **iCalendar (.ics) in and out** — MailCraft crates/ical: events, to-dos, attendees, alarms, recurrence, time zones.
-- ⬜ **Calendar views** — day, work week, week, month; reminders; recurrence with "this one or the series".
-- ⬜ **Meeting invitations and replies** — Accept, Tentative, Decline from the message (iTIP).
-- ⬜ **vCard (.vcf) 2.1/3.0/4.0 in and out** — MailCraft crates/vcard.
-- ⬜ **Contacts and contact groups** — several addresses and phones, favourites, categories.
-- ⬜ **Tasks** — to-dos with due dates and importance, linked to the flagged message they came from.
-- ⬜ **CalDAV and CardDAV** — MailCraft has them in part (crates/dav).
+- ✅ **iCalendar (.ics) in and out** — core/ical.c `dn_ical_read`/`dn_ical_write`: VEVENT, VTODO, VJOURNAL, VFREEBUSY, VALARM, VTIMEZONE (read into zones, written for the zones used), attendees and organizer, categories, classes, Outlook's busy status; unknown properties and components kept and written back; folded at 75 octets; hostile input bounded and fuzzed (tests/fuzzpim.c). tests/test_ical.c; tests/check_pim.py checks both ways against Python's icalendar.
+- ✅ **Recurrence** — core/recur.c: every RRULE part (BYDAY with ordinals, BYMONTHDAY, BYYEARDAY, BYWEEKNO, BYSETPOS, COUNT/UNTIL, WKST, SECONDLY to YEARLY), RDATE, EXDATE, RECURRENCE-ID exceptions (moved, cancelled), all-day and floating times; 77 rules checked against python-dateutil (tests/recur_cases.h, tools/mkrecur.py), series in zones across their changes in tests/check_pim.py. tests/test_recur.c, tests/test_calendar.c `cal_instances`.
+- ✅ **Time zones** — core/tzdata.c (tools/mktz.py from zoneinfo: every IANA zone and link with its current rules, and Windows' zone names as Outlook writes them), skipped and repeated hours as RFC 5545 has them; zones a file defines interned (`dn_zone_intern`). tests `recur_zones` (zoneinfo's offsets), `ical_zones`. Only the rules in force now: a time years before a zone last changed its rules may be an hour out unless its file brings a VTIMEZONE.
+- 🟨 **Calendar views** — core/calendar.c: `dn_cal_instances` (several calendars overlaid), `dn_view_days`/`dn_view_step` (day, work week, week, month; Back, Forward), `dn_layout_days` (overlapping events side by side, the all-day band, events past midnight) and `dn_layout_month` (bars across days and weeks, lanes, "n more"); reminders (`dn_cal_reminders`, dismiss, snooze); this occurrence or the series (`dn_cal_change_occurrence`, `dn_cal_delete_occurrence`, `dn_cal_split`). tests/test_calendar.c. Missing: the drawing (phase 3).
+- ✅ **Calendars in the store** — one .ics file per calendar, task list, notes and journal with `[calendar N]` sections (CLAUDE.md says why); import (by UID and SEQUENCE), export of a date range, a file opened as a read-only calendar, move and copy. tests `cal_store`, `cal_occurrences_and_files`.
+- ✅ **Free/busy and Find a Time** — `dn_cal_freebusy` (merged, out of office over busy over tentative, declined meetings left out), VFREEBUSY both ways, `dn_find_times` for several people on workdays. tests `cal_freebusy_reminders_search`.
+- ✅ **Meeting invitations and replies** — core/itip.c: the calendar a message carries (text/calendar or an .ics attachment), Accept, Tentative, Decline and Propose New Time (COUNTER) as a reply built through compose (DnCompose.calendar, a text/calendar alternative), invitations and cancellations as the organizer, REQUEST/REPLY/CANCEL applied to the calendar. tests/test_itip.c.
+- ✅ **vCard (.vcf) 2.1/3.0/4.0 in and out** — core/vcard.c: quoted-printable and charsets (2.1), Apple's lists (3.0), KIND/MEMBER/data: photos/PREF (4.0); photos kept, linked ones never fetched; written as 3.0 or 4.0. tests/test_contacts.c `vcard_read_write`; tests/check_pim.py against vobject.
+- ✅ **Contacts and contact groups** — core/contacts.c: address books as .vcf files with `[addressbook N]` sections, several addresses, phones and postal addresses, favourites, categories, lists (nested, loops stopped), search, Merge Duplicates, Add Sender to Contacts. tests `people_store`.
+- ✅ **Tasks** — core/tasks.c: to-dos with start and due dates, importance, percentage, completion, recurrence (a done copy and the series moved on), Outlook's Follow Up dates, groups and filters, status reports; linked to the flagged message they came from by Message-ID (`dn_task_from_message`, `dn_task_sync_message`). tests/test_tasks.c.
+- ✅ **Notes and journal** — `dn_note_new` (text, colour), `dn_journal_new` (activity, start, length) as VJOURNAL; MailCraft has them from .pst files. tests `tasks_messages_notes_journal`.
+- ⬜ **CalDAV and CardDAV** — not built yet (MailCraft has them in part, crates/dav): an HTTP client over core/net.h with PROPFIND/REPORT, ETags and a test server; until then calendars and contacts travel as .ics and .vcf files.
 
 ### 2.7 The interface
 

@@ -32,7 +32,10 @@ It builds the core tests with ASan/UBSan and runs them (expected: `703 tests, 0 
 same built `-m32` (the Amiga has 32-bit `long` and pointers; skipped where the compiler can't),
 `nettest` (`27 tests, 0 failed`), 1000 fuzzed inputs, then `mklang.py --check` and `langcheck.py`
 (0 missing). `coretest <group>` runs one group (`util`, `charset`, `header`, `mime`, `html`, `store`,
-`mbox`, `compose`, `find`, `net`, `oom`). On the shared build machine run heavy suites under
+`mbox`, `compose`, `find`, `net`, `oom`, and for calendar and contacts `recur`, `ical`, `calendar`,
+`itip`, `contacts`, `tasks`, `pimoom`). `tests/fuzzpim.c` fuzzes the iCalendar/vCard/iTIP readers;
+`tests/check_pim.py` (through `tests/pimtool.c`) checks against Python's zoneinfo, dateutil,
+icalendar and vobject, skipping what isn't installed (`PIM_PYTHON=<python>` for a venv that has them). On the shared build machine run heavy suites under
 `flock /tmp/claude-0/easel-test.lock` and build in `/tmp/claude-0/dispatch`.
 
 Amiga binary: `./build.sh` (`./build.sh fast` skips the tests): vbcc compiles `amiga/*.c` and `core/*.c`
@@ -158,11 +161,29 @@ Drafts copies; addresses for the envelope from `DnCompose.to/cc/bcc`.
 **The list.** A folder's `DnMsg` array; `dn_query_parse`/`dn_query_match` (give `DnMatchEnv.body` when
 `dn_query_wants_body`), `dn_thread` for conversations, `dn_sort` and `dn_group_of`/`dn_group_label`.
 
-**Calendar, contacts, tasks (phase 2).** New modules `core/ical.c`, `core/vcard.c`, `core/calendar.c`,
-`core/contacts.c`, `core/tasks.c`, with their own files in the store drawer (`calendar.ics`-like or an
-index in the store's style; say why in this file) and settings as `[calendar N]`, `[addressbook N]`
-sections (`dn_section_add`). Times are `DnTime` with zones as minutes east of UTC (datetime.h); add
-recurrence and VTIMEZONE in `core/datetime.c` or a new `core/recur.c`. Reuse `dn_fold` for matching.
+**Calendar, contacts, tasks (phase 2b, built).** `core/recur.c` (walls, zones, RRULE expansion; the zone
+table `core/tzdata.c` is made by `tools/mktz.py` from zoneinfo: rerun it when the tz database changes;
+`tools/mkrecur.py` makes `tests/recur_cases.h` with dateutil), `core/ical.c` (content lines shared with
+vCard, `DnItem` for VEVENT/VTODO/VJOURNAL/VFREEBUSY, VTIMEZONE), `core/calendar.c` (`DnCalSet` of
+`DnCal` collections: calendars, task lists, notes, journal; `dn_cal_instances`, `dn_view_days`,
+`dn_layout_days`/`dn_layout_month`, `dn_cal_freebusy`/`dn_find_times`, `dn_cal_reminders`,
+`dn_cal_search`, occurrences, import/export), `core/itip.c` (invitations in mail: `dn_invite_read`,
+`dn_itip_reply_mail`, `dn_itip_request_mail`, `dn_itip_apply`; the reply is a `DnCompose` with
+`calendar`/`calendar_method` set, which `dn_compose_build` writes as a text/calendar alternative),
+`core/vcard.c`, `core/contacts.c` (`DnPeople`: address books, lists, `dn_people_complete` and
+`dn_people_resolve` for compose, `dn_people_note_compose` after sending), `core/tasks.c` (to-dos,
+Follow Up, flagged messages by Message-ID, notes, journal). Set `DnCalSet.view` to the user's zone.
+
+Files in the store drawer: `cal<N>.ics` per collection with `[calendar N]` (name, kind
+events/tasks/notes/journal, color, visible, readonly), `ab<N>.vcf` per address book with
+`[addressbook N]` (name, readonly), `people.txt` (who was mailed, how often, when: count, last, address,
+name, tab-separated). Each written whole (.new, the one before kept as .old) like store.txt. Why
+plain .ics/.vcf rather than the store's index-and-data layout: a few thousand items, not tens of
+thousands of messages; the views need all of a calendar in memory anyway to expand recurrences; a
+busy year is about 300 KB, read in one go; and the files are what other programs read, so they can
+be copied, mailed and mended by hand. Times are `DnWall` (day + seconds, no zone) in `DnCalTime`
+(date, floating, UTC or zoned); instances are `DnTime`. A series always includes its DTSTART (RFC
+5545), where dateutil leaves out a start its rule doesn't give. Not built: CalDAV/CardDAV.
 
 **The interface (phase 3).** `amiga/`: rail, folder pane (NListtree or MUI List), message list (virtual:
 draw only what shows), reading pane drawing a `DnDoc` (blocks and runs; Latin-1 through
