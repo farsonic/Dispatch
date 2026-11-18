@@ -236,6 +236,7 @@ static Object *make_dialog(const char *t, Object *contents, const char *oklabel,
 }
 Object *cs_dialog_window(const char *t, Object *contents, const char *oklabel) { return make_dialog(t, contents, oklabel, NULL); }
 Object *cs_dialog_window3(const char *t, Object *contents, const char *oklabel, const char *extra) { return make_dialog(t, contents, oklabel, extra); }
+int (*cs_modal_expired)(void);                 /* (Dispatch) a test's time is up: a modal dialog ends as cancelled */
 ULONG cs_run_modal(Object *w, const ULONG *ends, void (*each)(ULONG id))
 {
   ULONG sigs = 0, id = 0;
@@ -250,6 +251,7 @@ ULONG cs_run_modal(Object *w, const ULONG *ends, void (*each)(ULONG id))
   while (!done) {
     id = DoMethod(cs_app, MUIM_Application_NewInput, (ULONG)&sigs);
     if (id == CS_ID_CANCEL || id == MUIV_Application_ReturnID_Quit) { id = CS_ID_CANCEL; break; }
+    if (cs_modal_expired && cs_modal_expired()) { id = CS_ID_CANCEL; break; }
     for (i = 0; ends && ends[i]; i++) if (id == ends[i]) done = 1;
     if (id == CS_ID_OK && !ends) done = 1;
     if (done) break;

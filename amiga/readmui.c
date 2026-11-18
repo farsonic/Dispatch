@@ -66,8 +66,10 @@ static PicImg *rpic(RData *d, int image)
   k = d->npc++;
   d->pc[k].image = image;
   dn_buf_init(&b);
+  CS_LOG("picture %d: making it", image);
   if (d->m->img(image, &b) && b.n) { if (!pic_image(d->scr, b.p, (unsigned long)b.n, d->width > 60 ? d->width - 40 : 300, 400, &d->pc[k].img)) CS_LOG("picture %d (%lu bytes) not drawn: %s", image, (unsigned long)b.n, pic_why); }
   else CS_LOG("picture %d: no bytes for it", image);
+  CS_LOG("picture %d: done (%ld x %ld)", image, d->pc[k].img.w, d->pc[k].img.h);
   dn_buf_free(&b);
   return d->pc[k].img.bm ? &d->pc[k].img : NULL;
 }

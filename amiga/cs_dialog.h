@@ -37,6 +37,7 @@ void cs_redraw_window(void);
 /* a requester: gadgets "OK|Cancel" (translated; the last is the 0 answer), the text a printf format
    with one string (translated, then wrapped at 66 characters). Returns MUI_Request's answer */
 int cs_ask(const char *gadgets, const char *fmt, const char *arg);
+extern int (*cs_modal_expired)(void);         /* (Dispatch) set: modal dialogs end (cancelled) once it says 1 */
 /* one line of text or a number */
 int cs_ask_string(const char *title, const char *label, char *buf, int cap);
 int cs_ask_number(const char *title, const char *label, LONG *v, LONG min, LONG max);

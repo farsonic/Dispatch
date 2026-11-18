@@ -130,6 +130,7 @@ void pic_image_free(PicImg *p)
 
 void pic_exit(void)
 {
+  Delay(5);                /* a picture process that just signalled has ended by now */
   if (pic_DataTypesBase) { CloseLibrary(pic_DataTypesBase); pic_DataTypesBase = NULL; }
 }
 
@@ -139,7 +140,8 @@ static struct { struct Screen *scr; const void *data; unsigned long n; long maxw
 static void job_main(void)
 {
   job.ok = load_image(job.scr, job.data, job.n, job.maxw, job.maxh, &job.out);
-  Forbid();
+  /* no Forbid() here: AROS froze when the process ended under it. Its last few instructions run
+     after the signal, in Dispatch's own code, which stays loaded (pic_exit waits a moment) */
   Signal(job.parent, 1UL << job.sig);
 }
 int pic_image(struct Screen *scr, const void *data, unsigned long n, long maxw, long maxh, PicImg *out)
@@ -152,7 +154,7 @@ int pic_image(struct Screen *scr, const void *data, unsigned long n, long maxw, 
   SetSignal(0, 1UL << job.sig);
   pr = CreateNewProcTags(NP_Entry, (ULONG)job_main, NP_StackSize, 262144, NP_Name, (ULONG)"Dispatch picture", NP_Output, 0, NP_Input, 0, NP_CloseOutput, FALSE, NP_CloseInput, FALSE, TAG_DONE);
   if (!pr) { FreeSignal(job.sig); return load_image(scr, data, n, maxw, maxh, out); }
-  Wait(1UL << job.sig);    /* (it signals under Forbid, and its Forbid ends as it ends) */
+  Wait(1UL << job.sig);
   FreeSignal(job.sig);
   *out = job.out;
   return job.ok;

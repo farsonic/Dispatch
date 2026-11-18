@@ -9,7 +9,8 @@
  * PROGDIR:Dispatch.prefs, and fits 640x480 as well as larger RTG screens.
  *
  * Start arguments (Shell or tool types): PUBSCREEN=, LANGUAGE=de, DEBUG=file, CMD=n (runs command n
- * once the window is up, for tests in an emulator), MAIL=drawer (another store).
+ * once the window is up, for tests in an emulator), THEN=n (more commands after it), QUITAFTER=s (ends by
+ * itself after s seconds: emulator tests), MAIL=drawer (another store), a mailto: address.
  * SPDX-License-Identifier: GPL-2.0-only
  */
 #include <string.h>
@@ -1263,6 +1264,8 @@ static int open_store(const char *dir)
   return DN_OK;
 }
 
+static DnTime quit_at;
+static int quit_expired(void) { return quit_at && dp_now() >= quit_at; }
 int main(int argc, char **argv)
 {
   CsArgs args;
@@ -1362,7 +1365,14 @@ int main(int argc, char **argv)
     int i;
     for (i = 0; i < args.nfiles; i++) if (!strncmp(args.files[i], "THEN=", 5)) dp_command(strtoul(args.files[i] + 5, NULL, 10), -1);
   }
+  {
+    /* (testing in an emulator) QUITAFTER=n: Dispatch ends by itself n seconds after it started */
+    int i;
+    for (i = 0; i < args.nfiles; i++) if (!strncmp(args.files[i], "QUITAFTER=", 10)) quit_at = dp_now() + (DnTime)strtoul(args.files[i] + 10, NULL, 10);
+    if (quit_at) cs_modal_expired = quit_expired;
+  }
   while (running) {
+    if (quit_at && dp_now() >= quit_at) { if (compose_count()) compose_close_all(); break; }
     if (ui_sync_running()) {
       /* while Send/Receive runs: no Wait, the step itself waits a few ms on its socket */
       id = DoMethod(app, MUIM_Application_NewInput, (ULONG)&sigs);
