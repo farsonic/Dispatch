@@ -27,6 +27,7 @@
 #include "../core/recur.h"
 #include "../core/ical.h"
 #include "../core/calendar.h"
+#include "../core/itip.h"
 
 int t_run, t_fail;
 const char *t_name = "";
@@ -92,6 +93,7 @@ char *t_slurp(const char *path, size_t *n)
 #include "test_recur.c"
 #include "test_ical.c"
 #include "test_calendar.c"
+#include "test_itip.c"
 
 int main(int argc, char **argv)
 {
@@ -114,6 +116,7 @@ int main(int argc, char **argv)
   GROUP("recur", recur_tests);
   GROUP("ical", ical_tests);
   GROUP("calendar", calendar_tests);
+  GROUP("itip", itip_tests);
 #undef GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);
   return t_fail ? 1 : 0;

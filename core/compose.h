@@ -39,6 +39,8 @@ typedef struct DnCompose {
   char *message_id;           /* without <>; NULL: made when built (and kept here) */
   const char *mailer;         /* User-Agent, NULL: none */
   DnKV extra;                 /* more header fields, as they are ("X-Something" = "value", ASCII) */
+  char *calendar;             /* an iCalendar text sent as a text/calendar alternative to the body (iMIP, RFC 6047), or NULL */
+  char *calendar_method;      /* its METHOD ("REQUEST", "REPLY", "CANCEL" ...) */
 } DnCompose;
 
 void dn_compose_init(DnCompose *c);
