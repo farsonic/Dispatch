@@ -7,7 +7,8 @@
 #      process, with a key and certificate made at test time by openssl (skipped without OpenSSL);
 #   4. a short fuzz of the header, MIME, HTML, charset, mbox and search parsers (1000 inputs,
 #      a few seconds; FUZZ=<inputs> for more);
-#   5. the interface strings: every one translated, amiga/lang_table.h made from lang/strings.txt.
+#   5. the interface's portable parts (tests/uitest.c);
+#   6. the interface strings: every one translated, amiga/lang_table.h made from lang/strings.txt.
 # TMP=<dir> to build somewhere other than /tmp.
 set -e
 cd "$(dirname "$0")/.."
@@ -36,5 +37,11 @@ if [ -f tests/fuzz.c ]; then
   cc $FLAGS $CORE tests/fuzz.c -o "$T/dispatch_fuzz"
   "$T/dispatch_fuzz" ${FUZZ:-1000} | tail -1
 fi
+# the interface's portable parts (the amiga/ files with no AmigaOS calls): commands, menus, ribbons
+# fitting 640 pixels in every language, the message list, folder pane, reading pane layout, undo
+UI="amiga/cs_cmd.c amiga/cs_ribbon.c amiga/cs_util.c amiga/cs_iconset.c amiga/cs_lang.c amiga/lang.c amiga/dcmd.c amiga/mlist.c
+    amiga/fpane.c amiga/rlayout.c amiga/undo.c amiga/pim_stub.c amiga/proto_stub.c amiga/etext.c"
+cc $FLAGS $CORE $UI tests/uitest.c -o "$T/dispatch_uitest"
+echo "uitest:"; TMP="$T" "$T/dispatch_uitest" | tail -1
 python3 tools/mklang.py --check
 python3 tools/langcheck.py | tail -1

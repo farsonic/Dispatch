@@ -90,7 +90,7 @@ def not_words(t):
     s = FMT.sub(' ', t)
     if not re.search(r'[A-Za-z\300-\377]{2}', s): return True             # numbers, signs, conversions
     if re.fullmatch(r'(\$VER: )?Dispatch [0-9.]+( \(.*)?', t): return True                # the version
-    if ICON.match(t) and re.search(r'\d', t): return True                  # an icon's drawing (theme.c)
+    if ICON.match(t.lstrip('>')) and re.search(r'\d', t): return True       # an icon's drawing ('>': mirrored)
     if re.fullmatch(r'[A-Z][A-Z0-9_.]*[A-Z0-9]?(\(\)?)?', t) and len(t) >= 3: return True   # FUNCTION names, IDs
     if ' ' not in t and re.fullmatch(r'[A-Za-z0-9_]+:\S+', t): return True           # PROGDIR:file, FONTS:...
     if ' ' not in t and re.search(r'\.[a-z]{2,9}$', t) and not t.endswith('...'): return True  # file names

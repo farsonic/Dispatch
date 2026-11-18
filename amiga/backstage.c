@@ -25,7 +25,7 @@
 #include "cs_lang.h"
 #include "../core/charset.h"
 
-static Object *column, *pages, *infotext, *storetext;
+static Object *column, *pages, *infotext, *storetext, *abouttext;
 
 static Object *btn(const char *label, ULONG id)
 {
@@ -68,8 +68,7 @@ Object *backstage_make(void)
     /* Account */
     Child, VGroup, InnerSpacing(12, 8),
       Child, CsTitle(tr("Account")),
-      Child, TextObject, MUIA_Text_Contents, (ULONG)tr("Dispatch " DISPATCH_VERSION ": mail, calendar, contacts and tasks for AmigaOS 3.x, laid out the way MailCraft is.\n"
-        "Interface languages: English, Deutsch, Fran\347ais, Espa\361ol, Italiano (File > Options).\nGPL-2.0-only; Licenses.txt lists the work by others it uses."), End,
+      Child, text(&abouttext),
       Child, HGroup, Child, btn("_About Dispatch...", ID_ABOUT), Child, HSpace(0), End,
       Child, VSpace(0),
     End,
@@ -95,6 +94,8 @@ void backstage_refresh(void)
     cs_strlcpy(b + strlen(b), l, sizeof b - strlen(b));
   }
   set(infotext, MUIA_Text_Contents, (ULONG)b);
+  snprintf(b, sizeof b, tr("Dispatch %s: mail, calendar, contacts and tasks for AmigaOS 3.x, laid out the way MailCraft is.\nInterface languages: English, Deutsch, Fran\347ais, Espa\361ol, Italiano (File > Options).\nGPL-2.0-only; Licenses.txt lists the work by others it uses."), DISPATCH_VERSION);
+  set(abouttext, MUIA_Text_Contents, (ULONG)b);
   for (i = 0; i < ui.store->nfold; i++) { msgs += ui.store->fold[i]->total; unread += ui.store->fold[i]->unread; }
   snprintf(b, sizeof b, tr("Drawer: %s\nFolders: %d, messages: %lu, unread: %lu"), ui.store->dir, ui.store->nfold, (unsigned long)msgs, (unsigned long)unread);
   set(storetext, MUIA_Text_Contents, (ULONG)b);
