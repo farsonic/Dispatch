@@ -40,6 +40,15 @@ static const ULONG ends_ok[] = { CS_ID_OK, 0 };
 static void to_l1(const char *u, char *out, int cap) { DnBuf b; dn_buf_init(&b); dn_utf8_to_latin1(u ? u : "", u ? strlen(u) : 0, &b); cs_strlcpy(out, dn_buf_str(&b), (size_t)cap); dn_buf_free(&b); }
 static char *to_utf8(const char *l1) { DnBuf b; dn_buf_init(&b); dn_latin1_to_utf8(l1 ? l1 : "", l1 ? strlen(l1) : 0, &b); return dn_buf_take(&b); }
 static const char *str_of(Object *o) { const char *s = (const char *)cs_get(o, MUIA_String_Contents); return s ? s : ""; }
+/* a note under a dialog's gadgets, wrapped so the dialog stays inside 640 pixels */
+static Object *note(const char *english)
+{
+  static char w[8][400];
+  static int k;
+  char *b = w[k++ & 7];
+  cs_wrap(tr(english), b, sizeof w[0], 66);
+  return TextObject, MUIA_Text_Contents, (ULONG)b, MUIA_Font, MUIV_Font_Tiny, End;
+}
 static Object *string_l1(const char *utf8, int max) { char b[400]; to_l1(utf8, b, sizeof b); return cs_string(b, max); }
 static Object *list_object(Object **list, const char *height)
 {
@@ -172,9 +181,8 @@ int dlg_account(DnAccount *a, int adding)
       End,
       Child, cs_check("Leave a copy of messages on the server (POP3)", (int)dn_kv_int(&a->kv, "pop3.leave", 1), &leave),
       Child, cs_check("Check the server's certificate", (int)dn_kv_int(&a->kv, "tls.verify", 1), &verify),
-      Child, TextObject, MUIA_Text_Contents, (ULONG)tr("For a known provider the address is enough: leave the servers empty."), MUIA_Font, MUIV_Font_Tiny, End,
-      Child, TextObject, MUIA_Text_Contents, (ULONG)tr("Dispatch always connects with TLS or STARTTLS, and asks for passwords once a session: they are never written to disk."),
-        MUIA_Font, MUIV_Font_Tiny, End,
+      Child, note("For a known provider the address is enough: leave the servers empty."),
+      Child, note("Dispatch always connects with TLS or STARTTLS, and asks for passwords once a session: they are never written to disk."),
     End, NULL, "_Test Account Settings...");
   }
   if (!w) return 0;
@@ -745,7 +753,7 @@ int dlg_password(const DnAccount *a, const char *what, char *out, int cap)
   snprintf(msg, sizeof msg, tr("The password for %s (%s):"), nm, tr(what));
   w = cs_dialog_window("Sign In", VGroup, Child, CsLabel(msg, MUIO_Label_LeftAligned),
         Child, str = StringObject, StringFrame, MUIA_String_Secret, TRUE, MUIA_String_MaxLen, cap, MUIA_CycleChain, 1, End,
-        Child, TextObject, MUIA_Text_Contents, (ULONG)tr("Dispatch keeps it in memory until it ends; it is never written to disk."), MUIA_Font, MUIV_Font_Tiny, End, End, NULL);
+        Child, note("Dispatch keeps it in memory until it ends; it is never written to disk."), End, NULL);
   if (!w) return 0;
   DoMethod(str, MUIM_Notify, MUIA_String_Acknowledge, MUIV_EveryTime, (ULONG)app, 2, MUIM_Application_ReturnID, CS_ID_OK);
   set(w, MUIA_Window_ActiveObject, (ULONG)str);

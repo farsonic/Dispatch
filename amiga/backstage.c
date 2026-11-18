@@ -57,12 +57,9 @@ Object *backstage_make(void)
     Child, VGroup, InnerSpacing(12, 8),
       Child, CsTitle(tr("Open & Export")),
       Child, ColGroup(2),
-        Child, btn("_Import...", ID_IMPORT), Child, CsLabel(tr("An .mbox or .eml file into the folder shown."), MUIO_Label_LeftAligned),
-        Child, btn("Import a _Folder of Mailboxes...", ID_IMPORT_TREE), Child, CsLabel(tr("Every mailbox of a drawer, each as a folder."), MUIO_Label_LeftAligned),
-        Child, btn("_Export Folder...", ID_EXPORT_FOLDER), Child, CsLabel(tr("The folder shown as an .mbox file."), MUIO_Label_LeftAligned),
-        Child, btn("Save _Message As...", ID_SAVE_MSG), Child, CsLabel(tr("The selected message as an .eml file."), MUIO_Label_LeftAligned),
-        Child, btn("Save A_ttachments...", ID_SAVE_ATTACH), Child, CsLabel(tr("The message's attachments to a drawer."), MUIO_Label_LeftAligned),
-        Child, btn("Open Mail_box...", ID_STORE_OPEN), Child, CsLabel(tr("Another mail drawer (its store.txt)."), MUIO_Label_LeftAligned),
+        Child, btn("_Import...", ID_IMPORT), Child, btn("_Export Folder...", ID_EXPORT_FOLDER),
+        Child, btn("Import a _Folder of Mailboxes...", ID_IMPORT_TREE), Child, btn("Save _Message As...", ID_SAVE_MSG),
+        Child, btn("Open Mail_box...", ID_STORE_OPEN), Child, btn("Save A_ttachments...", ID_SAVE_ATTACH),
       End,
       Child, VSpace(0),
     End,
@@ -96,12 +93,12 @@ void backstage_refresh(void)
     else snprintf(l, sizeof l, "\33b%s\33n: %s, %s %s\n", nm, ad, a->kind == DN_ACC_POP3 ? "POP3" : "IMAP", host);
     cs_strlcpy(b + strlen(b), l, sizeof b - strlen(b));
   }
-  set(infotext, MUIA_Text_Contents, (ULONG)b);
+  { static char w[1400]; cs_wrap(b, w, sizeof w, 60); set(infotext, MUIA_Text_Contents, (ULONG)w); }
   snprintf(b, sizeof b, tr("Dispatch %s: mail, calendar, contacts and tasks for AmigaOS 3.x, laid out the way MailCraft is.\nInterface languages: English, Deutsch, Fran\347ais, Espa\361ol, Italiano (File > Options).\nGPL-2.0-only; Licenses.txt lists the work by others it uses."), DISPATCH_VERSION);
-  set(abouttext, MUIA_Text_Contents, (ULONG)b);
+  { static char w[1400]; cs_wrap(b, w, sizeof w, 60); set(abouttext, MUIA_Text_Contents, (ULONG)w); }
   for (i = 0; i < ui.store->nfold; i++) { msgs += ui.store->fold[i]->total; unread += ui.store->fold[i]->unread; }
   snprintf(b, sizeof b, tr("Drawer: %s\nFolders: %d, messages: %lu, unread: %lu"), ui.store->dir, ui.store->nfold, (unsigned long)msgs, (unsigned long)unread);
-  set(storetext, MUIA_Text_Contents, (ULONG)b);
+  { static char w[1400]; cs_wrap(b, w, sizeof w, 60); set(storetext, MUIA_Text_Contents, (ULONG)w); }
 }
 void backstage_show(ULONG id)
 {

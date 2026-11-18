@@ -960,7 +960,12 @@ void dp_command(ULONG id, LONG value)
     break;
   }
   /* the classes' reports */
-  case ID_FOLDERCHG: show_module(0); dp_select_folder((u32)cs_get(fpane, MUIA_FPane_Folder)); break;
+  case ID_FOLDERCHG: {
+    /* a click in the folder pane; the folder set by the program itself (queued) changes nothing */
+    u32 f = (u32)cs_get(fpane, MUIA_FPane_Folder);
+    if (f && (f != ui.folder || ui.searching)) { show_module(0); dp_select_folder(f); }
+    break;
+  }
   case ID_LISTCHG: dp_show_message(); dp_refresh_states(); break;
   case ID_LISTOPEN: dp_command(ID_OPENMSG, -1); break;
   case ID_HEADERCLICK: {
@@ -1061,9 +1066,9 @@ static Object *make_window(void)
     MUIA_Window_Title, (ULONG)"Dispatch",
     MUIA_Window_ID, MAKE_ID('D', 'S', 'P', 'M'),
     MUIA_Window_LeftEdge, MUIV_Window_LeftEdge_Centered,
-    MUIA_Window_TopEdge, MUIV_Window_TopEdge_Delta(0),
-    MUIA_Window_Width, MUIV_Window_Width_Visible(100),
-    MUIA_Window_Height, MUIV_Window_Height_Visible(100),
+    MUIA_Window_TopEdge, MUIV_Window_TopEdge_Centered,
+    MUIA_Window_Width, MUIV_Window_Width_Visible(98),
+    MUIA_Window_Height, MUIV_Window_Height_Visible(94),
     MUIA_Window_DefaultObject, (ULONG)mlist,
     WindowContents, (ULONG)(VGroup, MUIA_Group_Spacing, 0, InnerSpacing(0, 0), Child, mainpages, End),
   End;
@@ -1124,7 +1129,11 @@ static int open_store(const char *dir)
   if (!err && ui.store->nacc == 0 && !dn_account_add(ui.store, DN_ACC_LOCAL, "On This Computer", "")) err = DN_ENOMEM;
   if (!err) err = dn_store_save(ui.store);
   if (err) return err;
-  for (i = 0; i < ui.store->nfold; i++) if (ui.store->fold[i]->kind == FK_INBOX) { ui.folder = ui.store->fold[i]->id; break; }
+  for (i = 0; i < ui.store->nfold; i++) if (ui.store->fold[i]->kind == FK_INBOX) {
+    DnAccount *a = dn_account_get(ui.store, ui.store->fold[i]->account);
+    if (!ui.folder) ui.folder = ui.store->fold[i]->id;
+    if (a && a->address && a->address[0]) { ui.folder = ui.store->fold[i]->id; break; }
+  }
   {
     u32 last = (u32)cs_prefs_int("folder", 0);
     if (last && dn_folder_get(ui.store, last)) ui.folder = last;
