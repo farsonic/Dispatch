@@ -19,6 +19,9 @@
 #include "../core/store.h"
 #include "../core/mbox.h"
 #include "../core/compose.h"
+#include "../core/search.h"
+#include "../core/thread.h"
+#include "../core/rules.h"
 
 int t_run, t_fail;
 const char *t_name = "";
@@ -77,6 +80,7 @@ char *t_slurp(const char *path, size_t *n)
 #include "test_store.c"
 #include "test_mbox.c"
 #include "test_compose.c"
+#include "test_find.c"
 
 int main(int argc, char **argv)
 {
@@ -93,6 +97,7 @@ int main(int argc, char **argv)
   GROUP("store", store_tests);
   GROUP("mbox", mbox_tests);
   GROUP("compose", compose_tests);
+  GROUP("find", find_tests);
 #undef GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);
   return t_fail ? 1 : 0;
