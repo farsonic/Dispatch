@@ -45,7 +45,7 @@ def populate(srv):
     w.change("old.ics", ev("old@example.org", "Old meeting", "20261020T150000Z"))
     t = srv.add(ds.Coll("/cal/ada/chores/", "cal", "Chores", ("VTODO",)))
     t.change("t1.ics", b"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Test//DAV//EN\r\nBEGIN:VTODO\r\nUID:t1@example.org\r\nDTSTAMP:20261101T120000Z\r\nSUMMARY:Pay the bills\r\nDUE:20261130T170000Z\r\nEND:VTODO\r\nEND:VCALENDAR\r\n")
-    h = srv.add(ds.Coll("/cal/ada/holidays/", "cal", "Holidays", write=False, color="#CC3300"))
+    h = srv.add(ds.Coll("/cal/ada/holidays/", "cal", "Holidays", write=False, color="#CC3300", sync=False))
     h.change("ny.ics", ev("ny@example.org", "New Year", "20270101", "").replace(b"DTSTART:20270101", b"DTSTART;VALUE=DATE:20270101").replace(b"DURATION:PT1H", b"DURATION:P1D"))
     b = srv.add(ds.Coll("/cal/bob/team/", "cal", "Team", write=False))
     b.change("offsite.ics", ev("offsite@example.org", "Offsite", "20261210T090000Z"))
@@ -107,6 +107,7 @@ def main():
     syncs = [r for r in srv.requests if r[0] == "sync"]
     check(any(r[1] for r in syncs) and any(not r[1] for r in syncs), "sync-collection with and without a token")
     check(any(r[0] == "PROPFIND" and r[1] == "/.well-known/caldav" for r in srv.requests), "discovery through /.well-known/caldav")
+    check(any(r[0] == "PROPFIND" and r[1] == "/cal/ada/holidays/" and r[2] == "1" for r in srv.requests), "a collection without sync-token listed by its etags (Depth 1)")
     check(any(r[0] == "PROPFIND" and r[1] == "/.well-known/carddav" for r in srv.requests), "discovery through /.well-known/carddav")
     check(not srv.errors, "the server saw no protocol errors: %s" % srv.errors)
     httpd.shutdown()

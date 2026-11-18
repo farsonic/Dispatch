@@ -31,7 +31,7 @@ test; CI runs them and they must stay green):
 It builds the core tests with ASan/UBSan and runs them (expected: `1607 tests, 0 failed` or more), the
 same built `-m32` (the Amiga has 32-bit `long` and pointers; skipped where the compiler can't),
 `nettest` (`27 tests, 0 failed`), the end-to-end test (`e2e servers: 42 checks, 0 failed`, after two runs of
-`e2e: 51 checks, 0 failed`; needs Python's ssl), the DAV end-to-end test (`dave2e: 34 checks`, `dav servers: 13 checks`), DispatchConvert, 1000 fuzzed inputs, then `mklang.py --check` and `langcheck.py`
+`e2e: 51 checks, 0 failed`; needs Python's ssl), the DAV end-to-end test (`dave2e: 34 checks`, `dav servers: 14 checks`), DispatchConvert, 1000 fuzzed inputs, then `mklang.py --check` and `langcheck.py`
 (0 missing). `coretest <group>` runs one group (`util`, `charset`, `header`, `mime`, `html`, `store`,
 `mbox`, `compose`, `find`, `net`, `imap`, `send`, `setup`, `oom`, and for calendar and contacts `recur`, `ical`,
 `calendar`, `itip`, `contacts`, `tasks`, `pimoom`). `tests/fuzzpim.c` fuzzes the iCalendar/vCard/iTIP readers;

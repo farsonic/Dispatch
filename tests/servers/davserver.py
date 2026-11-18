@@ -24,8 +24,9 @@ D, C, R, CS, A = "DAV:", "urn:ietf:params:xml:ns:caldav", "urn:ietf:params:xml:n
 
 
 class Coll:
-    def __init__(self, path, kind, name, comps=("VEVENT",), write=True, color=None):
+    def __init__(self, path, kind, name, comps=("VEVENT",), write=True, color=None, sync=True):
         self.path, self.kind, self.name, self.comps, self.write, self.color = path, kind, name, comps, write, color
+        self.sync = sync          # False: no sync-token, no sync-collection (the client lists the etags)
         self.items = {}           # name -> (etag, body bytes)
         self.seq = 1
         self.log = []             # (seq, name, deleted)
@@ -224,7 +225,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 v = esc(coll.name)
             elif t == x(CS, "getctag") and coll:
                 v = coll.ctag()
-            elif t == x(D, "sync-token") and coll:
+            elif t == x(D, "sync-token") and coll and coll.sync:
                 v = esc(coll.token())
             elif t == x(D, "getetag") and item:
                 v = esc(item[0])
@@ -267,6 +268,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.send(400)
         with self.S.lock:
             if root.tag == x(D, "sync-collection"):
+                if not c.sync:
+                    self.err("sync-collection on a collection that gave no sync-token")
+                    return self.send(403, b'<?xml version="1.0"?><d:error xmlns:d="DAV:"><d:supported-report/></d:error>')
                 if self.headers.get("Depth") not in (None, "0"):
                     self.err("sync-collection with a Depth other than 0")
                 tok = (root.findtext(x(D, "sync-token")) or "").strip()
