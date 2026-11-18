@@ -318,7 +318,7 @@ def main(pkg):
         pics[name] = (normal, sel)
     # in the drawer: the program, DispatchConvert, the installer and the README across the top, the drawers below
     make(os.path.join(pkg, 'Dispatch.info'), 'drawer', pic_drawer(), WBDRAWER, window=(40, 30, 440, 220))
-    make(os.path.join(q, 'Dispatch.info'), 'tool', pic_tool(), WBTOOL, stack=65536, pos=(16, 8))
+    make(os.path.join(q, 'Dispatch.info'), 'tool', pic_tool(), WBTOOL, stack=262144, pos=(16, 8))
     if os.path.exists(os.path.join(q, 'DispatchConvert')):
         make(os.path.join(q, 'DispatchConvert.info'), 'convert', pic_convert(), WBTOOL, stack=65536, pos=(96, 8))
     make(os.path.join(q, 'Install-Dispatch.info'), 'install', pic_install(), WBPROJECT, deftool='Installer', pos=(176, 8),

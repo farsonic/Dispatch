@@ -64,8 +64,12 @@ static struct MsgPort *dport;          /* (round 4) a second start's message com
 #include "../core/imap.h"
 #include "../core/itip.h"
 
-/* vbcc: the stack the program asks for (its default of 4 KB is far too little for MUI and the core) */
-size_t __stack = 65536;
+/* vbcc: the stack the program asks for (its default of 4 KB is far too little for MUI and the core).
+   256 KB: vbcc gives every block's locals of a function their own room, so pc_command (pimcmd.c,
+   entered for every command) alone takes about 67 KB; with 64 KB the stack ran over on every command
+   and spoiled memory that isn't Dispatch's (found in FS-UAE: the next program started couldn't make
+   its MUI objects) */
+size_t __stack = 262144;
 
 const char verstag[] = "$VER: Dispatch 0.1 (18.11.2026) mail, calendar, contacts and tasks (MUI)";
 
