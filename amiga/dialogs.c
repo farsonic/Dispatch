@@ -24,6 +24,7 @@
 #include "cs_theme.h"
 #include "cs_util.h"
 #include "cs_lang.h"
+#include "../core/dav.h"
 #include "../core/charset.h"
 #include "../core/datetime.h"
 #include "../core/rules.h"
@@ -147,7 +148,7 @@ static void test_each(ULONG id)
 }
 int dlg_account(DnAccount *a, int adding)
 {
-  Object *w, *name, *addr, *full, *kind, *ihost, *iport, *isec, *iuser, *ohost, *oport, *osec, *ouser, *verify, *leave, *days;
+  Object *w, *name, *addr, *full, *kind, *ihost, *iport, *isec, *iuser, *ohost, *oport, *osec, *ouser, *verify, *leave, *days, *dhost, *duser;
   const char *pre;
   int k, changed = 0;
   DnAccount tmp;
@@ -178,12 +179,17 @@ int dlg_account(DnAccount *a, int adding)
         Child, CsLabel(tr("User name:"), 0), Child, ouser = string_l1(dn_kv_get(&a->kv, "smtp.user"), 200),
         Child, CsLabel(tr("Encryption:"), 0), Child, osec = cs_cycle(secs),
       End,
+      Child, CsTitle(tr("Calendars and contacts (CalDAV, CardDAV)")),
+      Child, ColGroup(4),
+        Child, CsLabel(tr("Server:"), 0), Child, dhost = string_l1(dn_kv_get(&a->kv, "dav.url"), 200),
+        Child, CsLabel(tr("User name:"), 0), Child, duser = string_l1(dn_kv_get(&a->kv, "dav.user"), 200),
+      End,
       Child, ColGroup(2),
         Child, CsLabel(tr("Keep mail offline (days, 0: all):"), 0), Child, days = string_l1("", 5),
       End,
       Child, cs_check("Leave a copy of messages on the server (POP3)", (int)dn_kv_int(&a->kv, "pop3.leave", 1), &leave),
       Child, cs_check("Check the server's certificate", (int)dn_kv_int(&a->kv, "tls.verify", 1), &verify),
-      Child, note("For a known provider the address is enough: leave the servers empty."),
+      Child, note("For a known provider the address is enough: leave the servers empty. Calendars and contacts: the server's name or https:// address, synced at Send/Receive."),
       Child, note("Dispatch always connects with TLS or STARTTLS, and asks for passwords once a session: they are never written to disk."),
     End, NULL, "_Test Account Settings...");
   }
@@ -249,6 +255,17 @@ int dlg_account(DnAccount *a, int adding)
         dn_kv_setint(&a->kv, "tls.verify", (long)cs_get(verify, MUIA_Selected));
         dn_kv_setint(&a->kv, "pop3.leave", (long)cs_get(leave, MUIA_Selected));
         dn_kv_setint(&a->kv, "sync.days", atol(str_of(days)));
+        {
+          /* calendars and contacts: a new server is looked for again (its homes forgotten) */
+          const char *old = dn_kv_get(&a->kv, "dav.url"), *nu = str_of(dhost);
+          DnUrl u;
+          if (nu[0] && dn_url_parse(nu, &u)) cs_ask("_OK", "%s", tr("The calendar server's address must be a name or an https:// address: it was left as it was."));
+          else {
+            if (strcmp(old ? old : "", nu)) { dn_kv_set(&a->kv, "dav.calhome", NULL); dn_kv_set(&a->kv, "dav.cardhome", NULL); }
+            dn_kv_set(&a->kv, "dav.url", nu[0] ? nu : NULL);
+            dn_kv_set(&a->kv, "dav.user", str_of(duser)[0] ? str_of(duser) : NULL);
+          }
+        }
       }
       if (!cs_get(verify, MUIA_Selected) && cs_ask("_Yes|_No", "%s", tr("Not checking the certificate lets anyone between you and the server read your mail and password. Really turn it off?")) != 1)
         dn_kv_setint(&a->kv, "tls.verify", 1);

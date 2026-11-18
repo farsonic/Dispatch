@@ -7,6 +7,7 @@
 #include "../amiga/proto_ui.h"
 
 void ui_proto_init(UiPasswordFn pw, void *ctx, DnTime (*now)(void)) { }
+void ui_proto_set_pim(int (*sets)(DnStore *s, DnCalSet **cals, DnPeople **ppl)) { }
 int ui_proto_available(void) { return 0; }
 int ui_sync_start(DnStore *s, u32 account, int send_only) { return DN_ENONET; }
 int ui_sync_step(DnStore *s, UiSyncResult *res) { memset(res, 0, sizeof *res); return DN_OK; }

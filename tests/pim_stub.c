@@ -91,6 +91,8 @@ int pim_complete(DnStore *s, const char *prefix, char (*out)[128], int max)
 }
 void pim_set_zone(int minutes) { }
 void pim_close(void) { }
+int pim_dav_sets(DnStore *s, DnCalSet **cals, struct DnPeople **ppl) { return 0; }
+int pim_dav_synced(DnStore *s, int book, u32 id) { return 0; }
 int pim_resolve(DnStore *s, const char *text, DnAddrList *out) { return DN_ENOTFOUND; }
 void pim_note_sent(DnStore *s, const DnCompose *c) { }
 int pim_task_from_message(DnStore *s, DnFolder *f, u32 msg) { return DN_ENOTFOUND; }

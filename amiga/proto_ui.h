@@ -12,9 +12,11 @@
 
 #include "../core/store.h"
 #include "../core/compose.h"
+#include "../core/calendar.h"
+#include "../core/contacts.h"
 
-typedef struct UiSyncResult { int received, sent, refused, errors, junked, autoreplied, searched, found, brought; char message[200]; } UiSyncResult;
-/* one step of Send/Receive, for the progress window: kind 0 sending (SMTP), 1 IMAP, 2 POP3;
+typedef struct UiSyncResult { int received, sent, refused, errors, junked, autoreplied, searched, found, brought; int davdown, davup, davconflicts, dav; char message[200]; } UiSyncResult;
+/* one step of Send/Receive, for the progress window: kind 0 sending (SMTP), 1 IMAP, 2 POP3, 3 calendars and contacts (CalDAV/CardDAV);
    state 0 waiting, 1 running, 2 done, 3 failed, 4 cancelled; what (English or a folder's name),
    done of total (0 if not known), err (English) when it failed */
 typedef struct UiJobInfo { u32 account; int kind, state; u32 done, total; char what[80], err[120]; } UiJobInfo;
@@ -22,6 +24,9 @@ typedef struct UiJobInfo { u32 account; int kind, state; u32 done, total; char w
 typedef int (*UiPasswordFn)(void *ctx, const DnAccount *a, const char *what, char *out, int cap);
 
 void ui_proto_init(UiPasswordFn pw, void *ctx, DnTime (*now)(void));
+/* (round 4) where the calendars and address books are, for CalDAV/CardDAV (pim_core.c's
+   pim_dav_sets): after the mail of an account with dav.url, its collections are synced too */
+void ui_proto_set_pim(int (*sets)(DnStore *s, DnCalSet **cals, DnPeople **ppl));
 int  ui_proto_available(void);              /* a TCP/IP stack is running */
 /* account 0: every account with servers; send_only: the Outbox only. DN_OK when started */
 int  ui_sync_start(DnStore *s, u32 account, int send_only);

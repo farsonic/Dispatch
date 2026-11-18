@@ -21,6 +21,7 @@
 #include "../core/mime.h"
 #include "../core/charset.h"
 #include "../core/datetime.h"
+#include "../core/dav.h"
 
 extern DnTime dp_now(void);
 extern int dp_tzoff(void), dp_week_start(void);
@@ -79,6 +80,17 @@ static int ensure(DnStore *s)
   }
   return 1;
 }
+int pim_dav_sets(DnStore *s, DnCalSet **c, DnPeople **p)
+{
+  if (!ensure(s)) return 0;
+  dn_insts_free(&insts);
+  dn_free(hits); hits = NULL; nhits = 0;
+  dn_free(phits); phits = NULL; nphits = 0;
+  *c = &cals;
+  *p = &ppl;
+  return 1;
+}
+int pim_dav_synced(DnStore *s, int book, u32 id) { return dn_dav_section_of(s, book, id) != NULL; }
 void pim_close(void)
 {
   if (!opened) return;

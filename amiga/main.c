@@ -635,12 +635,14 @@ static void sync_step(void)
   dn_store_save(ui.store);
   dp_refresh_folders();
   if (!ui.searching) { u32 keep = ui.rid; dp_refresh_list(1); if (!keep) dp_show_message(); }
+  if (res.dav) pc_refresh_all();
   if (res.searched) {
     /* More Results on the Server: the search shown again, with what came down */
     if (ui.searching) search_run(ui.query);
     if (res.errors) dp_status("Send/Receive: %s", res.message);
     else dp_status("The server has %d matching messages; %d more are here now.", res.found, res.brought);
   } else if (res.errors) dp_status("Send/Receive: %s", res.message);
+  else if (res.dav && (res.davdown || res.davup)) dp_status("Send/Receive is done: %d new, %d sent; calendars and contacts: %d in, %d out.", res.received, res.sent, res.davdown, res.davup);
   else if (res.junked || res.autoreplied) dp_status("Send/Receive is done: %d new (%d to Junk Email), %d sent, %d automatic replies.", res.received, res.junked, res.sent, res.autoreplied);
   else dp_status("Send/Receive is done: %d new, %d sent.", res.received, res.sent);
   status_counts();
@@ -1165,6 +1167,7 @@ int main(int argc, char **argv)
   cs_rb_simple = prefs.simplified;
   cs_cmd_set_state(state);
   ui_proto_init(ask_password, NULL, dp_now);
+  ui_proto_set_pim(pim_dav_sets);
   ui_proto_set_tz(dp_tzoff);
   un_set_ops(mc_flags, mc_move_op);
   ml_init(&ui.lv); fp_init(&ui.fv); un_init(&ui.undo);

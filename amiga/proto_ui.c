@@ -14,11 +14,12 @@
 #include "../core/smtp.h"
 #include "../core/junk.h"
 #include "../core/autoreply.h"
+#include "../core/dav.h"
 #include "cs_util.h"
 #include "cs_lang.h"
 
 #define NPASS 16
-static struct { u32 acc; int kind; char pass[128]; } pw[NPASS];   /* kind 0 incoming, 1 outgoing */
+static struct { u32 acc; int kind; char pass[128]; } pw[NPASS];   /* kind 0 incoming, 1 outgoing, 2 calendars and contacts (own user name) */
 static int npw;
 static UiPasswordFn ask;
 static void *askctx;
@@ -26,7 +27,7 @@ static DnTime (*clock_fn)(void);
 static int (*tz_fn)(void);
 void ui_proto_set_tz(int (*t)(void)) { tz_fn = t; }
 
-enum { J_SMTP, J_IMAP, J_POP3 };
+enum { J_SMTP, J_IMAP, J_POP3, J_DAV };
 #define NJOBS 32
 typedef struct { int kind; u32 acc; DnAuth auth; void *s; int started, state; u32 inbox_before; char err[120]; u32 search_folder; char words[204]; } Job;
 static Job jobs[NJOBS];
@@ -34,6 +35,16 @@ static int njobs, cur, running, cancelled;
 static UiSyncResult acc_res;
 
 void ui_proto_init(UiPasswordFn p, void *ctx, DnTime (*now)(void)) { ask = p; askctx = ctx; clock_fn = now; }
+static int (*pim_sets)(DnStore *s, DnCalSet **cals, DnPeople **ppl);
+void ui_proto_set_pim(int (*sets)(DnStore *s, DnCalSet **cals, DnPeople **ppl)) { pim_sets = sets; }
+/* the calendars and contacts server has a user name of its own (else it takes the mail password) */
+static int dav_own_user(const DnAccount *a)
+{
+  const char *du = dn_kv_get(&a->kv, "dav.user"), *mu = dn_kv_get(&a->kv, "imap.user");
+  if (!mu) mu = dn_kv_get(&a->kv, "pop3.user");
+  if (!mu) mu = a->address;
+  return du && *du && (!mu || strcmp(du, mu));
+}
 int ui_proto_available(void) { dn_amiga_net(); return dn_amiga_net_ready(); }
 
 /* the password for account a (0 incoming, 1 outgoing), asked the first time; NULL if not given */
@@ -41,12 +52,13 @@ static const char *password(DnStore *s, u32 acc, int kind)
 {
   int i;
   DnAccount *a = dn_account_get(s, acc);
+  if (kind == 2 && a && !dav_own_user(a)) kind = 0;
   for (i = 0; i < npw; i++) if (pw[i].acc == acc && pw[i].kind == kind) return pw[i].pass;
   /* the outgoing server usually takes the incoming one's password, and the other way round */
-  for (i = 0; i < npw; i++) if (pw[i].acc == acc && pw[i].kind != kind) return pw[i].pass;
+  if (kind != 2) for (i = 0; i < npw; i++) if (pw[i].acc == acc && pw[i].kind != kind && pw[i].kind != 2) return pw[i].pass;
   if (!a || !ask || npw == NPASS) return NULL;
   pw[npw].acc = acc; pw[npw].kind = kind; pw[npw].pass[0] = 0;
-  if (!ask(askctx, a, kind ? "outgoing mail" : "incoming mail", pw[npw].pass, sizeof pw[npw].pass)) return NULL;
+  if (!ask(askctx, a, kind == 2 ? "calendars and contacts" : kind ? "outgoing mail" : "incoming mail", pw[npw].pass, sizeof pw[npw].pass)) return NULL;
   return pw[npw++].pass;
 }
 void ui_forget_password(u32 acc)
@@ -63,6 +75,7 @@ static void end_job(Job *j)
   if (!j->s) return;
   if (j->kind == J_SMTP) dn_smtp_free((DnSmtp *)j->s);
   else if (j->kind == J_IMAP) dn_imap_free((DnImap *)j->s);
+  else if (j->kind == J_DAV) dn_dav_free((DnDav *)j->s);
   else dn_pop3_free((DnPop3 *)j->s);
   j->s = NULL;
 }
@@ -84,6 +97,7 @@ int ui_sync_start(DnStore *s, u32 account, int send_only)
     if (send_only) continue;
     if (a->kind == DN_ACC_IMAP && dn_kv_get(&a->kv, "imap.host")) add_job(J_IMAP, a->id);
     else if (a->kind == DN_ACC_POP3 && dn_kv_get(&a->kv, "pop3.host")) add_job(J_POP3, a->id);
+    if (pim_sets && dn_dav_configured(a)) add_job(J_DAV, a->id);
   }
   if (!njobs) return DN_ENOTFOUND;
   running = 1;
@@ -123,6 +137,22 @@ static int begin(DnStore *s, Job *j)
   j->state = 1;
   noting = j;
   if (!a) return 0;
+  if (j->kind == J_DAV) {
+    DnCalSet *cals = NULL;
+    DnPeople *ppl = NULL;
+    DnDav *dv = NULL;
+    DnDavOpts o;
+    if (!pim_sets || !pim_sets(s, &cals, &ppl)) { note(a->name, tr("the calendars could not be opened")); return 0; }
+    j->auth.pass = password(s, j->acc, 2);
+    if (!j->auth.pass) { note(a->name, tr("no password given")); return 0; }
+    memset(&o, 0, sizeof o);
+    o.verify = (int)dn_kv_int(&a->kv, "tls.verify", 1);
+    o.now = clock_fn;
+    if ((r = dn_dav_new(s, j->acc, cals, ppl, net, &j->auth, &o, &dv))) { note(a->name, dn_strerror(r)); return 0; }
+    j->s = dv;
+    acc_res.dav = 1;
+    return 1;
+  }
   if (j->kind != J_SMTP) {
     /* where the Inbox's new mail will start, for the junk lists and automatic replies */
     DnFolder *in = dn_folder_of_kind(s, j->acc, FK_INBOX);
@@ -173,6 +203,11 @@ static void finish(DnStore *s, Job *j, int r)
     acc_res.received += dn_imap_new_mail((DnImap *)j->s);
     if (j->search_folder) { u32 fo = 0, br = 0; dn_imap_search_result((DnImap *)j->s, &fo, &br); acc_res.found = (int)fo; acc_res.brought = (int)br; }
     if (r) note(NULL, dn_imap_error((DnImap *)j->s));
+  } else if (j->kind == J_DAV) {
+    DnDavCounts c;
+    dn_dav_counts((DnDav *)j->s, &c);
+    acc_res.davdown += c.down; acc_res.davup += c.up; acc_res.davconflicts += c.conflicts;
+    if (r || c.errors) note(NULL, dn_dav_error((DnDav *)j->s));
   } else {
     acc_res.received += dn_pop3_new_mail((DnPop3 *)j->s);
     if (r) note(NULL, dn_pop3_error((DnPop3 *)j->s));
@@ -181,7 +216,7 @@ static void finish(DnStore *s, Job *j, int r)
   if (r == DN_EPROTO) ui_forget_password(j->acc);
   if (j->state == 1) j->state = r ? 3 : 2;
   end_job(j);
-  if (j->kind != J_SMTP && !j->search_folder) {
+  if (j->kind != J_SMTP && j->kind != J_DAV && !j->search_folder) {
     /* the new mail in the Inbox: blocked senders' to Junk Email, then automatic replies */
     DnFolder *in = dn_folder_of_kind(s, j->acc, FK_INBOX);
     int moved = 0, queued = 0;
@@ -206,7 +241,8 @@ int ui_sync_step(DnStore *s, UiSyncResult *res)
     if (!j->started && !begin(s, j)) { if (j->state == 1) j->state = 3; cur++; continue; }
     if (!j->s) { cur++; continue; }
     noting = j;
-    r = j->kind == J_SMTP ? dn_smtp_step((DnSmtp *)j->s, 20) : j->kind == J_IMAP ? dn_imap_step((DnImap *)j->s, 20) : dn_pop3_step((DnPop3 *)j->s, 20);
+    r = j->kind == J_SMTP ? dn_smtp_step((DnSmtp *)j->s, 20) : j->kind == J_IMAP ? dn_imap_step((DnImap *)j->s, 20)
+      : j->kind == J_DAV ? dn_dav_step((DnDav *)j->s, 20) : dn_pop3_step((DnPop3 *)j->s, 20);
     if (r == DN_EAGAIN) return DN_EAGAIN;
     finish(s, j, r);
     cur++;
@@ -224,6 +260,7 @@ const char *ui_sync_status(char *buf, int cap)
   buf[0] = 0;
   if (!j || !j->s) return buf;
   if (j->kind == J_IMAP) what = dn_imap_progress((DnImap *)j->s, &done, &total);
+  else if (j->kind == J_DAV) what = dn_dav_progress((DnDav *)j->s, &done, &total);
   else if (j->kind == J_POP3) what = dn_pop3_progress((DnPop3 *)j->s, &done, &total);
   else what = "Outbox";
   if (total) snprintf(buf, (size_t)cap, "%s %lu/%lu", what ? what : "", (unsigned long)done, (unsigned long)total);
@@ -238,12 +275,13 @@ int ui_sync_jobs(UiJobInfo *out, int max)
     UiJobInfo *o = &out[n++];
     memset(o, 0, sizeof *o);
     o->account = j->acc;
-    o->kind = j->kind == J_SMTP ? 0 : j->kind == J_IMAP ? 1 : 2;
+    o->kind = j->kind == J_SMTP ? 0 : j->kind == J_IMAP ? 1 : j->kind == J_DAV ? 3 : 2;
     o->state = j->state;
     cs_strlcpy(o->err, j->err, sizeof o->err);
     if (j->s && j->state == 1) {
       const char *w = j->kind == J_IMAP ? dn_imap_progress((DnImap *)j->s, &o->done, &o->total)
-                    : j->kind == J_POP3 ? dn_pop3_progress((DnPop3 *)j->s, &o->done, &o->total) : "Outbox";
+                    : j->kind == J_POP3 ? dn_pop3_progress((DnPop3 *)j->s, &o->done, &o->total)
+                    : j->kind == J_DAV ? dn_dav_progress((DnDav *)j->s, &o->done, &o->total) : "Outbox";
       if (j->kind == J_SMTP) { int k, m = dn_smtp_count((DnSmtp *)j->s); o->total = (u32)m; for (k = 0; k < m; k++) if (dn_smtp_result((DnSmtp *)j->s, k, NULL)) o->done++; }
       cs_strlcpy(o->what, w ? w : "", sizeof o->what);
     }
@@ -281,6 +319,28 @@ int ui_test_account(DnStore *s, DnAccount *a, char *report, int cap)
       snprintf(report + n, (size_t)cap - n, r ? tr("Outgoing (SMTP): %s") : tr("Outgoing (SMTP): logged in.%s"), r ? dn_smtp_error(sm) : "");
       dn_smtp_free(sm);
     } else snprintf(report + n, (size_t)cap - n, tr("Outgoing (SMTP): %s"), dn_strerror(r));
+  }
+  {
+    /* calendars and contacts: the server looked for again, and synced */
+    DnCalSet *cals = NULL;
+    DnPeople *ppl = NULL;
+    DnDav *dv = NULL;
+    DnDavOpts o;
+    size_t n = strlen(report);
+    if (dn_dav_configured(a) && pim_sets && pim_sets(s, &cals, &ppl) && (au.pass = password(s, a->id, 2)) != NULL) {
+      memset(&o, 0, sizeof o);
+      o.verify = (int)dn_kv_int(&a->kv, "tls.verify", 1);
+      o.now = clock_fn;
+      o.rediscover = 1;
+      if (!(r = dn_dav_new(s, a->id, cals, ppl, net, &au, &o, &dv))) {
+        DnDavCounts c;
+        while ((r = dn_dav_step(dv, 100)) == DN_EAGAIN && !cs_progress(++k % 100, 100)) ;
+        dn_dav_counts(dv, &c);
+        if (r || !c.collections) snprintf(report + n, (size_t)cap - n, tr("\nCalendars and contacts: %s"), dn_dav_error(dv)[0] ? dn_dav_error(dv) : dn_strerror(r));
+        else snprintf(report + n, (size_t)cap - n, tr("\nCalendars and contacts: %d calendars and address books found."), c.collections);
+        dn_dav_free(dv);
+      }
+    }
   }
   return DN_OK;
 }

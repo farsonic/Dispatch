@@ -53,7 +53,7 @@ static void make(void)
   DoMethod(pcancel, MUIM_Notify, MUIA_Pressed, FALSE, (ULONG)app, 2, MUIM_Application_ReturnID, PW_CANCEL);
   DoMethod(pclose, MUIM_Notify, MUIA_Pressed, FALSE, (ULONG)app, 2, MUIM_Application_ReturnID, PW_CLOSE);
 }
-static const char *kind_word(int k) { return k == 0 ? tr("Sending") : k == 1 ? tr("Receiving (IMAP)") : tr("Receiving (POP3)"); }
+static const char *kind_word(int k) { return k == 0 ? tr("Sending") : k == 1 ? tr("Receiving (IMAP)") : k == 3 ? tr("Calendars and contacts") : tr("Receiving (POP3)"); }
 void progress_refresh(int force)
 {
   UiJobInfo j[NJOB];

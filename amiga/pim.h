@@ -207,6 +207,12 @@ int  pim_task_message(DnStore *s, u32 id, u32 *folder, u32 *msg);   /* the flagg
    the offset), and the end (everything saved and freed) */
 void pim_set_zone(int minutes);
 void pim_close(void);
+/* (round 4) the calendars and address books themselves, for CalDAV/CardDAV (proto_ui.c): 0 if
+   they can't be opened; the views are shown again afterwards (pc_refresh_all) */
+struct DnPeople;
+int  pim_dav_sets(DnStore *s, DnCalSet **cals, struct DnPeople **ppl);
+/* is this calendar (book 0) or address book (book 1), by its collection id, kept in step with a server? */
+int  pim_dav_synced(DnStore *s, int book, u32 id);
 
 /* ---- reminders: of events and tasks (the core's alarms) and of flagged messages with a reminder
    (MF_REMINDER at their due time) */

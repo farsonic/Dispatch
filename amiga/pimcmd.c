@@ -21,6 +21,7 @@
 #include "pim.h"
 #include "pimwin.h"
 #include "pimcmd.h"
+#include "../core/dav.h"
 #include "proto_ui.h"
 #include "net_amiga.h"
 #include "cs_dialog.h"
@@ -42,6 +43,7 @@ static struct { u32 id; DnTime start; int ok; PimEventForm f; } se;
 static int busy_cmd;                 /* a command is running (the timer waits) */
 
 static void refresh(int m) { if (pimv[m]) DoMethod(pimv[m], MUIM_Pim_Refresh); }
+void pc_refresh_all(void) { int m; for (m = 1; m < 4; m++) refresh(m); }
 static u32 sel(int m) { return pimv[m] ? (u32)cs_get(pimv[m], MUIA_Pim_Selected) : 0; }
 static void sel_event_read(void)
 {
@@ -310,6 +312,37 @@ static void subscribe(void)
     else { dp_status("The Internet calendar is added; it is only read here."); dp_show_module(1); refresh(1); }
   }
   dn_buf_free(&b);
+}
+static void import_file(int kind);
+/* Open Shared Calendar: a calendar someone shares on the account's CalDAV server (its address,
+   kept in dav.shared and synced from then on), or a calendar file */
+static void open_shared(void)
+{
+  DnAccount *a = NULL;
+  char url[300] = "";
+  int i;
+  for (i = 0; i < ui.store->nacc && !a; i++) if (dn_dav_configured(ui.store->acc[i])) a = ui.store->acc[i];
+  if (!a) { import_file(1); return; }
+  i = cs_ask("_Server...|_File...|_Cancel", "%s", tr("Open a calendar someone shares with you on your calendar server, or a calendar file?"));
+  if (i == 2) { import_file(1); return; }
+  if (i != 1) return;
+  if (!cs_ask_string("Open Shared Calendar", "The calendar's address on the server:", url, sizeof url) || !url[0]) return;
+  {
+    DnUrl base, u;
+    const char *home = dn_kv_get(&a->kv, "dav.calhome"), *old = dn_kv_get(&a->kv, "dav.shared");
+    DnBuf b;
+    if (dn_url_parse(home ? home : dn_kv_get(&a->kv, "dav.url"), &base) || dn_url_resolve(&base, url, &u)) {
+      cs_ask("_OK", "%s", tr("That isn't an address Dispatch can use: give its path on the server or an https:// address."));
+      return;
+    }
+    dn_buf_init(&b);
+    if (old && *old) { dn_buf_adds(&b, old); dn_buf_addc(&b, '\n'); }
+    dn_buf_adds(&b, url);
+    if (!b.oom) { dn_kv_set(&a->kv, "dav.shared", b.p); dn_store_touch(ui.store); dn_store_save(ui.store); }
+    dn_buf_free(&b);
+  }
+  dp_show_module(1);
+  dp_command(ID_SENDRECV, -1);
 }
 static void refresh_subscriptions(void)
 {
@@ -679,7 +712,8 @@ int pc_command(ULONG id, LONG value)
     else { dp_status("The calendar is deleted."); select_event(0, 0); }
     break;
   }
-  case ID_CAL_OPEN: case ID_OPEN_SHARED_CAL: dp_show_module(1); import_file(1); break;
+  case ID_CAL_OPEN: dp_show_module(1); import_file(1); break;
+  case ID_OPEN_SHARED_CAL: open_shared(); break;
   case ID_IMPORT_PIM: import_file(0); break;
   case ID_CAL_SUBSCRIBE: subscribe(); break;
   case ID_CAL_REFRESH: refresh_subscriptions(); break;
