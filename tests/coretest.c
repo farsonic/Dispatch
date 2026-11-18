@@ -29,6 +29,7 @@
 #include "../core/calendar.h"
 #include "../core/itip.h"
 #include "../core/contacts.h"
+#include "../core/tasks.h"
 
 int t_run, t_fail;
 const char *t_name = "";
@@ -96,6 +97,7 @@ char *t_slurp(const char *path, size_t *n)
 #include "test_calendar.c"
 #include "test_itip.c"
 #include "test_contacts.c"
+#include "test_tasks.c"
 
 int main(int argc, char **argv)
 {
@@ -120,6 +122,7 @@ int main(int argc, char **argv)
   GROUP("calendar", calendar_tests);
   GROUP("itip", itip_tests);
   GROUP("contacts", contacts_tests);
+  GROUP("tasks", tasks_tests);
 #undef GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);
   return t_fail ? 1 : 0;

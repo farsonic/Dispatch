@@ -1031,7 +1031,8 @@ static int read_item(const Ctx *x, const DnIcComp *c, DnItem **out)
       if (read_time(x, p, p->value, &it->start)) it->start.kind = DN_CT_NONE;
     } else if ((!strcmp(n, "DTEND") && kind != DN_ITEM_TODO) || (!strcmp(n, "DUE") && kind == DN_ITEM_TODO)) {
       if (!have_end && !read_time(x, p, p->value, &it->end)) have_end = 1;
-    } else if (!strcmp(n, "DURATION")) {
+    } else if (!strcmp(n, "DURATION") || (!strcmp(n, "X-DISPATCH-DURATION") && kind == DN_ITEM_JOURNAL)) {
+      /* (a journal entry's length is Dispatch's own: VJOURNAL has no DURATION) */
       if (!dn_ic_duration(p->value, &dur) && dur >= 0) have_dur = 1;
     } else if (!strcmp(n, "RECURRENCE-ID")) {
       const char *range = dn_ic_param(p, "RANGE");
@@ -1098,7 +1099,7 @@ static int read_item(const Ctx *x, const DnIcComp *c, DnItem **out)
     it->end = it->start;
     if (have_dur) it->end.w = it->start.kind == DN_CT_DATE ? dn_wall_add(it->start.w, (dur + 86399) / 86400 * 86400) : dn_wall_add(it->start.w, dur);
     else if (it->start.kind == DN_CT_DATE) it->end.w.day++;
-  } else if (!have_end && have_dur && it->start.kind != DN_CT_NONE && kind == DN_ITEM_TODO) {
+  } else if (!have_end && have_dur && it->start.kind != DN_CT_NONE && (kind == DN_ITEM_TODO || kind == DN_ITEM_JOURNAL)) {
     it->end = it->start;
     it->end.w = dn_wall_add(it->start.w, dur);
   }
@@ -1235,6 +1236,11 @@ int dn_item_write(const DnItem *it, DnBuf *out)
   put_time(out, "DTSTART", &it->start);
   if (it->kind == DN_ITEM_TODO) put_time(out, "DUE", &it->end);
   else if (it->kind == DN_ITEM_EVENT || it->kind == DN_ITEM_FREEBUSY) put_time(out, "DTEND", &it->end);
+  if (it->kind == DN_ITEM_JOURNAL && it->start.kind != DN_CT_NONE && it->end.kind != DN_CT_NONE) {
+    long d = (long)(dn_ct_time(&it->end, NULL) - dn_ct_time(&it->start, NULL));
+    char b[32];
+    if (dn_ct_time(&it->end, NULL) > dn_ct_time(&it->start, NULL)) { dn_ic_duration_format(d, b); dn_buf_printf(out, "X-DISPATCH-DURATION:%s\r\n", b); }
+  }
   if (it->summary) dn_ic_put_text(out, "SUMMARY", it->summary);
   if (it->location) dn_ic_put_text(out, "LOCATION", it->location);
   if (it->description) dn_ic_put_text(out, "DESCRIPTION", it->description);
