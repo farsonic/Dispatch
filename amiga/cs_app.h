@@ -33,8 +33,13 @@ void cs_args(int argc, char **argv, CsArgs *out);   /* opens the log too when DE
 
 /* "PROGDIR:<program>.prefs" */
 const char *cs_prefs_path(const char *program);
-/* the program's Fonts drawer added to FONTS: (other programs then find QuillSans too), and taken
-   off again at the end */
+/* (Bureau) where the shared files are, resolved once at the start (core/respath.h): the screen
+   fonts' drawer (PROGDIR:Fonts, Bureau:Fonts, else FONTS:) and the TrueType drawer (PROGDIR:TrueType,
+   Bureau:TrueType, else NULL). Asking never brings up "Please insert volume Bureau". */
+extern const char *cs_res_fonts, *cs_res_truetype;
+void cs_res_init(void);
+/* the Fonts drawer found (cs_res_init first) added to FONTS: (other programs then find QuillSans
+   too), unless it is FONTS: itself, and taken off again at the end */
 void cs_fonts_assign(void);
 void cs_fonts_unassign(void);
 /* the language to use: the prefs file's "language" if set, else the first of Locale prefs'

@@ -220,6 +220,18 @@ and **AmiSSL 5** (Aminet util/libs/AmiSSL-v5-OS3.lha, or github.com/jens-maus/am
 connects with TLS. Everything else works without them. Without the installer: copy the Dispatch drawer
 where you like; Dispatch makes its Mail drawer at the first start.
 
+### Bureau
+
+Dispatch is also part of **Bureau**, the suite package of Quill, Ledger, Easel, Folio and Dispatch with
+one installer (`Install-Bureau`) and the shared files installed once: the screen fonts (QuillSans,
+QuillSerif, QuillMono) in `FONTS:`, the TrueType fonts in `Bureau:TrueType`, each program in its own
+drawer (`Bureau:Dispatch`), and `Assign Bureau: <drawer>` in `S:User-Startup`. Dispatch looks for its
+screen fonts in `PROGDIR:Fonts`, then `Bureau:Fonts`, then `FONTS:`, and for the TrueType drawer in
+`PROGDIR:TrueType`, then `Bureau:TrueType`: the first that is there wins, so Dispatch unpacked on its
+own works as before. (A missing `Bureau:` never brings up a "Please insert volume" requester.) With the
+suite installed, Install-Dispatch puts Dispatch into `Bureau:Dispatch` and leaves out the Fonts and
+TrueType drawers. Mail, settings and certificates stay in Dispatch's own drawer either way.
+
 ## Licence
 
 GPL-2.0-only (see `LICENSE`). `Licenses.txt` lists the work by others Dispatch draws on. Dispatch is

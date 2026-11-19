@@ -20,6 +20,7 @@
 #include "cs_app.h"
 #include "cs_lang.h"
 #include "cs_util.h"
+#include "../core/respath.h"
 
 struct IntuitionBase *IntuitionBase;
 struct GfxBase *GfxBase;
@@ -141,14 +142,34 @@ const char *cs_prefs_path(const char *program)
   snprintf(p, sizeof p, "PROGDIR:%s.prefs", program);
   return p;
 }
+/* (Bureau) does a drawer exist? Lock() with requesters off, so a missing Bureau: says no quietly */
+static int res_exists(const char *dir, void *ud)
+{
+  struct Process *me = (struct Process *)FindTask(NULL);
+  APTR w = me->pr_WindowPtr;
+  BPTR l;
+  me->pr_WindowPtr = (APTR)-1;
+  l = Lock((STRPTR)dir, ACCESS_READ);
+  me->pr_WindowPtr = w;
+  if (l) UnLock(l);
+  return l != 0;
+}
+const char *cs_res_fonts = "FONTS:", *cs_res_truetype;
+void cs_res_init(void)
+{
+  cs_res_fonts = res_pick(RES_FONTS, res_exists, NULL);
+  cs_res_truetype = res_pick(RES_TRUETYPE, res_exists, NULL);
+  CS_LOG("fonts: %s, TrueType: %s", cs_res_fonts, cs_res_truetype ? cs_res_truetype : "-");
+}
 static int assigned;
 void cs_fonts_assign(void)
 {
   BPTR l;
   struct Process *me = (struct Process *)FindTask(NULL);
   APTR w = me->pr_WindowPtr;
+  if (!strcmp(cs_res_fonts, "FONTS:")) return;  /* the fonts are where everyone looks already */
   me->pr_WindowPtr = (APTR)-1;                 /* no "please insert volume" if there is no drawer */
-  if ((l = Lock((STRPTR)"PROGDIR:Fonts", ACCESS_READ))) {
+  if ((l = Lock((STRPTR)cs_res_fonts, ACCESS_READ))) {
     if (AssignAdd((STRPTR)"FONTS", l)) assigned = 1; else UnLock(l);
   }
   me->pr_WindowPtr = w;
@@ -157,7 +178,7 @@ void cs_fonts_unassign(void)
 {
   BPTR l;
   if (!assigned) return;
-  if ((l = Lock((STRPTR)"PROGDIR:Fonts", ACCESS_READ))) { RemAssignList((STRPTR)"FONTS", l); UnLock(l); }
+  if ((l = Lock((STRPTR)cs_res_fonts, ACCESS_READ))) { RemAssignList((STRPTR)"FONTS", l); UnLock(l); }
   assigned = 0;
 }
 /* the first of the user's preferred languages (Locale prefs, named in their own words: "deutsch")

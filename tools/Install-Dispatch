@@ -8,6 +8,9 @@
 ;            README.md, Licenses.txt, LICENSE, the Fonts and TrueType drawers and the source code
 ;            (optional), all with their icons; the Dispatch drawer gets Dispatch's own icon.
 ;            DispatchConvert can also go into C: (optional).
+;            With the Bureau suite installed (a Bureau: assign), Dispatch goes into Bureau:Dispatch
+;            by default, and the Fonts and TrueType drawers are left out when the suite's are there
+;            (FONTS:QuillSans.font and Bureau:TrueType): Dispatch finds them itself.
 ; Keeps:     your mail, calendars and contacts (the Mail drawer) and your settings
 ;            (Dispatch.prefs) when updating. Removing asks whether to keep the Mail drawer.
 ; Needs:     a 68040 or better, MUI 3.8 or later (muimaster.library 19), a TCP/IP stack and
@@ -21,6 +24,11 @@
 
 (set @app-name "Dispatch")
 (set #version "0.4")
+
+; the Bureau suite: its assign, and whether its shared fonts are installed (Dispatch looks in
+; PROGDIR:Fonts, then Bureau:Fonts, then FONTS:; PROGDIR:TrueType, then Bureau:TrueType)
+(set #bureau (if (= (getassign "Bureau" "a") "") 0 1))
+(set #shared (if #bureau (if (exists "Bureau:TrueType" (noreq)) (exists "FONTS:QuillSans.font" (noreq)) 0) 0))
 
 ; ------------------------------------------------------------------ install or remove
 
@@ -43,13 +51,15 @@
     (askdir
       (prompt "Which Dispatch drawer should be removed?")
       (help "Choose the Dispatch drawer itself: the one holding\n"
-            "the Dispatch program and its Fonts drawer.")
-      (default (if (exists "Work:Dispatch" (noreq)) "Work:Dispatch" "SYS:"))))
+            "the Dispatch program and DispatchConvert.")
+      (default (if (if #bureau (exists "Bureau:Dispatch" (noreq)) 0) "Bureau:Dispatch"
+                 (if (exists "Work:Dispatch" (noreq)) "Work:Dispatch" "SYS:")))))
   ; only a drawer that really is Dispatch's
-  (if (not (and (exists (tackon #old "Dispatch")) (exists (tackon #old "Fonts/QuillSans.font"))))
+  (if (not (and (exists (tackon #old "Dispatch"))
+                 (or (exists (tackon #old "Fonts/QuillSans.font")) (exists (tackon #old "DispatchConvert")))))
     (abort (cat "\"" #old "\"\n"
                 "doesn't look like a Dispatch drawer (there is no\n"
-                "Dispatch program with a Fonts drawer in it),\n"
+                "Dispatch program with DispatchConvert in it),\n"
                 "so nothing was removed.")))
   (set #keepmail
     (if (exists (tackon #old "Mail") (noreq))
@@ -163,8 +173,10 @@
           "example Work:. Dispatch goes into a drawer of its\n"
           "own inside the one you choose. If an older Dispatch\n"
           "is there, it is updated; your Mail drawer and\n"
-          "settings are kept.")
-    (default (if (exists "Work:" (noreq)) "Work:" "SYS:"))
+          "settings are kept.\n\n"
+          "With the Bureau suite installed, Bureau: is the\n"
+          "place: Dispatch then uses the suite's fonts.")
+    (default (if #bureau "Bureau:" (if (exists "Work:" (noreq)) "Work:" "SYS:")))
     (disk)))
 (set #dest (tackon #where "Dispatch"))
 (set @default-dest #dest)
@@ -215,6 +227,9 @@
   (copyfiles (source "Licenses.txt") (dest #dest) (nogauge))
   (copyfiles (source "LICENSE") (dest #dest) (nogauge))
   (complete 15)
+  ; the Bureau suite's fonts are installed already: Dispatch finds them there
+  (if (not #shared)
+  (
   (copyfiles
     (prompt "Copying Dispatch's screen fonts")
     (help @copyfiles-help)
@@ -230,6 +245,7 @@
     (dest (tackon #dest "TrueType"))
     (all))
   (if (exists "TrueType.info" (noreq)) (copyfiles (source "TrueType.info") (dest #dest) (nogauge)))
+  ))
   (complete 85)
   (if (in #parts 1)
   (

@@ -1,8 +1,8 @@
 /*
  * cs_theme.h - the look every Cornerstone class shares: colours as named tokens obtained as pens on
  * the screen (light and dark tables), the interface fonts (QuillSans, the family's own bitmap font,
- * loaded from PROGDIR:Fonts by a loader of our own), drawing helpers that translate as they draw,
- * the icon renderer for the icon language (kit/shared/cs_icon.h) and help bubbles.
+ * loaded from the Fonts drawer (PROGDIR:Fonts, Bureau:Fonts or FONTS:) by a loader of our own),
+ * drawing helpers that translate as they draw, the icon renderer for the icon language (kit/shared/cs_icon.h) and help bubbles.
  * docs/platforms/amiga/03-theme.md explains each part.
  */
 #ifndef CS_THEME_H
@@ -30,7 +30,7 @@ void cs_theme_set_dark(int dark);              /* pens taken again; the objects 
 int  cs_theme_is_dark(void);
 void cs_theme_set_large(int large);            /* large interface text: takes effect at the next setup */
 int  cs_theme_is_large(void);
-/* the interface font's family ("QuillSans": PROGDIR:Fonts/QuillSans.font and QuillSansB.font) */
+/* the interface font's family ("QuillSans": QuillSans.font and QuillSansB.font) */
 void cs_theme_set_family(const char *regular, const char *bold);
 
 /* called from each themed object's MUIM_Setup and MUIM_Cleanup: the first obtains the pens and
@@ -51,7 +51,7 @@ struct TextFont *cs_dialog_font(void);         /* the dialogs' font (NULL: MUI's
 const char *cs_dialog_back(void);              /* the dialogs' background as an MUI image spec */
 int  cs_fonts_ok(void);                        /* the interface font was found */
 const char *cs_fonts_why(void);                /* and if not, why (for the warning at start) */
-struct TextFont *cs_open_font(const char *name, UWORD ysize);   /* one of PROGDIR:Fonts' (nearest size) */
+struct TextFont *cs_open_font(const char *name, UWORD ysize);   /* one of the Fonts drawer's (nearest size) */
 void cs_close_font(struct TextFont *tf);
 void cs_theme_free(void);                      /* at the very end: every font the loader holds */
 /* the dialogs' tags: their font and background (put after VGroup in a dialog's root) */

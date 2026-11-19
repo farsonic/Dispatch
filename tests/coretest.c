@@ -35,6 +35,7 @@
 #include "../core/itip.h"
 #include "../core/contacts.h"
 #include "../core/tasks.h"
+#include "../core/respath.h"
 
 int t_run, t_fail;
 /* built for the Amiga (vbcc; run under vamos or on a real machine) with -DT_AMIGA: files go in T:
@@ -134,6 +135,7 @@ char *t_slurp(const char *path, size_t *n)
 #include "test_tnef.c"
 #include "test_smime.c"
 #include "test_words.c"
+#include "test_respath.c"
 
 /* can an existing file be opened to be changed ("r+b")? vbcc's C library does it with Open() and
    ChangeMode(), which vamos hasn't got: there the groups that change a store's files are skipped */
@@ -190,6 +192,7 @@ int main(int argc, char **argv)
   GROUP("tnef", tnef_tests);
   GROUP("smime", smime_tests);
   STORE_GROUP("words", words_tests);
+  GROUP("respath", respath_tests);
 #undef GROUP
 #undef STORE_GROUP
   printf("%d tests, %d failed\n", t_run, t_fail);

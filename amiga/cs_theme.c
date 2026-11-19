@@ -21,6 +21,8 @@
 #include "cs_lang.h"
 #include "cs_icon.h"
 #include "cs_util.h"
+#include "cs_app.h"
+#include "../core/respath.h"
 
 extern struct Library *DiskfontBase;     /* (optional: NULL if diskfont.library isn't there) */
 
@@ -159,7 +161,7 @@ bad:
   why("not a font file:", path);
   return NULL;
 }
-/* a family of PROGDIR:Fonts: its sizes and their files, read from its .font once (a failure too) */
+/* a family of the Fonts drawer (cs_res_fonts: PROGDIR:Fonts, Bureau:Fonts or FONTS:): its sizes and their files, read from its .font once (a failure too) */
 static struct Family *family(const char *name)
 {
   struct Family *f;
@@ -173,7 +175,7 @@ static struct Family *family(const char *name)
   f = &fams[nfams++];
   memset(f, 0, sizeof *f);
   strcpy(f->name, name);
-  snprintf(path, sizeof path, "PROGDIR:Fonts/%s", name);
+  if (!res_join(path, sizeof path, cs_res_fonts, name)) return NULL;
   if (!(fh = Open((STRPTR)path, MODE_OLDFILE))) { why("can't open", path); return NULL; }
   if (Read(fh, &h, sizeof h) == sizeof h && h.fch_FileID == FCH_ID)
     for (i = 0; i < h.fch_NumEntries && f->n < MAXSIZES; i++) {
@@ -204,7 +206,7 @@ static struct TextFont *load_own(const char *name, UWORD ysize)
   if (best < 0) return NULL;
   for (i = 0; i < nown; i++) if (own[i].ysize == f->ys[best] && !strcmp(own[i].name, name)) { own[i].users++; return own[i].tf; }
   if (nown >= MAXOWN) return NULL;
-  snprintf(path, sizeof path, "PROGDIR:Fonts/%s", f->file[best]);
+  if (!res_join(path, sizeof path, cs_res_fonts, f->file[best])) return NULL;
   if (!(mem = load_hunks(path))) return NULL;
   dfh = (struct DiskFontHeader *)(mem + 4);         /* after MOVEQ #-1,D0; RTS */
   if (dfh->dfh_FileID != DFH_ID || dfh->dfh_TF.tf_YSize == 0) { SetIoErr(0); why("not a font:", path); FreeVec(mem); return NULL; }

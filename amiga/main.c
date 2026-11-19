@@ -1325,6 +1325,7 @@ int main(int argc, char **argv)
   pim_set_zone(tzoff_);
   dc_init();
   dn_random_seed((u32)dp_now());
+  cs_res_init();
   cs_fonts_assign();
   cs_theme_set_dark(prefs.dark);
   cs_theme_set_large(prefs.large);

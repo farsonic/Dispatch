@@ -220,3 +220,6 @@ picture %d (%lu bytes) not drawn: %s
 picture %d: no bytes for it
 picture %d: done (%ld x %ld)
 Dispatch.started
+# ---- the Bureau suite: the system fonts assign, and the debug log's line about the shared drawers
+FONTS:
+fonts: %s, TrueType: %s

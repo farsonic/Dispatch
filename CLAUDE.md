@@ -34,7 +34,7 @@ same built `-m32` (the Amiga has 32-bit `long` and pointers; skipped where the c
 `e2e: 51 checks, 0 failed`; needs Python's ssl), the DAV end-to-end test (`dave2e: 34 checks`, `dav servers: 14 checks`), DispatchConvert, 1000 fuzzed inputs, then `mklang.py --check` and `langcheck.py`
 (0 missing). `coretest <group>` runs one group (`util`, `charset`, `header`, `mime`, `html`, `store`,
 `mbox`, `compose`, `find`, `net`, `imap`, `send`, `setup`, `oom`, and for calendar and contacts `recur`, `ical`,
-`calendar`, `itip`, `contacts`, `tasks`, `pimoom`). `tests/fuzzpim.c` fuzzes the iCalendar/vCard/iTIP readers;
+`calendar`, `itip`, `contacts`, `tasks`, `pimoom`; `respath` for the suite's shared drawers). `tests/fuzzpim.c` fuzzes the iCalendar/vCard/iTIP readers;
 `tests/check_pim.py` (through `tests/pimtool.c`) checks against Python's zoneinfo, dateutil,
 icalendar and vobject, skipping what isn't installed (`PIM_PYTHON=<python>` for a venv that has
 them). On the shared build machine run heavy suites under
@@ -112,6 +112,10 @@ refuse if any is found.
 - No certificate or key material in the repository: tests make keys at test time in `$TMP` (openssl).
 - Test mail uses example.com, example.org and example.net addresses only. Mail attached to issues may
   be private: never commit it; make a small message of your own.
+- Shared files (the Bureau suite): never write `PROGDIR:Fonts` (or `PROGDIR:TrueType`) into the code;
+  join names onto `cs_res_fonts`/`cs_res_truetype` with `res_join` (`core/respath.c`, the same file in
+  all five suite programs: PROGDIR:, then Bureau:, then FONTS: for screen fonts). Mail, prefs and
+  certificates stay in PROGDIR:.
 - Don't use `rm -rf` in scripts or by hand on shared machines; move things aside (the store tests
   remove their own files by name).
 - Commit identity: `Claude <noreply@anthropic.com>` or `Dispatch <dispatch@localhost>`. Never put a
