@@ -292,7 +292,7 @@ static void scroll_to(LData *d, Object *obj, LONG top)
       return;
     }
   }
-  MUI_Redraw(obj, MADF_DRAWOBJECT);
+  MUI_Redraw(obj, MADF_DRAWUPDATE);
 }
 static void show_focus(LData *d, Object *obj)
 {
@@ -302,7 +302,7 @@ static void show_focus(LData *d, Object *obj)
 static void changed(LData *d, Object *obj)
 {
   show_focus(d, obj);
-  if (d->shown) MUI_Redraw(obj, MADF_DRAWOBJECT);
+  if (d->shown) MUI_Redraw(obj, MADF_DRAWUPDATE);
   SetAttrs(obj, MUIA_MList_Changed, TRUE, TAG_DONE);
 }
 
@@ -359,7 +359,7 @@ CS_DISPATCHER(ldispatch)
   switch (msg->MethodID) {
   case OM_NEW: {
     struct TagItem *tags = ((struct opSet *)msg)->ops_AttrList;
-    if (!(obj = (Object *)DoSuperMethodA(cl, obj, msg))) return 0;
+    if (!(obj = (Object *)cs_new_nofill(cl, obj, msg))) return 0;
     d = INST_DATA(cl, obj);
     memset(d, 0, sizeof *d);
     d->v = (MlView *)GetTagData(MUIA_MList_View, 0, tags);
@@ -374,8 +374,8 @@ CS_DISPATCHER(ldispatch)
     d = INST_DATA(cl, obj);
     if ((t = FindTagItem(MUIA_MList_Header, tags))) d->header = (int)t->ti_Data;
     if ((t = FindTagItem(MUIA_MList_Top, tags))) scroll_to(d, obj, (LONG)t->ti_Data);
-    if ((t = FindTagItem(MUIA_MList_Mode, tags)) && (int)t->ti_Data != d->mode) { d->mode = (int)t->ti_Data; heights(d); ml_rows(d->v); if (d->shown) { show_focus(d, obj); MUI_Redraw(obj, MADF_DRAWOBJECT); } }
-    if ((t = FindTagItem(MUIA_MList_Empty, tags))) { d->empty = (const char *)t->ti_Data; if (d->shown && !d->v->nrow) MUI_Redraw(obj, MADF_DRAWOBJECT); }
+    if ((t = FindTagItem(MUIA_MList_Mode, tags)) && (int)t->ti_Data != d->mode) { d->mode = (int)t->ti_Data; heights(d); ml_rows(d->v); if (d->shown) { show_focus(d, obj); MUI_Redraw(obj, MADF_DRAWUPDATE); } }
+    if ((t = FindTagItem(MUIA_MList_Empty, tags))) { d->empty = (const char *)t->ti_Data; if (d->shown && !d->v->nrow) MUI_Redraw(obj, MADF_DRAWUPDATE); }
     break;
   }
   case OM_GET:
@@ -402,6 +402,9 @@ CS_DISPATCHER(ldispatch)
     break;
   case MUIM_Show: ((LData *)INST_DATA(cl, obj))->shown = 1; break;
   case MUIM_Hide: d = INST_DATA(cl, obj); d->shown = 0; cs_buf_free(&d->buf); break;
+  /* the view draws its whole area off screen and shows it in one blit; its own redraws ask for
+     MADF_DRAWUPDATE, which MUI doesn't clear to the background first (MADF_DRAWOBJECT does, and
+     at each hover or scroll that showed as a flash) */
   case MUIM_Draw:
     DoSuperMethodA(cl, obj, msg);
     if (((struct MUIP_Draw *)msg)->flags & (MADF_DRAWOBJECT | MADF_DRAWUPDATE)) draw_all(INST_DATA(cl, obj), obj);
@@ -410,11 +413,11 @@ CS_DISPATCHER(ldispatch)
     d = INST_DATA(cl, obj);
     heights(d);
     ml_rows(d->v);
-    if (d->shown) { show_focus(d, obj); MUI_Redraw(obj, MADF_DRAWOBJECT); }
+    if (d->shown) { show_focus(d, obj); MUI_Redraw(obj, MADF_DRAWUPDATE); }
     return 0;
   case MUIM_MList_Redraw:
     d = INST_DATA(cl, obj);
-    if (d->shown) MUI_Redraw(obj, MADF_DRAWOBJECT);
+    if (d->shown) MUI_Redraw(obj, MADF_DRAWUPDATE);
     return 0;
   case MUIM_ContextMenuBuild: {
     struct MUIP_ContextMenuBuild *m = (struct MUIP_ContextMenuBuild *)msg;

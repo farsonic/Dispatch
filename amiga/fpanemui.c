@@ -103,7 +103,7 @@ CS_DISPATCHER(pdispatch)
   switch (msg->MethodID) {
   case OM_NEW: {
     struct TagItem *tags = ((struct opSet *)msg)->ops_AttrList;
-    if (!(obj = (Object *)DoSuperMethodA(cl, obj, msg))) return 0;
+    if (!(obj = (Object *)cs_new_nofill(cl, obj, msg))) return 0;
     d = INST_DATA(cl, obj);
     memset(d, 0, sizeof *d);
     d->v = (FpView *)GetTagData(MUIA_FPane_View, 0, tags);
@@ -115,14 +115,14 @@ CS_DISPATCHER(pdispatch)
   case OM_SET: {
     struct TagItem *tags = ((struct opSet *)msg)->ops_AttrList, *t;
     d = INST_DATA(cl, obj);
-    if ((t = FindTagItem(MUIA_FPane_Top, tags)) && (LONG)t->ti_Data != d->top) { d->top = (LONG)t->ti_Data; if (d->shown) MUI_Redraw(obj, MADF_DRAWOBJECT); }
+    if ((t = FindTagItem(MUIA_FPane_Top, tags)) && (LONG)t->ti_Data != d->top) { d->top = (LONG)t->ti_Data; if (d->shown) MUI_Redraw(obj, MADF_DRAWUPDATE); }
     if ((t = FindTagItem(MUIA_FPane_Folder, tags))) {
       int r;
       d->sel = (u32)t->ti_Data;
       if (d->shown) {
         r = fp_row_of_folder(d->v, d->sel);
         if (r >= 0 && (r < d->top || r >= d->top + vis(obj))) d->top = r - vis(obj) / 2;
-        MUI_Redraw(obj, MADF_DRAWOBJECT);
+        MUI_Redraw(obj, MADF_DRAWUPDATE);
       }
     }
     break;
@@ -145,6 +145,9 @@ CS_DISPATCHER(pdispatch)
   case MUIM_Cleanup: d = INST_DATA(cl, obj); cs_buf_free(&d->buf); cs_theme_cleanup(obj); break;
   case MUIM_Show: ((PData *)INST_DATA(cl, obj))->shown = 1; break;
   case MUIM_Hide: d = INST_DATA(cl, obj); d->shown = 0; cs_buf_free(&d->buf); break;
+  /* the view draws its whole area off screen and shows it in one blit; its own redraws ask for
+     MADF_DRAWUPDATE, which MUI doesn't clear to the background first (MADF_DRAWOBJECT does, and
+     at each hover or scroll that showed as a flash) */
   case MUIM_Draw:
     DoSuperMethodA(cl, obj, msg);
     if (((struct MUIP_Draw *)msg)->flags & (MADF_DRAWOBJECT | MADF_DRAWUPDATE)) draw_all(INST_DATA(cl, obj), obj);
@@ -152,7 +155,7 @@ CS_DISPATCHER(pdispatch)
   case MUIM_FPane_Refresh:
     d = INST_DATA(cl, obj);
     d->v->rowh = (int)rowh();
-    if (d->shown) MUI_Redraw(obj, MADF_DRAWOBJECT);
+    if (d->shown) MUI_Redraw(obj, MADF_DRAWUPDATE);
     return 0;
   case MUIM_ContextMenuBuild: {
     struct MUIP_ContextMenuBuild *m = (struct MUIP_ContextMenuBuild *)msg;
@@ -169,12 +172,12 @@ CS_DISPATCHER(pdispatch)
     d = INST_DATA(cl, obj);
     if (!im || !d->shown) return 0;
     if (im->Class == IDCMP_RAWKEY) {
-      if ((im->Code == 0x7A || im->Code == 0x7B) && CS_INSIDE(obj, im)) { d->top += im->Code == 0x7A ? -3 : 3; clamp(d, obj); MUI_Redraw(obj, MADF_DRAWOBJECT); return MUI_EventHandlerRC_Eat; }
+      if ((im->Code == 0x7A || im->Code == 0x7B) && CS_INSIDE(obj, im)) { d->top += im->Code == 0x7A ? -3 : 3; clamp(d, obj); MUI_Redraw(obj, MADF_DRAWUPDATE); return MUI_EventHandlerRC_Eat; }
       return 0;
     }
     if (im->Class == IDCMP_MOUSEMOVE) {
       r = CS_INSIDE(obj, im) ? row_at(d, obj, im->MouseY) : -1;
-      if (r != d->hot) { d->hot = r; MUI_Redraw(obj, MADF_DRAWOBJECT); }
+      if (r != d->hot) { d->hot = r; MUI_Redraw(obj, MADF_DRAWUPDATE); }
       return 0;
     }
     if (im->Class == IDCMP_MOUSEBUTTONS && im->Code == SELECTDOWN && CS_INSIDE(obj, im)) {
@@ -185,7 +188,7 @@ CS_DISPATCHER(pdispatch)
       if (row->kind == FP_FAVHEAD || row->kind == FP_ACCOUNT || (row->kids && im->MouseX < _mleft(obj) + 4 + row->depth * 10 + 9)) {
         fp_toggle(d->v, ui.store, r);
         clamp(d, obj);
-        MUI_Redraw(obj, MADF_DRAWOBJECT);
+        MUI_Redraw(obj, MADF_DRAWUPDATE);
         return MUI_EventHandlerRC_Eat;
       }
       if (row->id != d->sel) SetAttrs(obj, MUIA_FPane_Folder, row->id, TAG_DONE);

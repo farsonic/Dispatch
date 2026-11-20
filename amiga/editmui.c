@@ -529,7 +529,7 @@ static ULONG vdispatch(__reg("a0") struct IClass *cl, __reg("a2") Object *obj, _
   switch (msg->MethodID) {
   case OM_NEW: {
     struct TagItem *tags = ((struct opSet *)msg)->ops_AttrList;
-    if (!(obj = (Object *)DoSuperMethodA(cl, obj, msg))) return 0;
+    if (!(obj = (Object *)cs_new_nofill(cl, obj, msg))) return 0;
     d = INST_DATA(cl, obj);
     memset(d, 0, sizeof *d);
     d->t = (EText *)GetTagData(MUIA_View_Text, 0, tags);

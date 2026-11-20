@@ -20,22 +20,22 @@
 #include "cs_common.h"
 #include "cs_lang.h"
 
-typedef struct { CS_CLASS_HEAD; int active, hot, wide; ULONG unread; } RData;
+typedef struct { CS_CLASS_HEAD; int active, hot, wide, upcell; ULONG unread; } RData;   /* upcell: the cell MADF_DRAWUPDATE draws (-1: all) */
 static struct MUI_CustomClass *rcls;
 static const int icons[4] = { IC_MAIL, IC_CALENDAR, IC_PEOPLE, IC_TASKS };
 static const char *const names[4] = { "Mail", "Calendar", "People", "Tasks" };
 static const ULONG cmds[4] = { ID_GO_MAIL, ID_GO_CAL, ID_GO_PEOPLE, ID_GO_TASKS };
 
 static LONG cellh(RData *d) { return d->wide ? 26 + cs_small()->tf_YSize + 4 : 32; }
-static void draw_all(RData *d, Object *obj)
+/* cell i (Mail, Calendar, People, Tasks) with its own background, so a hover change draws only the
+   two cells it concerns (MADF_DRAWUPDATE with upcell): clearing the whole rail at each mouse move
+   made it flash */
+static void draw_cell(RData *d, Object *obj, int i)
 {
   struct RastPort *rp = _rp(obj);
-  LONG x0 = _mleft(obj), x1 = _mright(obj), y = _mtop(obj) + 4;
-  int i;
-  cs_fill(rp, x0, _mtop(obj), x1, _mbottom(obj), cs_pen(CS_T_TABSTRIP));
-  cs_fill(rp, x1, _mtop(obj), x1, _mbottom(obj), cs_pen(CS_T_BORDER));
-  for (i = 0; i < 4; i++, y += cellh(d)) {
-    LONG h = cellh(d), cx = (x0 + x1) / 2;
+  LONG x0 = _mleft(obj), x1 = _mright(obj), h = cellh(d), y = _mtop(obj) + 4 + i * h, cx = (x0 + x1) / 2;
+  cs_fill(rp, x0, y, x1 - 1, y + h - 1, cs_pen(CS_T_TABSTRIP));
+  {
     if (i == d->active) { cs_fill(rp, x0, y, x1 - 1, y + h - 3, cs_pen(CS_T_CHECKED)); cs_fill(rp, x0, y + 2, x0 + 2, y + h - 5, cs_pen(CS_T_ACCENT)); }
     else if (i == d->hot) cs_fill(rp, x0, y, x1 - 1, y + h - 3, cs_pen(CS_T_HOVER));
     cs_icon(rp, icons[i], cx - 10, y + 4, 20, 0);
@@ -54,6 +54,15 @@ static void draw_all(RData *d, Object *obj)
     }
   }
 }
+static void draw_all(RData *d, Object *obj)
+{
+  struct RastPort *rp = _rp(obj);
+  LONG x0 = _mleft(obj), x1 = _mright(obj);
+  int i;
+  cs_fill(rp, x0, _mtop(obj), x1, _mbottom(obj), cs_pen(CS_T_TABSTRIP));
+  cs_fill(rp, x1, _mtop(obj), x1, _mbottom(obj), cs_pen(CS_T_BORDER));
+  for (i = 0; i < 4; i++) draw_cell(d, obj, i);
+}
 static int cell_at(RData *d, Object *obj, LONG my) { LONG i = (my - _mtop(obj) - 4) / cellh(d); return my < _mtop(obj) + 4 || i > 3 ? -1 : (int)i; }
 
 CS_DISPATCHER(rdispatch)
@@ -61,10 +70,10 @@ CS_DISPATCHER(rdispatch)
   RData *d;
   switch (msg->MethodID) {
   case OM_NEW:
-    if (!(obj = (Object *)DoSuperMethodA(cl, obj, msg))) return 0;
+    if (!(obj = (Object *)cs_new_nofill(cl, obj, msg))) return 0;
     d = INST_DATA(cl, obj);
     memset(d, 0, sizeof *d);
-    d->hot = -1;
+    d->hot = d->upcell = -1;
     CS_EHN(d, IDCMP_MOUSEBUTTONS | IDCMP_MOUSEMOVE);
     return (ULONG)obj;
   case OM_SET: {
@@ -90,7 +99,9 @@ CS_DISPATCHER(rdispatch)
   CS_CLASS_COMMON(RData);
   case MUIM_Draw:
     DoSuperMethodA(cl, obj, msg);
-    if (((struct MUIP_Draw *)msg)->flags & (MADF_DRAWOBJECT | MADF_DRAWUPDATE)) draw_all(INST_DATA(cl, obj), obj);
+    d = INST_DATA(cl, obj);
+    if ((((struct MUIP_Draw *)msg)->flags & MADF_DRAWUPDATE) && d->upcell >= 0) draw_cell(d, obj, d->upcell);
+    else if (((struct MUIP_Draw *)msg)->flags & (MADF_DRAWOBJECT | MADF_DRAWUPDATE)) draw_all(d, obj);
     return 0;
   case MUIM_CreateShortHelp: {
     struct MUIP_CreateShortHelp *m = (struct MUIP_CreateShortHelp *)msg;
@@ -110,7 +121,16 @@ CS_DISPATCHER(rdispatch)
     d = INST_DATA(cl, obj);
     if (!im || !d->shown) return 0;
     i = CS_INSIDE(obj, im) ? cell_at(d, obj, im->MouseY) : -1;
-    if (im->Class == IDCMP_MOUSEMOVE) { if (i != d->hot) { d->hot = i; MUI_Redraw(obj, MADF_DRAWOBJECT); } return 0; }
+    if (im->Class == IDCMP_MOUSEMOVE) {
+      if (i != d->hot) {
+        int old = d->hot;
+        d->hot = i;
+        if (old >= 0) { d->upcell = old; MUI_Redraw(obj, MADF_DRAWUPDATE); }
+        if (i >= 0) { d->upcell = i; MUI_Redraw(obj, MADF_DRAWUPDATE); }
+        d->upcell = -1;
+      }
+      return 0;
+    }
     if (im->Class == IDCMP_MOUSEBUTTONS && im->Code == SELECTDOWN && i >= 0) {
       SetAttrs(obj, MUIA_Rail_Active, i, TAG_DONE);
       return MUI_EventHandlerRC_Eat;
