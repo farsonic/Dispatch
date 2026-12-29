@@ -10,7 +10,9 @@ MUI=${MUI:-/opt/amiga/mui/include}
 # phase 2a: sockets (the NDK's Roadshow netinclude) and TLS (the AmiSSL 5 SDK, not in this
 # repository: amiga/tls_amissl.c is built without it as a stub, and then no server can be reached)
 NETINC=${NETINC:-/opt/amiga/ndk/SANA+RoadshowTCP-IP/netinclude}
-AMISSL_SDK=${AMISSL_SDK:-/home/user/farsonic/voyage/third_party/amissl-sdk/AmiSSL/Developer}
+AMISSL_SDK=${AMISSL_SDK:-/opt/amiga/amissl/Developer}   # where tools/setup-dev.sh puts it
+[ -d "$AMISSL_SDK/include/openssl" ] || [ ! -d /home/user/farsonic/voyage/third_party/amissl-sdk/AmiSSL/Developer ] ||
+  AMISSL_SDK=/home/user/farsonic/voyage/third_party/amissl-sdk/AmiSSL/Developer   # (the old place)
 OBJ=${TMP:-/tmp}/dispatch-amiga
 cd "$(dirname "$0")"
 [ "$1" = fast ] || sh tools/test.sh

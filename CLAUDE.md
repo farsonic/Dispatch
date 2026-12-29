@@ -23,6 +23,11 @@ included). This file is for anyone, person or agent, picking the work up. Read i
 
 ## Build and test
 
+A fresh machine (or cloud session): `tools/setup-dev.sh` installs every toolchain and tool below into
+`/opt/amiga` and the system (`--os314 ROM ADFDIR [PrismRTG.lha]` also installs AmigaOS 3.1.4 with
+RTG for Copperline and FS-UAE from your own ROM and disks); see `docs/DEVELOPMENT.md`. Those three
+files are the same in Quill, Ledger, Easel, Folio, Dispatch and Cornerstone: change them in all.
+
 Native tests (need a C compiler and Python 3; OpenSSL headers and the `openssl` command for the network
 test; CI runs them and they must stay green):
 
@@ -51,7 +56,7 @@ into `Dispatch` (330 KB with the character set tables). It needs, at these defau
 - **MUI 3.8 developer headers** in `/opt/amiga/mui/include` (Aminet `dev/mui/mui38dev.lha`, its
   `C/Include`; not in this repository because it may only be redistributed whole).
 - **AmiSSL SDK** (AmiSSL 5, for TLS on the Amiga; not in this repository): `AMISSL_SDK` points at its
-  `Developer` drawer (default `/home/user/farsonic/voyage/third_party/amissl-sdk/AmiSSL/Developer`);
+  `Developer` drawer (default `/opt/amiga/amissl/Developer`, where `tools/setup-dev.sh` puts it; see docs/DEVELOPMENT.md);
   build.sh compiles `amiga/tls_amissl.c` against it with `-DDN_AMISSL -O3` and without `-fpu` (its
   inline calls pass doubles in d0/d1). Without it Dispatch builds but reaches no server. The NDK's
   `SANA+RoadshowTCP-IP/netinclude` (`NETINC`) gives the socket headers.
